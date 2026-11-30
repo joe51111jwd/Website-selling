@@ -1,60 +1,44 @@
-# WLZR.TV: Major Lazer's pirate station
+# WLZR.TV: Major Lazer's pirate station (round 2)
 
-Brief (&SONS deck, Oct 27 2026, and the call with Alexander Ferzan): a pirate-radio landing page for
-*Shock The System*. A white desktop with MAJOR LAZER, WLZR.TV, four icons (Tour, Videos, Music, Merch) and the
-green SHOCK THE SYSTEM bar. Each icon opens a Winamp-style player shaped like a band member's head; the
-players move around and open one at a time or all together. Due end of month.
+A white desktop with MAJOR LAZER, WLZR.TV, four pixel icons (Tour, Videos, Music, Merch) and the green SHOCK THE
+SYSTEM bar, for *Shock The System*. Each icon opens a band member's head as a Winamp-style player. Each head is
+the control center for its section, and works together with its own pop-out window. Built from the &SONS deck
+(`MajorLazer_WLZR_Ver02_2026-10-27.pdf`: p1 to p7 desktop, p8 to p11 mobile) and Vanessa's Nov 19 notes.
 
-Built in `wlzr/` (Vite + TypeScript, no framework). `npm install`, `npm run dev` (port 5201), `npm run build`
-(outputs `dist/`, relative paths, so it works at wlzr.tv/ or under any sub-path).
+Vite + TypeScript, no framework. `npm ci`, `npm run dev` (port 5201), `npm run build` (outputs `dist/` with
+relative paths). `?noboot` skips the intro and `?boxes` shows the screen and hotspot outlines on the heads.
 
-## What it does
+## Vanessa's Nov 19 notes, point by point
 
-- **Boot.** A short green-on-black tuning sequence ("SCANNING 103.3 MHz… SIGNAL LOCKED"), then the screen
-  collapses like an old CRT into the desktop. Once per session; click to skip; `?noboot` skips it.
-- **WLZR.TV tunes in.** The red pixel wordmark is drawn live on a coarse grid: it sharpens from a few blocks to
-  full resolution on load, and loses signal now and then (rows slip, a blue ghost splits off). Hover it to
-  jam it; with the radio on it glitches on the beat.
-- **Four heads, four players.** Click an icon (or press 1–4) and that head flies out of its icon, lands with a
-  bounce and boots its screen through a burst of static. The globe (top right, or `A`) opens or closes them
-  all. Each head floats on its own rhythm; grab anywhere on its visible pixels to drag it (the hit test uses
-  the picture's alpha, not a box), toss it, and it comes to the front. Hover shows a little title bar with ×.
-  - **Videos** (blue visor): the visor screen plays the video. FILES flips clips, OPTIONS tints it, VIEW or a
-    tap opens the classic **Video Player** window: seek, transport, volume, playlist. With a YouTube id it plays
-    YouTube.
-  - **Music** (green speaker helmet): a round red LCD with the clock, title, a live spectrum and transport.
-    It's a radio: changing track tunes through static. The speakers ring and the head nods on the beat, the
-    ON AIR light goes red and the SHOCK logo pumps.
-  - **Merch** (red LED goggles): the left lens is the menu (T-Shirts, Hats, Sweats, Accessories), the right
-    lens cycles products. Tap a product for its window with sizes and Add to cart.
-  - **Tour** (orange visor): the dates roll across the visor; TICKETS opens the full list.
-- **Phones.** The deck's mobile layout: wordmark, WLZR.TV, the icons two by two, the green bar. Heads land in
-  the middle and drag with a finger.
+| Note | Where it stands |
+| --- | --- |
+| Use the provided assets for MAJOR LAZER, WLZR.TV and the globe | Vector SVGs extracted from the client's own files (`_feedback/originals/`), rebuilt by `tools/brand/build.sh`. The WLZR.TV mark is the deck's own pixel bitmap, drawn as exact pixel rectangles. |
+| New Major Lazer lockup plus the Shock The System logo, in the deck's placements | The italic offset-shadow wordmark from `MAJOR_LAZER+GLOBES_Updated` (the same art as the deck) on top, in deck blue. SHOCK + THE SYSTEM from `SHOCK_NewType_FinalLockup` in the green footer. The stacked globe lockup appears on no deck page, so it is not used. |
+| Heads match the mockups, one per band member | The crew photo players from the PSDs: Diplo = Video, America = Music, Walshy = Merch, Ape = Tour. The art is untouched. Only the glass is cut out so the screens are live. Responsive sets up to 2400px for sharp 2x displays. |
+| Scalable and interactive, controls working on mobile and desktop | Every painted button is a live hotspot, with larger touch targets on phones. The screen UIs are laid out in each picture's own pixel space, so they stay aligned at any size. |
+| Heads are more than a button: player and window work in tandem | Choosing in the head updates the window, and acting in the window updates the head. On desktop, windows dock beside their head, move with it when it's dragged, snap Winamp-style, and stay above the footer and clear of the icons. |
+| Audio: track list and play/stop on the player | The LCD dome shows the time in 7-segment digits, a scrolling title, a live spectrum, the track list and full transport. PLAYLIST / EQUALIZER / VISUALS / OPTIONS open real windows: a working 10-band EQ with presets, a visualizer with spectrum / scope / lazer modes, and options. |
+| Video: list on the player, video in its own window (plus an archive) | The visor shows the list, a live mirror of the picture, progress and time; the D-pad and FILES / VIEW / OPTIONS work. The deck p3 Video Player window has Current / Archive shelves. YouTube ids are supported. |
+| Merch: categories and cycling thumbnails on the player, full pictures in the window | Left lens: categories. Right lens: cycling product thumbnails. The deck p6 product window has a big photo, details, sizes and Shop (the "Pleasure portal" link). |
+| Tour: dates on the player, links to tickets and add-on merch | The visor lists the deck's four dates with TICKETS. The tour window has the details, Tickets and Add-on merch. |
+| Mobile: the control part stays on screen, the face is cropped, content goes full screen | Each section docks only the head's control band, full width, and the content gets the rest. Video is full-bleed, as on deck p10. Merch photos and the tour list are large. Works in portrait and landscape, with safe areas respected. |
+| Creative details like the desktop icons | Win98 selection and focus states, a CRT flicker on hover, arrow-key navigation, rubber-band selection on the empty desktop. |
 
-The live screens are real HTML laid onto each device's screen with a projective transform. The renders leave
-the screen as a transparent hole, so the bezel frames the HTML and nothing has to be traced by hand.
+## Sample content (labeled "SAMPLE" on the site) and what &SONS still needs to send
 
-## What's placeholder, and how the real thing drops in
+Everything editable is in `src/data.ts` and the manifests in `public/merch/` and `public/video/`.
 
-Everything editable is in `src/data.ts`.
-
-| Thing | Now | To swap |
+| Section | Shown now | Swap in |
 | --- | --- | --- |
-| Heads | Blender renders of a CC BY 3.0 scan (Lee Perry-Smith, Infinite-Realities) wearing devices modelled for this site (`tools/heads.py`), tinted in the deck's colours (`tools/post.py`) | The deck's own head art. Export each as a cut-out PNG with the screen area transparent, mark the screen's four corners in `public/heads/heads.json` (fractions of the picture, TL TR BR BL). |
-| Music | A synthesized placeholder groove per track (`src/radio.ts`) | Set `audio` on each track in `TRACKS`. The spectrum, beat and speakers follow the file. |
-| Videos | Mixkit stock loops (free licence) | `loop` for the visor clip, `youtube` for the full video. |
-| Merch | Flat-lay art drawn in SVG | `image` and `url` on each product (Shopify product links). |
-| Tour | The four dates from the deck | `tickets` links. |
-| Logos | SHOCK THE SYSTEM and the wordmark set in Archivo | The record's lockup as SVG. |
+| Music | "Rotate" (from the deck) plus "Sample beat 02" to "04", playing a synthesized sample beat (`src/radio.ts`) | Masters: set `audio` on each track in `TRACKS` (file in `public/` or a URL). The EQ, spectrum and visualizer follow the file. |
+| Video | Station loops rendered in Blender (`public/video/`) | Rows in `public/video/manifest.json` (mp4 + webm + poster), or YouTube ids in `YOUTUBE`. Add `"shelf": "archive"` for older videos. |
+| Merch | Photoreal Blender product shots of sample items, printed with the client's own logo files only | Product photos as `public/merch/<slug>.webp` (1600px) and `<slug>-sm.webp` (480px), rows in `manifest.json`, an optional per-item `url`, and `STORE_URL` for the Pleasure portal. |
+| Tour | The four dates drawn on the deck's tour visor | `tickets` and `merch` links on each row in `SHOWS`. |
 
-To re-render the stand-in heads: `pip install bpy pillow`, then for each of `video music merch tour`:
-`python tools/heads.py -- <LeePerrySmith.glb> <out> <variant> 64` and `python tools/post.py <out> public/heads`.
+No prices, release dates or song titles have been invented.
 
-## Directions worth showing them
+## Tools
 
-1. **Their faces, screaming.** The deck's heads have expressions (tongue out, screaming); with the real art
-   the heads can swap to an open-mouth frame on the kick.
-2. **Two-tab broadcast.** Everyone on the site hears the same station at the same moment (a shared clock),
-   with a live listener count on the ON AIR light.
-3. **Drop the record.** On release day the boot sequence changes to "SIGNAL LOCKED: OUT NOW" and the radio
-   opens itself.
+- `tools/brand/build.sh`: regenerates every brand SVG from `_feedback/`.
+- `tools/heads_measure.py`, `tools/heads_build.py`: find each screen's glass in the full-res crew art, cut it out, and write the responsive head images and `public/heads/heads.json`.
+- `tools/blender/`: the product shots and video loops (Blender 5.3 via the `bpy` module, Cycles). See `tools/blender/README.md`.
