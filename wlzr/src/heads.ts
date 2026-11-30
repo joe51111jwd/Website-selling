@@ -10,12 +10,15 @@ import "@fontsource/pixelify-sans/latin-500.css";
 import "@fontsource/pixelify-sans/latin-600.css";
 import "./players.css";
 import HEADS from "../public/heads/heads.json";
+import { WIN_W } from "./apps";
 import { hotAction, mountScreen } from "./screens";
+import { deskArea } from "./ui";
 import { closeWindowsOf, compact, headMoved, headRaised, onWindow, redock, setHeadGeometry, type HeadKey } from "./win";
 import { raise } from "./z";
 
 export type HeadId = HeadKey;
-export const ALL: HeadId[] = ["tour", "video", "music", "merch"];
+// Opening order for "all heads": music first so it sits behind the others, as in the deck.
+export const ALL: HeadId[] = ["music", "tour", "video", "merch"];
 
 type Box = { x: number; y: number; w: number; h: number };
 type ScreenSpec = Box & { under: boolean; clip: [number, number][] };
@@ -37,12 +40,56 @@ type HeadSpec = {
 const DATA = HEADS as unknown as Record<HeadId, HeadSpec>;
 
 const SECTION: Record<HeadId, string> = { video: "Video", music: "Music", merch: "Merch", tour: "Tour" };
-/** Height as a share of the viewport (desktop). */
+/** Height as a share of the viewport when the head is on its own (desktop). */
 const SIZE: Record<HeadId, number> = { video: 0.76, music: 0.74, merch: 0.84, tour: 0.78 };
-/** Centre when the head is on its own (its window docks to the right). */
-const SOLO: Record<HeadId, [number, number]> = { video: [0.3, 0.52], music: [0.33, 0.47], merch: [0.3, 0.53], tour: [0.3, 0.52] };
-/** Centre when several heads are out (deck p5 / p7). */
-const CROWD: Record<HeadId, [number, number]> = { tour: [0.15, 0.47], video: [0.29, 0.7], music: [0.58, 0.31], merch: [0.78, 0.58] };
+/** Vertical centre (share of the viewport) when the head is on its own; its window docks beside it. */
+const SOLO_Y: Record<HeadId, number> = { video: 0.52, music: 0.47, merch: 0.53, tour: 0.52 };
+/**
+ * Several heads out (deck p5 / p7): [centre x as a share of the layout area left of the icon column,
+ * centre y as a share of the viewport, height as a share of the viewport]. Music sits behind, high,
+ * over the MAJOR LAZER wordmark; tour, video and merch overlap it lower down, as in the deck.
+ */
+const CROWD: Record<HeadId, [number, number, number]> = {
+  tour: [0.15, 0.56, 0.62],
+  video: [0.37, 0.68, 0.6],
+  music: [0.55, 0.31, 0.58],
+  merch: [0.83, 0.6, 0.66],
+};
+
+/** Automatic desktop box (x, y, height) for a head, from the heads that are out right now. */
+function autoBox(id: HeadId): { x: number; y: number; h: number } {
+  const A = deskArea();
+  const vh = A.vh;
+  const W = A.r - A.l;
+  const a = DATA[id].aspect;
+  const out = [...live.values()].filter((h) => !h.dock).map((h) => h.id);
+  if (out.length <= 1) {
+    // alone: the head and its companion window side by side, left of the icons
+    const win = WIN_W[id]();
+    let h = Math.min(vh * SIZE[id], 1100);
+    let w = h * a;
+    if (w + 8 + win > W) {
+      w = Math.max(W * 0.36, W - 8 - win);
+      h = w / a;
+    }
+    const x = A.l + Math.max(0, W - (w + 8 + win)) * 0.42;
+    const y = Math.max(A.t - h * 0.02, Math.min(vh - h * 0.98, SOLO_Y[id] * vh - h / 2));
+    return { x, y, h };
+  }
+  // crowd: one scale for everyone, small enough that each head stays inside the area horizontally
+  let k = 1;
+  for (const o of out) {
+    const [cx, , hf] = CROWD[o];
+    const w = vh * hf * DATA[o].aspect;
+    k = Math.min(k, (2 * Math.min(cx, 1 - cx) * W) / w);
+  }
+  const [cx, cy, hf] = CROWD[id];
+  const h = vh * hf * k;
+  const w = h * a;
+  const x = A.l + cx * W - w / 2;
+  const y = Math.max(4, Math.min(vh - h - 2, cy * vh - h / 2));
+  return { x, y, h };
+}
 
 type Dock = "top" | "bottom" | "left" | null;
 
@@ -97,18 +144,11 @@ class Head {
   // ---------------------------------------------------------------- layout
 
   /** Full-head width for the desktop layout. */
-  private desktopSize() {
-    const vw = innerWidth, vh = innerHeight;
-    const crowd = live.size > 1;
-    let h = vh * SIZE[this.id] * (crowd ? 0.86 : 1);
-    h = Math.min(h, 900, (vw * (crowd ? 0.36 : 0.5)) / this.d.aspect);
-    return h;
-  }
-
   layout(reset = false) {
     if (this.dock) return this.setDock(this.dock);
     const vw = innerWidth, vh = innerHeight;
-    let h = this.desktopSize();
+    const box = autoBox(this.id);
+    let h = box.h;
     if (compact()) {
       // phones, heads floating over the home screen (deck p9 / p11): music on top, video at the bottom
       const w0 = Math.min(vw * (this.id === "music" ? 0.98 : 0.88), vh * 0.5 * this.d.aspect);
@@ -121,9 +161,8 @@ class Head {
     }
     const w = h * this.d.aspect;
     if (!compact() && (reset || !this.moved)) {
-      const [fx, fy] = live.size > 1 ? CROWD[this.id] : SOLO[this.id];
-      this.x = fx * vw - w / 2;
-      this.y = fy * vh - h / 2;
+      this.x = box.x;
+      this.y = box.y;
     } else if (!compact()) {
       // keep the head where the user dropped it, scaled about its centre
       const cx = this.x + this.w / 2, cy = this.y + this.h / 2;

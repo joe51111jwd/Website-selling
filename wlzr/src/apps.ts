@@ -14,6 +14,14 @@ const el = (html: string) => {
   return d.firstElementChild as HTMLElement;
 };
 
+/** Width of each section's companion window (heads.ts leaves room for it when it places a head). */
+export const WIN_W: Record<"video" | "music" | "merch" | "tour", () => number> = {
+  video: () => Math.round(Math.min(900, Math.max(480, innerWidth * 0.36))),
+  music: () => 356,
+  merch: () => Math.round(Math.min(640, Math.max(400, innerWidth * 0.3))),
+  tour: () => Math.round(Math.min(560, Math.max(380, innerWidth * 0.26))),
+};
+
 /** main.ts registers how to open another section (tour window -> add-on merch). */
 let openSection: (id: "merch" | "music" | "video" | "tour") => void = () => {};
 export function setSectionOpener(fn: typeof openSection) {
@@ -295,7 +303,7 @@ export function openVideo(showShelf = false) {
     theme: "video",
     head: "video",
     body,
-    width: Math.round(Math.min(640, Math.max(480, innerWidth * 0.38))),
+    width: WIN_W.video(),
     resizable: true,
     fullscreen: () => screen,
     onClose: () => {
@@ -389,7 +397,7 @@ export function openPlaylist() {
     if (t.textContent !== s) t.textContent = s;
   };
   tick();
-  openWindow({ id: "playlist", title: "Playlist Editor", theme: "music", head: "music", body, width: 356, tabs: MUSIC_TABS() });
+  openWindow({ id: "playlist", title: "Playlist Editor", theme: "music", head: "music", body, width: WIN_W.music(), tabs: MUSIC_TABS() });
   lifetime("playlist", body, [off, () => cancelAnimationFrame(raf)]);
 }
 
@@ -711,10 +719,12 @@ export function openMerch() {
         <p class="mw__cat"><span></span><em>SAMPLE</em><b class="mw__count"></b></p>
         <h2 class="mw__title"></h2>
         <p class="mw__detail"></p>
-        <div class="mw__sizes" role="radiogroup" aria-label="Size"></div>
-        <div class="mw__buy"></div>
         <ul class="mw__strip" aria-label="More in this category"></ul>
       </div>
+    </div>
+    <div class="mw__bar">
+      <div class="mw__sizes" role="radiogroup" aria-label="Size"></div>
+      <div class="mw__buy"></div>
     </div>
   </div>`);
   const $ = <T extends HTMLElement>(s: string) => body.querySelector<T>(s)!;
@@ -724,6 +734,7 @@ export function openMerch() {
     const p = merch.product();
     const list = merch.list();
     body.classList.toggle("is-empty", !p);
+    body.classList.toggle("is-single", list.length <= 1);
     $(".mw__cat span").textContent = merch.cat;
     $(".mw__count").textContent = list.length ? `${pad2((merch.i % list.length) + 1)}/${pad2(list.length)}` : "";
     $(".mw__title").textContent = p ? p.title : `${merch.cat}`;
@@ -781,7 +792,7 @@ export function openMerch() {
     const dx = e.clientX - sx;
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(e.clientY - sy) * 1.4) merch.step(dx < 0 ? 1 : -1);
   });
-  openWindow({ id: "merch", title: `Merch / ${merch.cat}`, theme: "merch", head: "merch", body, width: Math.round(Math.min(520, Math.max(400, innerWidth * 0.33))) });
+  openWindow({ id: "merch", title: `Merch / ${merch.cat}`, theme: "merch", head: "merch", body, width: WIN_W.merch() });
   const offTitle = merch.on(() => {
     const w = windowEl("merch");
     if (w) w.querySelector(".win__title")!.textContent = `Merch / ${merch.cat}`;
@@ -835,7 +846,7 @@ export function openTour(focus?: "tickets") {
     if (b.dataset.row) tour.set(Number(b.dataset.row));
     if (b.dataset.a === "merch") openSection("merch");
   });
-  openWindow({ id: "tour", title: "Tour", theme: "tour", head: "tour", body, width: Math.round(Math.min(460, Math.max(380, innerWidth * 0.3))) });
+  openWindow({ id: "tour", title: "Tour", theme: "tour", head: "tour", body, width: WIN_W.tour() });
   lifetime("tour", body, [off]);
   if (focus === "tickets") $(".tw__btn--tix").focus({ preventScroll: true });
 }

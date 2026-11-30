@@ -411,9 +411,11 @@ body.boxes .led { outline: 1px solid #0f0; opacity: .6; }
 .win__btn:hover { background: var(--frame-hi); }
 .win__btn:active { background: var(--frame); }
 .win__btn:focus-visible { outline: 2px solid #ffb020; outline-offset: 1px; }
-.win__body { position: relative; margin-top: 3px; height: var(--win-h, auto); overflow: auto; }
+.win { display: flex; flex-direction: column; }
+.win__bar, .win__tabs, .win__grip { flex: none; }
+.win__body { position: relative; margin-top: 3px; height: var(--win-h, auto); flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .win--shade .win__body, .win--shade .win__tabs, .win--shade .win__grip { display: none; }
-.win--max { left: 12px !important; top: 12px !important; transform: none !important; width: calc(100vw - 24px) !important; height: calc(100vh - 24px); display: flex; flex-direction: column; z-index: 9000 !important; }
+.win--max { left: 12px !important; top: 12px !important; transform: none !important; width: calc(100vw - 24px) !important; height: calc(100vh - 24px); max-height: none !important; display: flex; flex-direction: column; z-index: 9000 !important; }
 .win--max .win__body { flex: 1; height: auto; }
 .win__grip { position: absolute; right: 1px; bottom: 1px; width: 14px; height: 14px; cursor: nwse-resize; touch-action: none;
   background: linear-gradient(135deg, transparent 50%, var(--frame-lo) 50% 58%, transparent 58% 66%, var(--frame-lo) 66% 74%, transparent 74% 82%, var(--frame-lo) 82% 90%, transparent 90%); }
@@ -601,8 +603,8 @@ body.boxes .led { outline: 1px solid #0f0; opacity: .6; }
 /* ---------------------------------------------------------------- Product (deck p6) */
 .win--merch .win__body { background: #1b1629; border: 2px solid var(--navy); box-shadow: inset 1px 1px 0 #4c4466; }
 .mw { color: #ece8f8; }
-.mw__scroll { max-height: min(74vh, 700px); overflow-y: scroll; outline: none; scrollbar-color: var(--frame) #aebdd2; }
-.win--sheet .mw, .win--sheet .mw__scroll { height: 100%; max-height: none; }
+.mw__scroll { overflow-y: scroll; outline: none; scrollbar-color: var(--frame) #aebdd2; }
+.win--sheet .mw { height: 100%; }
 .mw__scroll::-webkit-scrollbar { width: 20px; }
 .mw__scroll::-webkit-scrollbar-track { background: #aebdd2; border-left: 2px solid var(--navy); }
 .mw__scroll::-webkit-scrollbar-thumb { background: var(--frame); border: 2px solid var(--navy); box-shadow: inset 1px 1px 0 #fff; }
@@ -670,6 +672,44 @@ body.boxes .led { outline: 1px solid #0f0; opacity: .6; }
 .tw__w b { font: 600 15px/1.15 var(--f-screen); }
 .tw__w span { font: 500 13px/1.2 var(--f-screen); opacity: .85; }
 .win--sheet .tw { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+
+/* ---------------------------------------------------------------- windows that fit above the footer
+   win.ts caps each desktop window's height at the top of the SHOCK bar (inline max-height). Bodies then
+   scroll inside with the deck p6 scrollbar; the video transport and the merch Shop row stay visible. */
+.win__body { scrollbar-color: var(--frame) #aebdd2; }
+.win__body::-webkit-scrollbar, .mw__scroll::-webkit-scrollbar { width: 18px; height: 18px; }
+.win__body::-webkit-scrollbar-track { background: #aebdd2; border-left: 2px solid var(--navy); }
+.win__body::-webkit-scrollbar-thumb { background: var(--frame); border: 2px solid var(--navy); box-shadow: inset 1px 1px 0 #fff; }
+.win__body::-webkit-scrollbar-button:single-button { display: block; height: 18px; background-color: var(--frame); border: 2px solid var(--navy); background-repeat: no-repeat; background-position: center; background-size: 10px 6px; }
+.win__body::-webkit-scrollbar-button:single-button:vertical:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M0 6L5 0l5 6z' fill='%231a1527'/%3E%3C/svg%3E"); }
+.win__body::-webkit-scrollbar-button:single-button:vertical:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%231a1527'/%3E%3C/svg%3E"); }
+.win--music .win__body { scrollbar-color: #3a4038 #0a0c0a; }
+.win--music .win__body::-webkit-scrollbar-track { background: #0a0c0a; border-left: 1px solid #1d2a1c; }
+.win--music .win__body::-webkit-scrollbar-thumb { background: linear-gradient(90deg, #3a4038, #1d211c); border: 1px solid #050605; box-shadow: inset 1px 1px 0 #5c665a; }
+.win--music .win__body::-webkit-scrollbar-button:single-button { background-color: #1d211c; border: 1px solid #050605; }
+
+/* video: the picture gives way first, the transport never scrolls away */
+.win--id-video .win__body { display: flex; flex-direction: column; overflow: hidden; }
+.win--id-video .vp { flex: 1 1 auto; min-height: 0; }
+.win--id-video .vp > * { flex: none; }
+.win--id-video .vp__screen { flex: 0 1 auto; min-height: 120px; }
+.win--id-video .vp__shelf { flex: 0 3 auto; min-height: 70px; overflow: auto; }
+.win--id-video .vp__rows { max-height: none; }
+.win--sheet.win--id-video .vp__screen { flex: 1 1 auto; min-height: 120px; }
+
+/* merch: photo and details scroll, size + Shop stay pinned at the bottom (deck p6 scrollbar) */
+.win--id-merch .win__body { display: flex; flex-direction: column; overflow: hidden; }
+.mw { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.mw__scroll { flex: 0 1 auto; min-height: 110px; }
+.win--sheet .mw__scroll { flex: 1 1 auto; }
+.mw__bar { flex: none; display: grid; gap: 10px; padding: 12px 18px 14px; border-top: 2px solid #2e2745; background: #1b1629; }
+.mw__bar:has(.mw__buy:empty):has(.mw__sizes[hidden]) { display: none; }
+.mw__info { padding-bottom: 14px; }
+.win--sheet .mw__bar { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+
+/* categories with a single item: nothing to step through */
+.mw.is-single .mw__nav, .mw.is-single .mw__strip { display: none; }
+.lensR.is-single .lr__nav, .lensR.is-single .lr__dots { visibility: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   .lcd__mi { animation: none; }

@@ -5,6 +5,7 @@
 // (Winamp style) to heads, other windows and the screen edges while you drag it; drag it clear to undock.
 // Phones: windows become sheets that fill the space the docked head control leaves free.
 
+import { deskArea } from "./ui";
 import { raise } from "./z";
 
 export type HeadKey = "video" | "music" | "merch" | "tour";
@@ -74,46 +75,91 @@ function clampToView(w: Win) {
   w.y = Math.max(4, Math.min(vh - 40, w.y));
 }
 
+/** Keep an automatically placed window inside the desktop area (above the footer, left of the icons). */
+function clampAuto(w: Win) {
+  const A = deskArea();
+  const W = w.el.offsetWidth;
+  w.x = Math.max(A.l, Math.min(A.r - W, w.x));
+  w.y = Math.max(A.t, Math.min(A.b - Math.min(w.el.scrollHeight, minFit(A)), w.y));
+}
+
+/** The least height a window is allowed to shrink to when it docks (it scrolls inside below that). */
+const minFit = (A: ReturnType<typeof deskArea>) => Math.max(220, (A.b - A.t) * 0.5);
+
+/** Cap the window's height so its bottom stays above the footer; the body scrolls inside. */
+function fit(w: Win) {
+  if (compact()) {
+    w.el.style.maxHeight = "";
+    return;
+  }
+  const A = deskArea();
+  w.el.style.maxHeight = `${Math.max(180, Math.round(A.b - w.y))}px`;
+}
+
+/** Natural height of a window (ignoring the current cap). */
+function natural(w: Win | HTMLElement) {
+  const el = "el" in w ? w.el : w;
+  const old = el.style.maxHeight;
+  el.style.maxHeight = "none";
+  const h = el.offsetHeight;
+  el.style.maxHeight = old;
+  return h;
+}
+
 /** Where a window of this width docks next to its head (right side first, then left, then over). */
 function dockSpot(head: HeadKey, width: number, id: string, height = 240) {
   const r = headRect(head);
   if (!r) return null;
-  const vw = innerWidth, vh = innerHeight;
+  const A = deskArea();
   const gap = 6;
-  const reserve = vw > 1100 ? 140 : 24; // keep the desktop icon column clear
+  const need = Math.min(height, minFit(A));
   const sameHead = [...wins.values()].filter((w) => w.dock?.head === head && w.o.id !== id);
-  let side: "right" | "left" = r.right + gap + width <= vw - reserve ? "right" : r.left - gap - width >= 8 ? "left" : "right";
+  let side: "right" | "left" = r.right + gap + width <= A.r ? "right" : r.left - gap - width >= A.l ? "left" : "right";
   if (sameHead.length) {
     // stack with the head's existing windows on their side, like Winamp's main / EQ / playlist stack
     side = sameHead[0].x >= r.left + r.width / 2 ? "right" : "left";
   }
-  const top = Math.max(12, r.top + r.height * 0.06);
+  // beside the head's top; a tall window moves up only as far as it needs to show most of itself (it scrolls)
+  const top = Math.max(A.t, Math.min(r.top + r.height * 0.06, A.b - Math.min(height, (A.b - A.t) * 0.8)));
   const boxes = sameHead.map((w) => w.el.getBoundingClientRect());
   let x = side === "right" ? r.right + gap : r.left - gap - width;
   // columns: fill downwards, then start a new column further out
   for (let col = 0; col < 4; col++) {
-    const cx = side === "right" ? Math.min(x, vw - 8 - width) : Math.max(8, x);
+    const cx = side === "right" ? Math.max(A.l, Math.min(x, A.r - width)) : Math.min(A.r - width, Math.max(A.l, x));
     const inCol = boxes.filter((b) => b.left < cx + width && b.right > cx).sort((a, b) => a.top - b.top);
-    let y = top;
-    for (const b of inCol) if (b.top < y + height && b.bottom + 2 > y) y = b.bottom + 2;
-    if (y + Math.min(height, vh * 0.6) <= vh - 8) return { x: cx, y, r };
+    let y = inCol.length ? Math.max(A.t, r.top + r.height * 0.06) : top;
+    for (const b of inCol) if (b.top < y + need && b.bottom + 2 > y) y = b.bottom + 2;
+    if (y + need <= A.b) return { x: cx, y, r };
     if (!inCol.length) break;
     x = side === "right" ? Math.max(...inCol.map((b) => b.right)) + 2 : Math.min(...inCol.map((b) => b.left)) - 2 - width;
-    if (side === "right" ? x + width > vw - 8 : x < 8) break;
+    if (side === "right" ? x + width > A.r : x < A.l) break;
   }
   // no room beside the head: try its other side, then sit over the lower half of the head (the face, not
   // the controls or the other windows), cascading
   const other = side === "right" ? r.left - gap - width : r.right + gap;
-  if (other >= 8 && other + width <= vw - 8) {
+  if (other >= A.l && other + width <= A.r) {
     const inCol = boxes.filter((b) => b.left < other + width && b.right > other);
     let y = top;
-    for (const b of inCol.sort((a, b) => a.top - b.top)) if (b.top < y + height && b.bottom + 2 > y) y = b.bottom + 2;
-    if (y + Math.min(height, vh * 0.6) <= vh - 8) return { x: other, y, r };
+    for (const b of inCol.sort((a, b) => a.top - b.top)) if (b.top < y + need && b.bottom + 2 > y) y = b.bottom + 2;
+    if (y + need <= A.b) return { x: other, y, r };
+  }
+  // still no room: cascade over this head's own windows on their side (Winamp style), keeping the head's
+  // controls clear
+  if (sameHead.length) {
+    const colX = side === "right" ? r.right + gap : r.left - gap - width;
+    if (colX >= A.l && colX + width <= A.r) {
+      const n = sameHead.length;
+      return {
+        x: Math.max(A.l, Math.min(A.r - width, colX + (side === "right" ? 1 : -1) * n * 22)),
+        y: Math.max(A.t, Math.min(A.b - need, top + n * 30)),
+        r,
+      };
+    }
   }
   const n = sameHead.filter((w) => w.y > r.top + r.height * 0.3).length;
   return {
-    x: Math.max(8, Math.min(vw - 8 - width, r.left + r.width / 2 - width / 2 + n * 24)),
-    y: Math.max(12, Math.min(vh - Math.min(height, vh * 0.6) - 8, r.top + r.height * 0.42 + n * 24)),
+    x: Math.max(A.l, Math.min(A.r - width, r.left + r.width / 2 - width / 2 + n * 24)),
+    y: Math.max(A.t, Math.min(A.b - need, r.top + r.height * 0.42 + n * 24)),
     r,
   };
 }
@@ -155,7 +201,7 @@ export function openWindow(o: WinOpts): HTMLElement {
   if (compact()) {
     el.classList.add("win--sheet");
   } else {
-    const spot = o.head ? dockSpot(o.head, el.offsetWidth, o.id, el.offsetHeight) : null;
+    const spot = o.head ? dockSpot(o.head, el.offsetWidth, o.id, natural(el)) : null;
     if (spot) {
       w.x = spot.x;
       w.y = spot.y;
@@ -164,7 +210,8 @@ export function openWindow(o: WinOpts): HTMLElement {
       w.x = (innerWidth - el.offsetWidth) / 2;
       w.y = innerHeight * 0.12;
     }
-    clampToView(w);
+    clampAuto(w);
+    fit(w);
     if (w.dock) {
       const r = headRect(w.dock.head)!;
       w.dock.dx = w.x - r.left;
@@ -247,6 +294,7 @@ function wire(w: Win) {
       el.classList.remove("win--drag");
       clampToView(w);
       place(w);
+      fit(w);
       if (w.dock) {
         const r = headRect(w.dock.head);
         if (r) {
@@ -376,15 +424,18 @@ export function headRaised(h: HeadKey) {
 /** Re-dock every window of a head next to it (after the head jumped, e.g. on resize). */
 export function redock(h: HeadKey) {
   if (compact()) return;
-  for (const w of wins.values()) {
-    if (w.o.head !== h) continue;
-    const spot = dockSpot(h, w.el.offsetWidth, w.o.id, w.el.offsetHeight);
+  const mine = [...wins.values()].filter((w) => w.o.head === h);
+  // undock them all first, then stack them again in opening order
+  mine.forEach((w) => (w.dock = null));
+  for (const w of mine) {
+    const spot = dockSpot(h, w.el.offsetWidth, w.o.id, natural(w));
     if (!spot) continue;
     w.x = spot.x;
     w.y = spot.y;
-    clampToView(w);
+    clampAuto(w);
     w.dock = { head: h, dx: w.x - spot.r.left, dy: w.y - spot.r.top };
     place(w);
+    fit(w);
   }
 }
 
@@ -397,9 +448,10 @@ export function relayoutWindows() {
     tabs(w);
     if (!c) {
       if (w.o.head && w.dock) headMoved(w.dock.head);
-      clampToView(w);
+      clampAuto(w);
       place(w);
-    }
+      fit(w);
+    } else fit(w);
     w.o.onResize?.();
   }
 }
