@@ -2,7 +2,7 @@
 // navy dither for video, blue for merch, green for music, orange for tour). One per id.
 //
 // Desktop: a window opens docked beside its head, moves with the head when the head is dragged, and snaps
-// (Winamp style) to heads, other windows and the screen edges while you drag it; drag it clear to undock.
+// (classic player style) to heads, other windows and the screen edges while you drag it; drag it clear to undock.
 // Phones: windows become sheets that fill the space the docked head control leaves free.
 
 import { deskArea } from "./ui";
@@ -28,7 +28,35 @@ export type WinOpts = {
   onResize?: () => void;
   /** Sheet tabs on phones (the music windows share one sheet). */
   tabs?: { id: string; label: string; open: () => void }[];
+  /** Least height the window may dock at (its content shrinks or scrolls below its natural height). */
+  minH?: number;
+  /** Shown in the title bar while the window is shaded (music windows: time + mini transport). */
+  shade?: HTMLElement;
 };
+
+/** Music windows wear the player skin (ridged bar, minimise / shade / close); the others the deck chrome. */
+const isAmp = (o: WinOpts) => o.theme === "music";
+
+const SHADE_ICON = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 3h8M2 6h8" stroke="currentColor" stroke-width="1.4"/></svg>`;
+
+function barHtml(o: WinOpts) {
+  if (isAmp(o)) {
+    return `<header class="win__bar"><i class="win__ridge" aria-hidden="true"></i><span class="win__title"></span><i class="win__ridge" aria-hidden="true"></i><span class="win__shadebox"></span><span class="win__btns">
+      <button type="button" class="win__btn" data-a="hide" aria-label="Minimise ${o.title}">${ICON.min}</button>
+      <button type="button" class="win__btn" data-a="shade" aria-label="Shade ${o.title}" aria-pressed="false">${SHADE_ICON}</button>
+      <button type="button" class="win__btn" data-a="close" aria-label="Close ${o.title}">${ICON.close}</button></span></header>`;
+  }
+  return `<header class="win__bar"><span class="win__title"></span><i class="win__fade" aria-hidden="true"></i><span class="win__btns">
+      <button type="button" class="win__btn" data-a="min" aria-label="Shade (collapse) window">${ICON.min}</button>
+      <button type="button" class="win__btn" data-a="max" aria-label="${o.fullscreen ? "Full screen" : "Maximise"}">${ICON.max}</button>
+      <button type="button" class="win__btn" data-a="close" aria-label="Close ${o.title}">${ICON.close}</button></span></header>`;
+}
+
+function setShade(w: Win, on: boolean) {
+  w.el.classList.toggle("win--shade", on);
+  w.el.querySelector('[data-a="shade"]')?.setAttribute("aria-pressed", String(on));
+  if (!on) fit(w);
+}
 
 type Win = {
   el: HTMLElement;
@@ -80,7 +108,8 @@ function clampAuto(w: Win) {
   const A = deskArea();
   const W = w.el.offsetWidth;
   w.x = Math.max(A.l, Math.min(A.r - W, w.x));
-  w.y = Math.max(A.t, Math.min(A.b - Math.min(w.el.scrollHeight, minFit(A)), w.y));
+  // keep the spot the dock chose unless that leaves too little of the window above the footer (it scrolls)
+  w.y = Math.max(A.t, Math.min(A.b - Math.min(w.el.scrollHeight, 200), w.y));
 }
 
 /** The least height a window is allowed to shrink to when it docks (it scrolls inside below that). */
@@ -107,28 +136,29 @@ function natural(w: Win | HTMLElement) {
 }
 
 /** Where a window of this width docks next to its head (right side first, then left, then over). */
-function dockSpot(head: HeadKey, width: number, id: string, height = 240) {
+function dockSpot(head: HeadKey, width: number, id: string, height = 240, minH?: number) {
   const r = headRect(head);
   if (!r) return null;
   const A = deskArea();
   const gap = 6;
-  const need = Math.min(height, minFit(A));
+  const need = Math.min(height, minH ?? minFit(A));
   const sameHead = [...wins.values()].filter((w) => w.dock?.head === head && w.o.id !== id);
   let side: "right" | "left" = r.right + gap + width <= A.r ? "right" : r.left - gap - width >= A.l ? "left" : "right";
   if (sameHead.length) {
-    // stack with the head's existing windows on their side, like Winamp's main / EQ / playlist stack
+    // stack with the head's existing windows on their side, like the classic main / EQ / playlist stack
     side = sameHead[0].x >= r.left + r.width / 2 ? "right" : "left";
   }
   // beside the head's top; a tall window moves up only as far as it needs to show most of itself (it scrolls)
   const top = Math.max(A.t, Math.min(r.top + r.height * 0.06, A.b - Math.min(height, (A.b - A.t) * 0.8)));
-  const boxes = sameHead.map((w) => w.el.getBoundingClientRect());
+  // layout boxes, not getBoundingClientRect: a window that just opened is still scaling in
+  const boxes = sameHead.map((w) => new DOMRect(w.x, w.y, w.el.offsetWidth, w.el.offsetHeight));
   let x = side === "right" ? r.right + gap : r.left - gap - width;
   // columns: fill downwards, then start a new column further out
   for (let col = 0; col < 4; col++) {
     const cx = side === "right" ? Math.max(A.l, Math.min(x, A.r - width)) : Math.min(A.r - width, Math.max(A.l, x));
     const inCol = boxes.filter((b) => b.left < cx + width && b.right > cx).sort((a, b) => a.top - b.top);
     let y = inCol.length ? Math.max(A.t, r.top + r.height * 0.06) : top;
-    for (const b of inCol) if (b.top < y + need && b.bottom + 2 > y) y = b.bottom + 2;
+    for (const b of inCol) if (b.top < y + height && b.bottom + 2 > y) y = b.bottom + 2;
     if (y + need <= A.b) return { x: cx, y, r };
     if (!inCol.length) break;
     x = side === "right" ? Math.max(...inCol.map((b) => b.right)) + 2 : Math.min(...inCol.map((b) => b.left)) - 2 - width;
@@ -140,10 +170,10 @@ function dockSpot(head: HeadKey, width: number, id: string, height = 240) {
   if (other >= A.l && other + width <= A.r) {
     const inCol = boxes.filter((b) => b.left < other + width && b.right > other);
     let y = top;
-    for (const b of inCol.sort((a, b) => a.top - b.top)) if (b.top < y + need && b.bottom + 2 > y) y = b.bottom + 2;
+    for (const b of inCol.sort((a, b) => a.top - b.top)) if (b.top < y + height && b.bottom + 2 > y) y = b.bottom + 2;
     if (y + need <= A.b) return { x: other, y, r };
   }
-  // still no room: cascade over this head's own windows on their side (Winamp style), keeping the head's
+  // still no room: cascade over this head's own windows on their side (classic player style), keeping the head's
   // controls clear
   if (sameHead.length) {
     const colX = side === "right" ? r.right + gap : r.left - gap - width;
@@ -171,7 +201,8 @@ export function openWindow(o: WinOpts): HTMLElement {
     had.el.querySelector(".win__body")!.replaceChildren(o.body);
     had.el.querySelector(".win__title")!.textContent = o.title;
     had.el.setAttribute("aria-label", o.title);
-    had.el.classList.remove("win--shade");
+    if (o.shade) had.el.querySelector(".win__shadebox")?.replaceChildren(o.shade);
+    setShade(had, false);
     tabs(had);
     raise(had.el);
     return had.el;
@@ -185,13 +216,12 @@ export function openWindow(o: WinOpts): HTMLElement {
   el.setAttribute("role", "dialog");
   el.setAttribute("aria-label", o.title);
   el.tabIndex = -1;
-  el.innerHTML = `<header class="win__bar"><span class="win__title"></span><i class="win__fade" aria-hidden="true"></i><span class="win__btns">
-      <button type="button" class="win__btn" data-a="min" aria-label="Shade (collapse) window">${ICON.min}</button>
-      <button type="button" class="win__btn" data-a="max" aria-label="${o.fullscreen ? "Full screen" : "Maximise"}">${ICON.max}</button>
-      <button type="button" class="win__btn" data-a="close" aria-label="Close ${o.title}">${ICON.close}</button></span></header>
+  el.innerHTML = `${barHtml(o)}
     <nav class="win__tabs" hidden></nav>
     <div class="win__body"></div>${o.resizable ? `<span class="win__grip" aria-hidden="true"></span>` : ""}`;
   el.querySelector(".win__title")!.textContent = o.title;
+  if (isAmp(o)) el.classList.add("win--amp");
+  if (o.shade) el.querySelector(".win__shadebox")?.append(o.shade);
   el.querySelector(".win__body")!.append(o.body);
   el.style.width = `${Math.min(o.width, innerWidth - 16)}px`;
   if (o.height) el.style.setProperty("--win-h", `${o.height}px`);
@@ -201,7 +231,7 @@ export function openWindow(o: WinOpts): HTMLElement {
   if (compact()) {
     el.classList.add("win--sheet");
   } else {
-    const spot = o.head ? dockSpot(o.head, el.offsetWidth, o.id, natural(el)) : null;
+    const spot = o.head ? dockSpot(o.head, el.offsetWidth, o.id, natural(el), o.minH) : null;
     if (spot) {
       w.x = spot.x;
       w.y = spot.y;
@@ -253,11 +283,17 @@ function wire(w: Win) {
     }
   });
   el.querySelector('[data-a="close"]')!.addEventListener("click", () => closeWindow(w.o.id));
-  el.querySelector('[data-a="min"]')!.addEventListener("click", () => {
+  el.querySelector('[data-a="min"]')?.addEventListener("click", () => {
     if (compact()) closeWindow(w.o.id);
-    else el.classList.toggle("win--shade");
+    else setShade(w, !el.classList.contains("win--shade"));
   });
-  el.querySelector('[data-a="max"]')!.addEventListener("click", () => {
+  // player skin: minimise hides the window back into its head (the head's LED goes out), shade rolls it up
+  el.querySelector('[data-a="hide"]')?.addEventListener("click", () => closeWindow(w.o.id));
+  el.querySelector('[data-a="shade"]')?.addEventListener("click", () => {
+    if (compact()) closeWindow(w.o.id);
+    else setShade(w, !el.classList.contains("win--shade"));
+  });
+  el.querySelector('[data-a="max"]')?.addEventListener("click", () => {
     const fs = w.o.fullscreen;
     if (fs) {
       const target = typeof fs === "function" ? fs() : fs;
@@ -273,7 +309,7 @@ function wire(w: Win) {
   const bar = el.querySelector<HTMLElement>(".win__bar")!;
   bar.addEventListener("dblclick", (e) => {
     if ((e.target as HTMLElement).closest("button") || compact()) return;
-    el.classList.toggle("win--shade");
+    setShade(w, !el.classList.contains("win--shade"));
   });
   bar.addEventListener("pointerdown", (e) => {
     if ((e.target as HTMLElement).closest("button") || compact() || el.classList.contains("win--max") || e.button !== 0) return;
@@ -344,7 +380,7 @@ function wire(w: Win) {
   });
 }
 
-/** Winamp-style magnetic edges: heads (docks), other windows, the screen. */
+/** Magnetic edges (classic player style): heads (docks), other windows, the screen. */
 function snap(w: Win) {
   const T = 14;
   const me = w.el.getBoundingClientRect();
@@ -377,7 +413,7 @@ function snap(w: Win) {
     const b = tryX(r.left - W, r.left - (w.x + W));
     if (b !== null) { nx = r.left - W; dock = { head: h, dx: 0, dy: 0 }; }
   }
-  // other windows (flush edges, Winamp stacks)
+  // other windows (flush edges, classic player stacks)
   for (const o of wins.values()) {
     if (o === w || o.el.classList.contains("win--sheet")) continue;
     const r = o.el.getBoundingClientRect();
@@ -428,7 +464,7 @@ export function redock(h: HeadKey) {
   // undock them all first, then stack them again in opening order
   mine.forEach((w) => (w.dock = null));
   for (const w of mine) {
-    const spot = dockSpot(h, w.el.offsetWidth, w.o.id, natural(w));
+    const spot = dockSpot(h, w.el.offsetWidth, w.o.id, natural(w), w.o.minH);
     if (!spot) continue;
     w.x = spot.x;
     w.y = spot.y;

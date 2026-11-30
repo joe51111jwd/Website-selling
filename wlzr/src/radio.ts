@@ -11,20 +11,27 @@ export const EQ_BANDS = [60, 170, 310, 600, 1000, 3000, 6000, 12000, 14000, 1600
 export const EQ_LABELS = ["60", "170", "310", "600", "1K", "3K", "6K", "12K", "14K", "16K"];
 export const EQ_Q = 1.25;
 
-/** Winamp-style presets, dB per band. */
+/** The classic 10-band media-player presets, dB per band (60 Hz .. 16 kHz), clamped to the +-12 dB range. */
 export const EQ_PRESETS: Record<string, number[]> = {
-  Flat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  Club: [0, 0, 5, 3, 3, 3, 2, 0, 0, 0],
-  Dance: [6, 4, 1, 0, 0, -3, -4, -4, 0, 0],
-  "Full Bass": [7, 7, 7, 4, 1, -3, -6, -7, -8, -8],
-  "Full Treble": [-6, -6, -6, -2, 1, 6, 9, 9, 9, 10],
-  Reggae: [0, 0, 0, -3, 0, 4, 4, 0, 0, 0],
-  Party: [5, 5, 0, 0, 0, 0, 0, 0, 5, 5],
-  Pop: [-1, 3, 5, 5, 3, 0, -1, -1, -1, -1],
-  Rock: [5, 3, -3, -5, -2, 3, 6, 7, 7, 7],
-  Techno: [5, 4, 0, -3, -3, 0, 5, 6, 6, 5],
-  Vocal: [-2, -3, -3, 1, 4, 4, 3, 1, 0, -2],
+  Classical: [0, 0, 0, 0, 0, 0, -7.5, -7.5, -7.5, -9.5],
+  Club: [0, 0, 8, 5.5, 5.5, 5.5, 3, 0, 0, 0],
+  Dance: [9.5, 7, 2.5, 0, 0, -5.5, -7, -7, 0, 0],
+  "Full Bass": [-8, 9.5, 9.5, 5.5, 1.5, -4, -8, -10.5, -11, -11],
+  "Full Bass & Treble": [7, 5.5, 0, -7, -5, 1.5, 8, 11, 12, 12],
+  "Full Treble": [-9.5, -9.5, -9.5, -4, 2.5, 11, 12, 12, 12, 12],
+  "Laptop Speakers/Headphone": [5, 11, 5.5, -3, -2.5, 1.5, 5, 9.5, 12, 12],
+  "Large Hall": [10.5, 10.5, 5.5, 5.5, 0, -5, -5, -5, 0, 0],
+  Live: [-5, 0, 4, 5.5, 5.5, 5.5, 4, 2.5, 2.5, 2.5],
+  Party: [7, 7, 0, 0, 0, 0, 0, 0, 7, 7],
+  Pop: [-1.5, 5, 7, 8, 5.5, 0, -2.5, -2.5, -1.5, -1.5],
+  Reggae: [0, 0, 0, -5.5, 0, 6.5, 6.5, 0, 0, 0],
+  Rock: [8, 5, -5.5, -8, -3, 4, 9, 11, 11, 11],
+  Ska: [-2.5, -5, -4, 0, 4, 5.5, 9, 9.5, 11, 9.5],
+  Soft: [5, 1.5, 0, -2.5, 0, 4, 8, 9.5, 11, 12],
+  "Soft Rock": [4, 4, 2.5, 0, -4, -5.5, -3, 0, 2.5, 9],
+  Techno: [8, 5.5, 0, -5.5, -5, 0, 8, 9.5, 9.5, 9],
 };
+export const FLAT = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
 type Listener = () => void;
 
@@ -304,7 +311,7 @@ class Radio {
   }
 
   prev() {
-    // Winamp: past 3 s, "previous" restarts the track
+    // classic player behaviour: past 3 s, "previous" restarts the track
     if (this.time > 3) {
       this.seekTo(0);
       return;
@@ -317,14 +324,37 @@ class Radio {
     this.go(((i % TRACKS.length) + TRACKS.length) % TRACKS.length, play);
   }
 
+  // ---------------------------------------------------------------- playlist (the play order)
+
+  /** Track indexes in playlist order. The Playlist Editor edits it; next / prev walk it. */
+  queue: number[] = TRACKS.map((_, i) => i);
+
+  setQueue(q: number[]) {
+    this.queue = q.filter((i) => i >= 0 && i < TRACKS.length);
+    this.emit();
+  }
+
+  /** Position of the current track in the playlist (or -1 when it was removed from it). */
+  get position() {
+    return this.queue.indexOf(this.index);
+  }
+
+  /** Total length of the playlist in seconds. */
+  get total() {
+    return this.queue.reduce((a, i) => a + this.length(i), 0);
+  }
+
   private pick(d: number) {
-    const n = TRACKS.length;
+    const q = this.queue.length ? this.queue : TRACKS.map((_, i) => i);
+    const n = q.length;
     if (this.shuffle && n > 1) {
       let k = this.index;
-      while (k === this.index) k = Math.floor(Math.random() * n);
+      while (k === this.index) k = q[Math.floor(Math.random() * n)];
       return k;
     }
-    return (this.index + d + n) % n;
+    const at = q.indexOf(this.index);
+    if (at < 0) return q[d > 0 ? 0 : n - 1];
+    return q[(at + d + n) % n];
   }
 
   private go(i: number, play: boolean) {
@@ -334,6 +364,16 @@ class Radio {
     this.playing = false;
     this.index = i;
     this.pos = 0;
+    this.kbps = null;
+    if (this.autoEq) {
+      const s = this.eqByTrack.get(i);
+      this.eq = s ? s.eq.slice() : this.eq;
+      if (s) {
+        this.preamp = s.preamp;
+        this.preset = s.preset;
+      }
+      this.applyEq(false);
+    }
     if (play || was) {
       this.playing = true;
       const ctx = this.ensure();
@@ -366,7 +406,8 @@ class Radio {
   }
 
   private ended() {
-    const last = this.index === TRACKS.length - 1;
+    const q = this.queue;
+    const last = !q.length || q.indexOf(this.index) === q.length - 1;
     if (!this.shuffle && last && !this.repeat) {
       this.stop();
       return;
@@ -376,16 +417,36 @@ class Radio {
 
   // ---------------------------------------------------------------- settings
 
+  /** performance.now() of the last volume / balance change (the LCD shows the value for a moment). */
+  volAt = -1e9;
+  balAt = -1e9;
+
   setVolume(v: number) {
     this.volume = Math.max(0, Math.min(1, v));
+    this.volAt = performance.now();
     if (this.vol && this.ctx) this.vol.gain.setTargetAtTime(this.volume * this.volume, this.ctx.currentTime, 0.015);
     this.emit();
   }
 
   setBalance(v: number) {
-    this.balance = Math.max(-1, Math.min(1, v));
+    this.balance = Math.max(-1, Math.min(1, Math.abs(v) < 0.06 ? 0 : v));
+    this.balAt = performance.now();
     if (this.pan && this.ctx) this.pan.pan.setTargetAtTime(this.balance, this.ctx.currentTime, 0.015);
     this.emit();
+  }
+
+  /** AUTO: remember the EQ per track and bring it back when that track plays again. */
+  autoEq = false;
+  private eqByTrack = new Map<number, { eq: number[]; preamp: number; preset: string }>();
+
+  setAutoEq(on: boolean) {
+    this.autoEq = on;
+    if (on) this.remember();
+    this.emit();
+  }
+
+  private remember() {
+    if (this.autoEq) this.eqByTrack.set(this.index, { eq: this.eq.slice(), preamp: this.preamp, preset: this.preset });
   }
 
   setEq(i: number, db: number) {
@@ -405,20 +466,59 @@ class Radio {
   }
 
   applyPreset(name: string) {
-    const p = EQ_PRESETS[name];
+    const p = name === "Flat" ? FLAT : EQ_PRESETS[name];
     if (!p) return;
     this.eq = p.slice();
     this.preset = name;
     this.applyEq();
   }
 
-  private applyEq() {
+  private applyEq(store = true) {
     if (this.ctx) {
       const t = this.ctx.currentTime;
       this.eqNodes.forEach((n, i) => n.gain.setTargetAtTime(this.eqOn ? this.eq[i] : 0, t, 0.02));
       this.pre?.gain.setTargetAtTime(this.dbToGain(this.eqOn ? this.preamp : 0), t, 0.02);
     }
+    if (store) this.remember();
     this.emit();
+  }
+
+  // ---------------------------------------------------------------- stream info (honest readouts)
+
+  /** Bitrate of the current master in kbit/s (from its size and length); null for the sample beat. */
+  kbps: number | null = null;
+
+  /** Sample rate in kHz once the audio graph exists. */
+  get khz() {
+    return this.ctx ? Math.round(this.ctx.sampleRate / 1000) : null;
+  }
+
+  private chL: AnalyserNode | null = null;
+  private chR: AnalyserNode | null = null;
+  private chBuf: [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] | null = null;
+  /** 2 when the signal (before the balance control) has different left and right channels, 1 when not. */
+  channels(): 1 | 2 | 0 {
+    if (!this.playing || !this.ctx || !this.input) return 0;
+    if (!this.chL) {
+      const split = this.ctx.createChannelSplitter(2);
+      this.chL = this.ctx.createAnalyser();
+      this.chR = this.ctx.createAnalyser();
+      this.chL.fftSize = this.chR.fftSize = 1024;
+      this.input.connect(split);
+      split.connect(this.chL, 0);
+      split.connect(this.chR!, 1);
+      this.chBuf = [new Float32Array(1024), new Float32Array(1024)];
+    }
+    const [l, r] = this.chBuf!;
+    this.chL.getFloatTimeDomainData(l);
+    this.chR!.getFloatTimeDomainData(r);
+    let diff = 0, level = 0;
+    for (let i = 0; i < l.length; i++) {
+      diff = Math.max(diff, Math.abs(l[i] - r[i]));
+      level = Math.max(level, Math.abs(l[i]), Math.abs(r[i]));
+    }
+    if (level < 1e-4) return 0;
+    return diff > 1e-3 ? 2 : 1;
   }
 
   setRepeat(on: boolean) {
@@ -570,7 +670,19 @@ class Radio {
         if (this.el === el && this.playing) this.start(0);
         this.emit();
       });
-      el.addEventListener("loadedmetadata", () => this.emit());
+      el.addEventListener("loadedmetadata", () => {
+        this.emit();
+        // real bitrate from the file size and its length (no number is shown for the sample beat)
+        fetch(src, { method: "HEAD" })
+          .then((r) => Number(r.headers.get("content-length")))
+          .then((bytes) => {
+            if (this.el === el && bytes > 0 && el.duration > 0) {
+              this.kbps = Math.round((bytes * 8) / el.duration / 1000);
+              this.emit();
+            }
+          })
+          .catch(() => {});
+      });
       this.elSrc = ctx.createMediaElementSource(el);
       this.elSrc.connect(this.input!);
       this.el = el;

@@ -8,7 +8,7 @@ import { radio } from "./radio";
 import { merch, tour } from "./state";
 import { clock, tv } from "./tv";
 import { ICON, esc, hiDpi, loop, pad2, reduced, scrub } from "./ui";
-import { isWindowOpen } from "./win";
+import { closeWindow, isWindowOpen, onWindow } from "./win";
 
 type Ctx = { close: () => void; clip: [number, number][] | null };
 
@@ -41,6 +41,34 @@ export function mountScreen(id: string, name: string, ui: HTMLElement, ctx: Ctx)
 
 // ================================================================== MUSIC: the America dome LCD
 
+/** "1. Major Lazer - Rotate (1:46)": the classic main-window title line. */
+export function songLine(i: number) {
+  const tr = TRACKS[i];
+  const pos = radio.queue.indexOf(i);
+  return `${pos >= 0 ? pos + 1 : i + 1}. ${tr.artist} - ${tr.title} (${clock(radio.length(i), false)})`;
+}
+
+/** A thin horizontal control (volume / balance) inside the dome. */
+function thinSlider(el: HTMLElement, get: () => number, set: (f: number) => void, text: () => string) {
+  const knob = el.querySelector<HTMLElement>("b")!;
+  const paint = () => {
+    const f = get();
+    el.style.setProperty("--f", String(f));
+    knob.style.left = `${f * 100}%`;
+    el.setAttribute("aria-valuenow", String(Math.round(f * 100)));
+    el.setAttribute("aria-valuetext", text());
+  };
+  scrub(el, set);
+  el.addEventListener("keydown", (e) => {
+    const d = e.key === "ArrowRight" || e.key === "ArrowUp" ? 0.05 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -0.05 : 0;
+    if (!d) return;
+    e.preventDefault();
+    e.stopPropagation();
+    set(Math.max(0, Math.min(1, get() + d)));
+  });
+  return paint;
+}
+
 function musicLcd(ui: HTMLElement, ctx: Ctx) {
   ui.classList.add("lcd");
   ui.innerHTML = `
@@ -51,9 +79,18 @@ function musicLcd(ui: HTMLElement, ctx: Ctx) {
     </div>
     <div class="lcd__time" aria-hidden="true"><span class="lcd__ghost">88:88</span><span class="lcd__t">00:00</span><i class="lcd__state"></i></div>
     <canvas class="lcd__spec" aria-hidden="true"></canvas>
-    <div class="lcd__marq" aria-live="polite"><div class="lcd__mi"><span></span><span aria-hidden="true"></span></div></div>
-    <div class="lcd__info"><em class="lcd__tag">SAMPLE AUDIO</em><span class="lcd__n"></span><span class="lcd__vol"></span>
-      <button type="button" class="lcd__pill" data-a="eq" aria-label="Equalizer">EQ</button><button type="button" class="lcd__pill" data-a="pl" aria-label="Playlist">PL</button></div>
+    <div class="lcd__marq" aria-live="polite"><div class="lcd__mi"><span></span><span aria-hidden="true"></span></div><p class="lcd__msg" hidden></p></div>
+    <div class="lcd__info" aria-label="Stream">
+      <span class="lcd__rd"><b class="lcd__kbps">--</b><i>kbps</i></span>
+      <span class="lcd__rd"><b class="lcd__khz">--</b><i>kHz</i></span>
+      <span class="lcd__ch"><i data-ch="1">mono</i><i data-ch="2">stereo</i></span>
+      <em class="lcd__tag">SAMPLE AUDIO</em>
+    </div>
+    <div class="lcd__mix">
+      <span class="lcd__vol" role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></span>
+      <span class="lcd__bal" role="slider" tabindex="0" aria-label="Balance" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></span>
+      <button type="button" class="lcd__pill" data-a="eq" aria-label="Equalizer" aria-pressed="false">EQ</button><button type="button" class="lcd__pill" data-a="pl" aria-label="Playlist" aria-pressed="false">PL</button>
+    </div>
     <ol class="lcd__list" aria-label="Tracks"></ol>
     <div class="lcd__ctl">
       <button type="button" class="lcd__b lcd__b--flat" data-a="repeat" aria-label="Repeat playlist" aria-pressed="false">${ICON.repeat}</button>
@@ -68,9 +105,10 @@ function musicLcd(ui: HTMLElement, ctx: Ctx) {
   const t = $(".lcd__t");
   const state = $(".lcd__state");
   const marq = $(".lcd__mi");
+  const msg = $(".lcd__msg");
   const tag = $(".lcd__tag");
-  const n = $(".lcd__n");
-  const vol = $(".lcd__vol");
+  const kbps = $(".lcd__kbps");
+  const khz = $(".lcd__khz");
   const list = $<HTMLOListElement>(".lcd__list");
   const play = $('[data-a="play"]');
   const seek = $(".lcd__seek");
@@ -78,33 +116,49 @@ function musicLcd(ui: HTMLElement, ctx: Ctx) {
   const thumb = seek.querySelector<HTMLElement>("b")!;
   const spec = $<HTMLCanvasElement>(".lcd__spec");
   const fit = hiDpi(spec, ui);
+  const paintVol = thinSlider($(".lcd__vol"), () => radio.volume, (f) => radio.setVolume(f), () => `${Math.round(radio.volume * 100)}%`);
+  const balText = () => (radio.balance === 0 ? "centre" : `${Math.round(Math.abs(radio.balance) * 100)}% ${radio.balance < 0 ? "left" : "right"}`);
+  const paintBal = thinSlider($(".lcd__bal"), () => (radio.balance + 1) / 2, (f) => radio.setBalance(f * 2 - 1), balText);
 
   let title = "";
-  let volFlash = 0;
+  let drawn = "";
   const sync = () => {
-    const tr = radio.track;
-    const nextTitle = `${tr.title}  •  ${tr.album}  •  ${tr.artist}`;
-    if (nextTitle !== title) {
-      title = nextTitle;
-      marq.querySelectorAll("span").forEach((s) => (s.textContent = `${nextTitle}  •  `));
+    const line = `${songLine(radio.index)}  ***  `;
+    if (line !== title) {
+      title = line;
+      marq.querySelectorAll("span").forEach((s) => (s.textContent = line));
     }
     ui.classList.toggle("is-on", radio.playing);
     play.innerHTML = radio.playing ? ICON.pause : ICON.play;
     play.setAttribute("aria-label", radio.playing ? "Pause" : "Play");
     state.className = `lcd__state lcd__state--${radio.playing ? "play" : radio.time > 0 ? "pause" : "stop"}`;
     tag.hidden = !radio.isSample;
-    n.textContent = `${pad2(radio.index + 1)}/${pad2(TRACKS.length)}`;
+    kbps.textContent = radio.isSample || radio.kbps === null ? "--" : String(radio.kbps);
+    khz.textContent = radio.khz === null ? "--" : String(radio.khz);
     ui.querySelector('[data-a="repeat"]')!.setAttribute("aria-pressed", String(radio.repeat));
     ui.querySelector('[data-a="shuffle"]')!.setAttribute("aria-pressed", String(radio.shuffle));
-    ui.querySelector('[data-a="eq"]')!.classList.toggle("on", isWindowOpen("eq"));
-    ui.querySelector('[data-a="pl"]')!.classList.toggle("on", isWindowOpen("playlist"));
-    list.innerHTML = TRACKS.map(
-      (x, i) => `<li class="${i === radio.index ? "on" : ""}"><button type="button" data-i="${i}" aria-current="${i === radio.index}"><b>${pad2(i + 1)}</b><span>${esc(x.title)}</span><time>${clock(radio.length(i), false)}</time></button></li>`,
-    ).join("");
-    keepVisible(list, list.querySelector("li.on"));
+    for (const [a, id] of [["eq", "eq"], ["pl", "playlist"]]) {
+      const b = ui.querySelector(`[data-a="${a}"]`)!;
+      b.classList.toggle("on", isWindowOpen(id));
+      b.setAttribute("aria-pressed", String(isWindowOpen(id)));
+    }
+    paintVol();
+    paintBal();
+    const key = radio.queue.join() + "|" + radio.index;
+    if (key !== drawn) {
+      drawn = key;
+      list.innerHTML = radio.queue
+        .map((i, k) => {
+          const x = TRACKS[i];
+          return `<li class="${i === radio.index ? "on" : ""}"><button type="button" data-i="${i}" aria-current="${i === radio.index}"><b>${pad2(k + 1)}</b><span>${esc(x.artist)} - ${esc(x.title)}</span><time>${clock(radio.length(i), false)}</time></button></li>`;
+        })
+        .join("");
+      keepVisible(list, list.querySelector("li.on"));
+    }
   };
   sync();
   const off = radio.on(sync);
+  const offWin = onWindow(sync);
 
   ui.addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>("button");
@@ -122,30 +176,32 @@ function musicLcd(ui: HTMLElement, ctx: Ctx) {
     if (a === "next") radio.next();
     if (a === "repeat") radio.setRepeat(!radio.repeat);
     if (a === "shuffle") radio.setShuffle(!radio.shuffle);
-    if (a === "eq") openEq();
-    if (a === "pl") openPlaylist();
+    if (a === "eq") isWindowOpen("eq") ? closeWindow("eq") : openEq();
+    if (a === "pl") isWindowOpen("playlist") ? closeWindow("playlist") : openPlaylist();
     if (a === "min" || a === "close") ctx.close();
   });
-  // mouse wheel over the dome = volume, like Winamp
+  // mouse wheel over the dome = volume
   ui.addEventListener(
     "wheel",
     (e) => {
       if ((e.target as HTMLElement).closest(".lcd__list")) return;
       e.preventDefault();
       radio.setVolume(radio.volume - Math.sign(e.deltaY) * 0.05);
-      volFlash = performance.now();
     },
     { passive: false },
   );
   scrub(seek, (f) => radio.seek(f));
   seek.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowRight") radio.seekTo(radio.time + 5);
-    if (e.key === "ArrowLeft") radio.seekTo(radio.time - 5);
+    if (e.key === "ArrowRight") (e.preventDefault(), e.stopPropagation(), radio.seekTo(radio.time + 5));
+    if (e.key === "ArrowLeft") (e.preventDefault(), e.stopPropagation(), radio.seekTo(radio.time - 5));
   });
 
   const lv = new Float32Array(14);
   const peaks = new Float32Array(14);
   const g = spec.getContext("2d")!;
+  let ch: 0 | 1 | 2 = 0;
+  let chAt = 0;
+  const chEls = [...ui.querySelectorAll<HTMLElement>("[data-ch]")];
   const stop = loop((now) => {
     const tm = radio.time;
     const shown = clock(tm);
@@ -155,23 +211,38 @@ function musicLcd(ui: HTMLElement, ctx: Ctx) {
     thumb.style.left = `${f * 100}%`;
     seek.setAttribute("aria-valuenow", String(Math.round(f * 100)));
     seek.setAttribute("aria-valuetext", `${clock(tm, false)} of ${clock(radio.length(), false)}`);
-    const flashing = now - volFlash < 1200;
-    vol.textContent = flashing ? `VOL ${Math.round(radio.volume * 100)}%` : "";
+    // VOLUME / BALANCE take over the title line for a moment while they change
+    const v = now - radio.volAt < 1100, b = now - radio.balAt < 1100;
+    msg.hidden = !(v || b);
+    marq.style.visibility = v || b ? "hidden" : "";
+    if (v || b) {
+      const text = v ? `VOLUME: ${Math.round(radio.volume * 100)}%` : `BALANCE: ${radio.balance === 0 ? "CENTER" : `${Math.round(Math.abs(radio.balance) * 100)}% ${radio.balance < 0 ? "LEFT" : "RIGHT"}`}`;
+      if (msg.textContent !== text) msg.textContent = text;
+    }
+    // mono / stereo: measured from the signal, held between quiet moments
+    if (now - chAt > 300) {
+      chAt = now;
+      const c = radio.channels();
+      if (c || !radio.playing) ch = c;
+      chEls.forEach((e) => e.classList.toggle("on", Number(e.dataset.ch) === ch));
+      const k = radio.khz === null ? "--" : String(radio.khz);
+      if (khz.textContent !== k) khz.textContent = k;
+    }
     // spectrum: 14 LED columns, ghost segments always lit faintly
     fit();
     const W = spec.width, H = spec.height;
     g.clearRect(0, 0, W, H);
     radio.levels(14, lv);
-    const cols = 14, rows = 12;
+    const cols = 14, rows = 10;
     const cw = W / cols, rh = H / rows;
     for (let i = 0; i < cols; i++) {
-      const v = Math.min(1, lv[i] * 1.15);
-      peaks[i] = Math.max(v, peaks[i] - 0.012);
-      const on = Math.round(v * rows);
+      const lvl = Math.min(1, lv[i] * 1.15);
+      peaks[i] = Math.max(lvl, peaks[i] - 0.012);
+      const on = Math.round(lvl * rows);
       const pk = Math.min(rows - 1, Math.round(peaks[i] * rows));
       for (let r = 0; r < rows; r++) {
         const lit = r < on;
-        g.fillStyle = lit ? (r >= rows - 2 ? "#ffd2c8" : r >= rows - 5 ? "#ff6a52" : "#ff2d1e") : "rgba(255,45,30,.13)";
+        g.fillStyle = lit ? (r >= rows - 2 ? "#ffd2c8" : r >= rows - 4 ? "#ff6a52" : "#ff2d1e") : "rgba(255,45,30,.13)";
         g.fillRect(i * cw + cw * 0.14, H - (r + 1) * rh + rh * 0.22, cw * 0.72, rh * 0.62);
       }
       if (radio.playing && pk > 0) {
@@ -182,6 +253,7 @@ function musicLcd(ui: HTMLElement, ctx: Ctx) {
   });
   return () => {
     off();
+    offWin();
     stop();
   };
 }
