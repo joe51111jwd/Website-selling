@@ -335,7 +335,7 @@ html[data-theme="dark"] .fl-brick img { filter: brightness(0.8) saturate(0.85); 
 .week-sum { font-size: clamp(1.125rem, 1rem + 0.9vw, 1.625rem); font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin-top: 0.9rem; }
 .bricks-stage { position: relative; width: 100%; aspect-ratio: 5 / 4; max-height: 78svh; margin-inline: auto; }
 .bricks-stage::before { content: ""; position: absolute; inset: 8% -6% -4%; background: radial-gradient(closest-side, rgb(255 255 255 / 0.3), transparent); pointer-events: none; }
-html[data-theme="dark"] .bricks-stage::before { background: radial-gradient(closest-side, rgb(120 160 255 / 0.08), transparent); }
+html[data-theme="dark"] .bricks-stage::before { display: none; }
 .bricks-stage canvas, .bricks-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 html[data-theme="dark"] .bricks-still img { filter: brightness(0.72) saturate(0.8); }
 .compound-static { display: none; }

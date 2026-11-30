@@ -65,12 +65,11 @@ export function Compound({ title, line }: { title: string; line: string }) {
       ctx.clearRect(0, 0, cv.width, cv.height);
       ctx.drawImage(im, 0, 0);
       if (dark) {
-        // day for night: cool and dim the bricks, then cut the result back to their own shape
-        ctx.globalCompositeOperation = "multiply";
-        ctx.fillStyle = "#8ea4d6";
+        // day for night: pull every drawn pixel toward navy. source-atop keeps each pixel's own
+        // alpha, so the soft shadow stays a shadow instead of turning into a pale haze.
+        ctx.globalCompositeOperation = "source-atop";
+        ctx.fillStyle = "rgba(14, 40, 110, 0.42)";
         ctx.fillRect(0, 0, cv.width, cv.height);
-        ctx.globalCompositeOperation = "destination-in";
-        ctx.drawImage(im, 0, 0);
         ctx.globalCompositeOperation = "source-over";
       }
       shown = f;
