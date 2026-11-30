@@ -82,6 +82,14 @@ Nothing moves under `prefers-reduced-motion`: the hero is still, the bricks are 
 traps focus, closes on Escape and returns focus to the card. Toggles are buttons with
 `aria-pressed`; the accordion exposes `aria-expanded`.
 
+## Explorations
+
+`public/explore/` is a board of eight other homepage directions, for comparison with the current
+one: open `/explore/index.html`. Each is a still of the top of the homepage at 1440 by 900, drawn
+in CSS and SVG with nothing rendered, and each shows "it compounds" a different way (a tower of
+lit windows, a seed spiral, a type poster, a front page, a tally chart, a fan of cards, a sunrise,
+a drawer of folders). They are comps, not built pages. Delete the folder before porting.
+
 ## Porting into `MeetRogerAI/roger`
 
 1. Copy `src/components/v3/`, `src/app/v3.css`, `src/data/v3-copy.ts`, `src/data/sample-ideas.ts`,
