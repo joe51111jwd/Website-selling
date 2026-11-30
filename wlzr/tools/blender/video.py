@@ -1,0 +1,513 @@
+"""WLZR.TV video loops (Blender 5.3 bpy, Cycles CPU).
+
+Run:  /tmp/claude-0/bpyenv/bin/python video.py <slug> still <frame> <samples> <out.png> [scale%]
+      /tmp/claude-0/bpyenv/bin/python video.py <slug> anim <first> <last> <samples> <outdir>
+slugs: wlzr-ident, shock-visualizer
+
+Everything that moves is a periodic function of the frame so the loops are seamless.
+"""
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy
+import numpy as np
+from mathutils import Vector
+
+import common as C
+
+FB = "/home/user/Website-selling/wlzr/_feedback"
+CACHE = "/tmp/claude-0/blender-cache"
+TAU = 2 * math.pi
+
+LOOP = {"wlzr-ident": 96, "shock-visualizer": 96}
+
+
+def import_svg_curve(path, pick):
+    before = set(bpy.data.objects)
+    bpy.ops.import_curve.svg(filepath=path)
+    new = [o for o in bpy.data.objects if o not in before]
+    keep = pick(new)
+    for o in new:
+        if o not in keep:
+            bpy.data.objects.remove(o, do_unlink=True)
+    return keep
+
+
+def bbox_xy(o):
+    bb = [o.matrix_world @ Vector(c) for c in o.bound_box]
+    return min(v.x for v in bb), max(v.x for v in bb), min(v.y for v in bb), max(v.y for v in bb)
+
+
+def extrude_logo(objs, width, depth, bevel, name):
+    """Join curve objects, extrude+bevel, convert to mesh, centre, stand up facing -Y, scale to width."""
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    if len(objs) > 1:
+        bpy.ops.object.join()
+    ob = bpy.context.view_layer.objects.active
+    x0, x1, y0, y1 = bbox_xy(ob)
+    s = width / (x1 - x0)
+    cu = ob.data
+    cu.dimensions = "2D"
+    cu.fill_mode = "BOTH"
+    cu.extrude = depth / 2 / s
+    cu.bevel_depth = bevel / s
+    cu.bevel_resolution = 3
+    cu.offset = -bevel / s
+    cu.resolution_u = 24
+    bpy.ops.object.convert(target="MESH")
+    ob = bpy.context.view_layer.objects.active
+    ob.name = name
+    me = ob.data
+    co = np.empty(len(me.vertices) * 3, dtype=np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    mw = np.array(ob.matrix_world)
+    w = co @ mw[:3, :3].T + mw[:3, 3]
+    c = (w.min(0) + w.max(0)) / 2
+    w = (w - c) * s
+    # stand up: svg x -> x, svg y -> z, extrude z -> -y
+    out = np.stack([w[:, 0], -w[:, 2], w[:, 1]], -1)
+    from mathutils import Matrix
+
+    ob.matrix_world = Matrix.Identity(4)
+    me.vertices.foreach_set("co", out.astype(np.float32).ravel())
+    me.update()
+    bpy.ops.object.shade_auto_smooth(angle=math.radians(35))
+    return ob
+
+
+def emission_mat(name, color, strength):
+    m = bpy.data.materials.new(name)
+    nb = C.NB(m)
+    e = nb.n("ShaderNodeEmission")
+    e.inputs["Color"].default_value = (*color, 1)
+    e.inputs["Strength"].default_value = strength
+    nb.output(e.outputs["Emission"])
+    return m, e
+
+
+def beam_mat(name, color, strength):
+    """Emissive beam that fades along its length (local +Z) and is invisible to shadows."""
+    m = bpy.data.materials.new(name)
+    nb = C.NB(m)
+    tc = nb.n("ShaderNodeTexCoord")
+    sep = nb.n("ShaderNodeSeparateXYZ")
+    nb.link(tc.outputs["Generated"], sep.inputs["Vector"])
+    fade = nb.math("POWER", nb.math("SUBTRACT", 1.0, sep.outputs["Z"]), 1.3)
+    e = nb.n("ShaderNodeEmission")
+    e.inputs["Color"].default_value = (*color, 1)
+    nb.link(nb.math("MULTIPLY", fade, strength), e.inputs["Strength"])
+    tr = nb.n("ShaderNodeBsdfTransparent")
+    add = nb.n("ShaderNodeAddShader")
+    nb.link(e.outputs[0], add.inputs[0])
+    nb.link(tr.outputs[0], add.inputs[1])
+    nb.output(add.outputs[0])
+    return m
+
+
+def make_beam(name, origin, mat, radius=0.006, length=18.0):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=radius, depth=length)
+    b = bpy.context.active_object
+    b.name = name
+    # pivot at the emitter end: move mesh so local z in [0, length]
+    for v in b.data.vertices:
+        v.co.z += length / 2
+    b.location = origin
+    b.data.materials.append(mat)
+    b.visible_shadow = False
+    b.visible_diffuse = False
+    return b
+
+
+def dark_world(sc, hdri_strength=0.35, rot=0.0):
+    """Camera sees near-black; reflections see a dim studio HDRI."""
+    w = bpy.data.worlds.new("World")
+    sc.world = w
+    w.use_nodes = True
+    nt = w.node_tree
+    nt.nodes.clear()
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Rotation"].default_value = (0, 0, rot)
+    env = nt.nodes.new("ShaderNodeTexEnvironment")
+    env.image = bpy.data.images.load(C.HDRI, check_existing=True)
+    bg = nt.nodes.new("ShaderNodeBackground")
+    bg.inputs["Strength"].default_value = hdri_strength
+    lp = nt.nodes.new("ShaderNodeLightPath")
+    blk = nt.nodes.new("ShaderNodeBackground")
+    blk.inputs["Color"].default_value = (0.0, 0.0, 0.0, 1)
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    out = nt.nodes.new("ShaderNodeOutputWorld")
+    nt.links.new(tc.outputs["Generated"], mp.inputs["Vector"])
+    nt.links.new(mp.outputs["Vector"], env.inputs["Vector"])
+    # keep only the bright softboxes of the studio HDRI: contrasty chrome reflections
+    sub = nt.nodes.new("ShaderNodeVectorMath")
+    sub.operation = "SUBTRACT"
+    sub.inputs[1].default_value = (0.6, 0.6, 0.6)
+    mx0 = nt.nodes.new("ShaderNodeVectorMath")
+    mx0.operation = "MAXIMUM"
+    mx0.inputs[1].default_value = (0, 0, 0)
+    nt.links.new(env.outputs["Color"], sub.inputs[0])
+    nt.links.new(sub.outputs[0], mx0.inputs[0])
+    nt.links.new(mx0.outputs[0], bg.inputs["Color"])
+    nt.links.new(lp.outputs["Is Camera Ray"], mix.inputs["Fac"])
+    nt.links.new(bg.outputs[0], mix.inputs[1])
+    nt.links.new(blk.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs["Surface"])
+    return mp
+
+
+def haze_plane(loc, size, color, strength, name="Haze"):
+    """Big emissive smoke plane far behind (periodic drift driven per frame)."""
+    bpy.ops.mesh.primitive_plane_add(size=1, location=loc, rotation=(math.radians(90), 0, 0))
+    p = bpy.context.active_object
+    p.name = name
+    p.scale = (size[0], size[1], 1)
+    m = bpy.data.materials.new(name)
+    nb = C.NB(m)
+    tc = nb.n("ShaderNodeTexCoord")
+    mp = nb.n("ShaderNodeMapping")
+    nb.link(tc.outputs["Object"], mp.inputs["Vector"])
+    nz = nb.n("ShaderNodeTexNoise")
+    nz.noise_dimensions = "3D"
+    nz.inputs["Scale"].default_value = 2.2
+    nz.inputs["Detail"].default_value = 6
+    nz.inputs["Roughness"].default_value = 0.55
+    nz.inputs["Distortion"].default_value = 0.6
+    nb.link(mp.outputs["Vector"], nz.inputs["Vector"])
+    g = nb.n("ShaderNodeTexGradient", gradient_type="SPHERICAL")
+    gm = nb.n("ShaderNodeMapping")
+    gm.inputs["Scale"].default_value = (1.3, 1.3, 1)
+    nb.link(tc.outputs["Object"], gm.inputs["Vector"])
+    nb.link(gm.outputs["Vector"], g.inputs["Vector"])
+    v = nb.math("MULTIPLY", nb.math("POWER", nz.outputs["Fac"], 3.0), g.outputs["Fac"])
+    e = nb.n("ShaderNodeEmission")
+    e.inputs["Color"].default_value = (*color, 1)
+    nb.link(nb.math("MULTIPLY", v, strength), e.inputs["Strength"])
+    nb.output(e.outputs[0])
+    p.visible_shadow = False
+    return p, mp
+
+
+def compositor(sc, glow=0.9, streak=0.25, threshold=0.8, dispersion=0.012, vignette=True, size=0.5):
+    ng = bpy.data.node_groups.new("Comp", "CompositorNodeTree")
+    sc.compositing_node_group = ng
+    sc.render.compositor_device = "CPU"
+    ng.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    N = ng.nodes
+    rl = N.new("CompositorNodeRLayers")
+    g1 = N.new("CompositorNodeGlare")
+    g1.inputs["Type"].default_value = "Fog Glow"
+    g1.inputs["Threshold"].default_value = threshold
+    g1.inputs["Strength"].default_value = glow
+    g1.inputs["Size"].default_value = size
+    g2 = N.new("CompositorNodeGlare")
+    g2.inputs["Type"].default_value = "Streaks"
+    g2.inputs["Threshold"].default_value = threshold * 2.5
+    g2.inputs["Strength"].default_value = streak
+    g2.inputs["Streaks"].default_value = 4
+    ld = N.new("CompositorNodeLensdist")
+    ld.inputs["Dispersion"].default_value = dispersion
+    out = N.new("NodeGroupOutput")
+    ng.links.new(rl.outputs["Image"], g1.inputs["Image"])
+    if streak > 0:
+        ng.links.new(g1.outputs["Image"], g2.inputs["Image"])
+        ng.links.new(g2.outputs["Image"], ld.inputs["Image"])
+    else:
+        ng.links.new(g1.outputs["Image"], ld.inputs["Image"])
+    last = ld.outputs["Image"]
+    if vignette:
+        em = N.new("CompositorNodeEllipseMask")
+        em.inputs["Size"].default_value = (1.25, 1.25)
+        bl = N.new("CompositorNodeBlur")
+        bl.inputs["Size"].default_value = (300, 300)
+        ng.links.new(em.outputs["Mask"], bl.inputs["Image"])
+        mx = N.new("ShaderNodeMix")
+        mx.data_type = "RGBA"
+        mx.blend_type = "MULTIPLY"
+        mx.inputs["Factor"].default_value = 1.0
+        rng = N.new("ShaderNodeMapRange")
+        rng.inputs["To Min"].default_value = 0.55
+        ng.links.new(bl.outputs["Image"], rng.inputs["Value"])
+        ng.links.new(last, mx.inputs[6])
+        ng.links.new(rng.outputs["Result"], mx.inputs[7])
+        last = mx.outputs[2]
+    ng.links.new(last, out.inputs[0])
+    sc.render.use_compositing = not os.environ.get("NOCOMP")
+    return ng
+
+
+def setup_render(sc, samples, scale=100):
+    C.set_render(sc, (1280, 720), samples, transparent=False, thresh=0.02)
+    sc.render.resolution_percentage = scale
+    sc.render.fps = 24
+    sc.cycles.max_bounces = 4
+    sc.cycles.diffuse_bounces = 1
+    sc.cycles.glossy_bounces = 3
+    sc.cycles.transmission_bounces = 2
+    sc.cycles.transparent_max_bounces = 6
+    sc.cycles.caustics_reflective = False
+    sc.cycles.caustics_refractive = False
+    sc.cycles.blur_glossy = 1.0
+    sc.view_settings.view_transform = "AgX"
+    sc.view_settings.look = "AgX - Punchy"
+
+
+# ----------------------------------------------------------------------------- ident
+def build_ident(sc):
+    N = LOOP["wlzr-ident"]
+    globe = import_svg_curve(f"{FB}/logos/pages/globes_p3.svg",
+                             lambda objs: [min(objs, key=lambda o: sum(len(s.bezier_points) for s in o.data.splines))])
+    g = extrude_logo(globe, width=2.0, depth=0.16, bevel=0.012, name="Globe")
+    chrome = bpy.data.materials.new("Chrome")
+    nb = C.NB(chrome)
+    tc = nb.n("ShaderNodeTexCoord")
+    nz = nb.n("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 60
+    nz.inputs["Detail"].default_value = 3
+    nb.link(tc.outputs["Object"], nz.inputs["Vector"])
+    p = nb.principled(**{"Base Color": (0.92, 0.92, 0.94, 1), "Metallic": 1.0,
+                         "Roughness": nb.maprange(nz.outputs["Fac"], 0.3, 0.7, 0.035, 0.08),
+                         "Anisotropic": 0.2})
+    nb.output(p.outputs["BSDF"])
+    g.data.materials.append(chrome)
+    pivot = bpy.data.objects.new("Pivot", None)
+    sc.collection.objects.link(pivot)
+    pivot.location = (0, 0, 0.25)
+    g.parent = pivot
+    wmap = dark_world(sc, 0.0)
+
+    # red WLZR.TV mark, neon-like emissive cut-out
+    img = bpy.data.images.load(f"{FB}/mockup_extracts/wlzr_tv_logo_red.png", check_existing=True)
+    asp = img.size[1] / img.size[0]
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 0.35, -1.18), rotation=(math.radians(90), 0, 0))
+    mark = bpy.context.active_object
+    mark.scale = (1.9, 1.9 * asp, 1)
+    mm = bpy.data.materials.new("Mark")
+    nb = C.NB(mm)
+    tex = nb.image(img.filepath, "sRGB", extension="CLIP")
+    e = nb.n("ShaderNodeEmission")
+    e.inputs["Color"].default_value = (1.0, 0.03, 0.02, 1)
+    strength_node = nb.n("ShaderNodeValue")
+    nb.link(nb.math("MULTIPLY", tex.outputs["Alpha"], strength_node.outputs[0]), e.inputs["Strength"])
+    tr = nb.n("ShaderNodeBsdfTransparent")
+    mix = nb.n("ShaderNodeMixShader")
+    nb.link(tex.outputs["Alpha"], mix.inputs["Fac"])
+    nb.link(tr.outputs[0], mix.inputs[1])
+    nb.link(e.outputs[0], mix.inputs[2])
+    nb.output(mix.outputs[0])
+    mark.data.materials.append(mm)
+    mark.visible_shadow = False
+
+    # lasers: two emitters behind, fans of beams
+    green = beam_mat("LaserG", (0.08, 1.0, 0.12), 45.0)
+    blue = beam_mat("LaserB", (0.15, 0.25, 1.0), 60.0)
+    beams = []
+    for side, mat in ((-1, green), (1, blue)):
+        src = (side * 3.3, 2.5, -2.3)
+        for i in range(5):
+            b = make_beam(f"beam{side}{i}", src, mat, radius=0.0032)
+            beams.append((b, side, i))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.035, location=src)
+        dot = bpy.context.active_object
+        dm, _ = emission_mat(f"Src{side}", (0.6, 1.0, 0.6) if side < 0 else (0.6, 0.7, 1.0), 400.0)
+        dot.data.materials.append(dm)
+
+    # rim light so the chrome picks up edges
+    C.area_light("RimTop", (0, 3, 4), (0, 0, 0), 2.0, 600, color=(0.75, 0.85, 1.0))
+    # bright strips behind camera: crisp highlight lines on the chrome
+    strips = []
+    for i, (x, y, z, sx, sy, e, col) in enumerate((
+            (-2.4, -5.5, 2.2, 0.05, 4.0, 30.0, (1, 1, 1)),
+            (-2.0, -5.6, 2.6, 0.03, 4.0, 30.0, (1, 1, 1)),
+            (3.0, -5.0, -0.6, 0.05, 4.5, 26.0, (1, 1, 1)),
+            (0.4, -4.5, 3.6, 3.2, 0.06, 30.0, (0.9, 0.95, 1.0)),
+            (-3.8, -1.0, -1.8, 3.0, 0.08, 18.0, (0.3, 0.5, 1.0)),
+            (3.8, 0.5, 1.8, 0.08, 3.0, 18.0, (0.2, 1.0, 0.3)))):
+        bpy.ops.mesh.primitive_plane_add(size=1, location=(x, y, z))
+        st = bpy.context.active_object
+        st.name = f"Strip{i}"
+        st.scale = (sx, sy, 1)
+        C.look_at(st, (0, 0, 0.25))
+        stm = bpy.data.materials.new(f"Strip{i}")
+        nb2 = C.NB(stm)
+        tc2 = nb2.n("ShaderNodeTexCoord")
+        sp2 = nb2.n("ShaderNodeSeparateXYZ")
+        nb2.link(tc2.outputs["Generated"], sp2.inputs["Vector"])
+        u = sp2.outputs["Y"] if sy > sx else sp2.outputs["X"]
+        prof = nb2.math("MULTIPLY", nb2.math("MULTIPLY", u, nb2.math("SUBTRACT", 1.0, u)), 4.0)
+        em2 = nb2.n("ShaderNodeEmission")
+        em2.inputs["Color"].default_value = (*col, 1)
+        nb2.link(nb2.math("MULTIPLY", nb2.math("POWER", prof, 1.5), e), em2.inputs["Strength"])
+        nb2.output(em2.outputs[0])
+        st.data.materials.append(stm)
+        st.visible_camera = False
+        strips.append(st)
+    # dim blue gradient floor far below: bottom bevels pick up a cool horizon
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 0, -4.0))
+    fl = bpy.context.active_object
+    fl.name = "FloorGlow"
+    fl.scale = (30, 30, 1)
+    flm, _ = emission_mat("FloorGlow", (0.12, 0.18, 0.6), 0.25)
+    fl.data.materials.append(flm)
+    fl.visible_camera = False
+    C.area_light("RimRed", (-3.5, 1.5, -1.2), (0, 0, 0), 1.5, 350, color=(1.0, 0.1, 0.08))
+    cam = C.camera("Cam", (0, -7.2, 0.35), (0, 0, -0.05), 42)
+
+    def update(f):
+        ph = TAU * ((f - 1) % N) / N
+        pivot.rotation_euler = (math.radians(4) * math.sin(ph * 2 + 0.6), 0, math.radians(26) * math.sin(ph))
+        wmap.inputs["Rotation"].default_value = (0, 0, 0.6 * math.sin(ph) + 2.0)
+        cam.location = (0.35 * math.sin(ph + 0.8), -7.2 + 0.25 * math.cos(ph), 0.35 + 0.12 * math.sin(2 * ph))
+        C.look_at(cam, (0, 0, -0.05))
+        for b, side, i in beams:
+            sweep = 0.28 * math.sin(2 * ph + (0.0 if side < 0 else math.pi) + i * 0.25)
+            fan = -side * (0.12 + 0.17 * i) + sweep
+            tilt = 0.35 + 0.08 * math.sin(ph + i)
+            b.rotation_euler = (tilt, fan, 0)
+        # mark: off at loop start, flicker on ~0.5-1.1 s, hold, fade out at the end
+        t = ((f - 1) % N) / 24.0
+        T = N / 24.0
+        flick = [0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 1, 1]
+        if t < 0.5:
+            s = 0.0
+        elif t < 1.1:
+            s = flick[min(int((t - 0.5) / 0.05), len(flick) - 1)] * 1.0
+        elif t < T - 0.6:
+            s = 1.0 + 0.04 * math.sin(t * 37)
+        else:
+            s = max(0.0, (T - t) / 0.6)
+        strength_node.outputs[0].default_value = 9.0 * s
+
+    compositor(sc, glow=0.6, streak=0.0, threshold=0.6, size=0.9)
+    return update
+
+
+# ----------------------------------------------------------------------------- shock
+def build_shock(sc):
+    N = LOOP["shock-visualizer"]
+    path = f"{FB}/logos/pages/shock_p4.svg"
+
+    def pick(objs):
+        # page holds two lockups; keep the one whose bbox centre is left-most / top-most cluster
+        cs = [(o, bbox_xy(o)) for o in objs]
+        xs = np.array([(b[0] + b[1]) / 2 for _, b in cs])
+        ys = np.array([(b[2] + b[3]) / 2 for _, b in cs])
+        spread_x, spread_y = np.ptp(xs), np.ptp(ys)
+        key = xs if spread_x > spread_y else -ys
+        thr = (key.min() + key.max()) / 2
+        return [o for (o, _), k in zip(cs, key) if k < thr]
+
+    objs = import_svg_curve(path, pick)
+    lock = extrude_logo(objs, width=4.2, depth=0.22, bevel=0.012, name="Shock")
+    # materials: white satin faces, black gloss sides
+    white = bpy.data.materials.new("Face")
+    nb = C.NB(white)
+    nb.output(nb.principled(**{"Base Color": (0.85, 0.86, 0.85, 1), "Roughness": 0.32, "Coat Weight": 0.6,
+                               "Coat Roughness": 0.08}).outputs["BSDF"])
+    black = bpy.data.materials.new("Side")
+    nb = C.NB(black)
+    nb.output(nb.principled(**{"Base Color": (0.01, 0.01, 0.01, 1), "Roughness": 0.18}).outputs["BSDF"])
+    lock.data.materials.append(white)
+    lock.data.materials.append(black)
+    me = lock.data
+    nrm = np.empty(len(me.polygons) * 3, dtype=np.float32)
+    me.polygons.foreach_get("normal", nrm)
+    nrm = nrm.reshape(-1, 3)
+    mi = np.where(nrm[:, 1] < -0.9, 0, 1).astype(np.int32)
+    me.polygons.foreach_set("material_index", mi)
+    zmin = min(v.co.z for v in lock.data.vertices)
+    lock.location = (0, 0, -1.0 - zmin + 0.002)
+
+    dark_world(sc, 0.25)
+    # acid green light wall behind (LED panel look: slats)
+    gm, gem = emission_mat("GreenWall", (0.2, 1.0, 0.0), 6.0)
+    walls = []
+    for i in range(-9, 10):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(i * 0.62, 1.6, 0.5))
+        w = bpy.context.active_object
+        w.scale = (0.5, 0.05, 6.0)
+        w.data.materials.append(gm)
+        walls.append(w)
+    # glossy black floor
+    bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, -1.0))
+    fl = bpy.context.active_object
+    fm = bpy.data.materials.new("Floor")
+    nb = C.NB(fm)
+    tc = nb.n("ShaderNodeTexCoord")
+    nz = nb.n("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 3
+    nb.link(tc.outputs["Object"], nz.inputs["Vector"])
+    nb.output(nb.principled(**{"Base Color": (0.005, 0.005, 0.005, 1),
+                               "Roughness": nb.maprange(nz.outputs["Fac"], 0.3, 0.7, 0.05, 0.25)}).outputs["BSDF"])
+    fl.data.materials.append(fm)
+    # strobes: front area lights (white), keyed per frame
+    s1 = C.area_light("StrobeL", (-3.0, -4.0, 2.5), (0, 0, 0.3), 1.2, 0)
+    s2 = C.area_light("StrobeR", (3.0, -4.0, 2.0), (0, 0, 0.3), 1.2, 0)
+    key = C.area_light("Soft", (0, -5, 3.5), (0, 0, 0.3), 4.0, 120, color=(0.9, 1.0, 0.9))
+    cam = C.camera("Cam", (0, -9.0, 0.6), (0, 0, 0.3), 50)
+
+    bpm_frames = 12  # 120 bpm at 24 fps
+    pattern = [1, 0, 2, 0, 1, 1, 2, 0]
+
+    def update(f):
+        k = (f - 1) % N
+        ph = TAU * k / N
+        cam.location = (2.2 * math.sin(ph), -9.0 + 0.6 * math.cos(ph), 0.6 + 0.25 * math.sin(2 * ph + 1))
+        C.look_at(cam, (0.15 * math.sin(ph + 1), 0, 0.3))
+        beat = k // bpm_frames
+        within = k % bpm_frames
+        decay = math.exp(-within / 2.2)
+        pat = pattern[beat % len(pattern)]
+        s1.data.energy = 9000 * decay if pat in (1,) else (2500 * decay if pat == 2 else 0)
+        s2.data.energy = 9000 * decay if pat == 2 else (2500 * decay if pat == 1 else 0)
+        pulse = 0.55 + 0.45 * math.exp(-within / 4.0)
+        gem.inputs["Strength"].default_value = 5.0 * pulse
+
+    compositor(sc, glow=0.7, streak=0.12, threshold=1.2, dispersion=0.008)
+    return update
+
+
+def build(slug, samples, scale=100):
+    sc = C.reset()
+    setup_render(sc, samples, scale)
+    upd = build_ident(sc) if slug == "wlzr-ident" else build_shock(sc)
+    sc.frame_start = 1
+    sc.frame_end = LOOP[slug]
+    sc.render.use_persistent_data = True
+    return sc, upd
+
+
+if __name__ == "__main__":
+    import time
+
+    slug, mode = sys.argv[1], sys.argv[2]
+    if mode == "still":
+        f, samples, out = int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
+        scale = int(sys.argv[6]) if len(sys.argv) > 6 else 100
+        sc, upd = build(slug, samples, scale)
+        sc.frame_set(f)
+        upd(f)
+        sc.render.filepath = out
+        t0 = time.time()
+        bpy.ops.render.render(write_still=True)
+        print(f"STILL {slug} f{f} {time.time() - t0:.1f}s")
+    else:
+        a, b, samples, outdir = int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]), sys.argv[6]
+        sc, upd = build(slug, samples)
+        os.makedirs(outdir, exist_ok=True)
+        for f in range(a, b + 1):
+            p = os.path.join(outdir, f"f{f:04d}.png")
+            if os.path.exists(p):
+                continue
+            sc.frame_set(f)
+            upd(f)
+            sc.render.filepath = p
+            t0 = time.time()
+            bpy.ops.render.render(write_still=True)
+            print(f"FRAME {f} {time.time() - t0:.1f}s", flush=True)
