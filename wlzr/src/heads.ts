@@ -1,531 +1,351 @@
-// Crew-photo heads are the players. Each PSD render is one flattened picture, so the
-// screen graphics are baked in. Live controls sit in those screen rectangles.
-// public/heads merch.* is the red goggles (ape_*.webp). tour.* is the orange visor (walshy_*.webp).
+// The four crew heads are the players. Each is the client's own art (public/heads, built by
+// tools/heads_build.py) with its screen glass punched out; the live screen UI (screens.ts) sits under the
+// picture so the real bezel frames it. Painted buttons get hotspots. Desktop: heads float, drag (alpha
+// hit-tested) and carry their docked windows. Phones: only the head's control band stays, docked to an edge.
 
-import heads from "../public/heads/heads.json";
-import { openEq, openMerch, openOptions, openPlaylist, openTour, openVisuals, videoCmd, videoIndex, videoTime, onVideo } from "./apps";
-import { CATS, SHOWS, TRACKS, VIDEOS, productsIn, type Category } from "./data";
-import { radio } from "./radio";
+import "@fontsource/barlow-semi-condensed/latin-500.css";
+import "@fontsource/barlow-semi-condensed/latin-600.css";
+import "@fontsource/barlow-semi-condensed/latin-700.css";
+import "@fontsource/pixelify-sans/latin-500.css";
+import "@fontsource/pixelify-sans/latin-600.css";
+import "./players.css";
+import HEADS from "../public/heads/heads.json";
+import { hotAction, mountScreen } from "./screens";
+import { closeWindowsOf, compact, headMoved, headRaised, onWindow, redock, setHeadGeometry, type HeadKey } from "./win";
 import { raise } from "./z";
 
-export type HeadId = "video" | "music" | "merch" | "tour";
+export type HeadId = HeadKey;
+export const ALL: HeadId[] = ["tour", "video", "music", "merch"];
 
-type Hot = { id: string; x: number; y: number; w: number; h: number; label: string };
-type Rect = { x: number; y: number; w: number; h: number; radius?: string };
-type HeadData = {
-  src: string;
-  srcSm: string;
+type Box = { x: number; y: number; w: number; h: number };
+type ScreenSpec = Box & { under: boolean; clip: [number, number][] };
+type HotSpec = Box & { id: string; label: string };
+type HeadSpec = {
+  member: string;
+  w: number;
+  h: number;
   aspect: number;
-  crop: { y: number; h: number };
-  screens: Record<string, Rect>;
-  hot: Hot[];
+  files: { w: number; file: string; v?: string }[];
+  screens: Record<string, ScreenSpec>;
+  hot: HotSpec[];
+  leds: Record<string, [number, number]>;
+  band: [number, number];
+  keepx: [number, number];
+  hit: { w: number; h: number; bits: string };
 };
 
-const DATA = heads as Record<HeadId, HeadData>;
+const DATA = HEADS as unknown as Record<HeadId, HeadSpec>;
 
-const HERO: Record<HeadId, [number, number]> = {
-  video: [0.3, 0.48],
-  music: [0.46, 0.36],
-  merch: [0.34, 0.5],
-  tour: [0.28, 0.5],
-};
-const WITH: Record<HeadId, [number, number]> = {
-  video: [0.26, 0.52],
-  music: [0.48, 0.32],
-  merch: [0.7, 0.54],
-  tour: [0.24, 0.52],
-};
+const SECTION: Record<HeadId, string> = { video: "Video", music: "Music", merch: "Merch", tour: "Tour" };
+/** Height as a share of the viewport (desktop). */
+const SIZE: Record<HeadId, number> = { video: 0.76, music: 0.74, merch: 0.84, tour: 0.78 };
+/** Centre when the head is on its own (its window docks to the right). */
+const SOLO: Record<HeadId, [number, number]> = { video: [0.3, 0.52], music: [0.33, 0.47], merch: [0.3, 0.53], tour: [0.3, 0.52] };
+/** Centre when several heads are out (deck p5 / p7). */
+const CROWD: Record<HeadId, [number, number]> = { tour: [0.15, 0.47], video: [0.29, 0.7], music: [0.58, 0.31], merch: [0.78, 0.58] };
 
-const NAMES: Record<HeadId, string> = {
-  video: "Video, Diplo",
-  music: "Music, America",
-  merch: "Merch, Walshy",
-  tour: "Tour, Ape",
-};
+type Dock = "top" | "bottom" | "left" | null;
 
 const live = new Map<HeadId, Head>();
 const listeners = new Set<() => void>();
 export const onHeads = (fn: () => void) => listeners.add(fn);
 const changed = () => listeners.forEach((fn) => fn());
 export const isOpen = (id: HeadId) => live.has(id);
-const mobile = () => innerWidth < 760;
-const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+export const openHeads = () => [...live.keys()];
 
-const ICON = {
-  rep: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 4l3 3-3 3M20 7H8a4 4 0 0 0-4 4M7 20l-3-3 3-3M4 17h12a4 4 0 0 0 4-4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>`,
-  prev: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5L8 12l10 7z" fill="currentColor"/></svg>`,
-  next: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l10 7L6 19z" fill="currentColor"/></svg>`,
-  play: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7z" fill="currentColor"/></svg>`,
-  pause: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor"/></svg>`,
-  stop: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7z" fill="currentColor"/></svg>`,
-  shuf: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4h4v4M4 16c4 0 6-8 12-8M16 20h4v-4M4 8c4 0 6 8 12 8" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>`,
-};
+function srcset(d: HeadSpec) {
+  return d.files.map((f) => `heads/${f.file}${f.v ? `?v=${f.v}` : ""} ${f.w}w`).join(", ");
+}
 
 class Head {
   el: HTMLElement;
-  data: HeadData;
+  bob: HTMLElement;
+  img: HTMLImageElement;
+  d: HeadSpec;
+  /** displayed full-head size and position (desktop) */
   w = 0;
   h = 0;
   x = 0;
   y = 0;
-  mask: { w: number; h: number; a: Uint8ClampedArray } | null = null;
+  dock: Dock = null;
+  moved = false;
   cleanups: (() => void)[] = [];
-  cropped = false;
-  edge: "top" | "bottom" = "top";
+  uis: { el: HTMLElement; spec: ScreenSpec }[] = [];
 
-  constructor(public id: HeadId, from?: DOMRect, crop?: "top" | "bottom") {
-    this.data = DATA[id];
+  constructor(public id: HeadId, from?: DOMRect | null, dock: Dock = null) {
+    this.d = DATA[id];
     const el = (this.el = document.createElement("section"));
     el.className = `head head--${id}`;
     el.dataset.id = id;
-    el.setAttribute("aria-label", NAMES[id]);
-    el.innerHTML = `<div class="head__bob"><img class="head__img" alt="" draggable="false" decoding="async"><div class="head__screens"></div><div class="head__hot"></div></div>`;
-    const img = el.querySelector<HTMLImageElement>(".head__img")!;
-    img.src = "heads/" + (mobile() ? this.data.srcSm : this.data.src);
-    img.addEventListener("load", () => this.buildMask(img), { once: true });
+    el.setAttribute("aria-label", `${SECTION[id]} player (${this.d.member})`);
+    el.innerHTML = `<div class="head__bob"><div class="head__under"></div><img class="head__img" alt="" draggable="false" decoding="async"><div class="head__over"></div><div class="head__leds"></div><div class="head__hot" role="group" aria-label="${SECTION[id]} controls"></div></div>`;
+    this.bob = el.querySelector(".head__bob")!;
+    this.img = el.querySelector(".head__img")!;
+    this.img.sizes = "600px";
+    this.img.srcset = srcset(this.d);
+    this.img.src = `heads/${this.d.files[0].file}`;
+    this.img.addEventListener("load", () => el.classList.add("head--ready"), { once: true });
     document.getElementById("layer")!.append(el);
     this.screens();
     this.hotspots();
-    if (crop) this.setCrop(true, crop);
-    else {
-      this.layout(true);
-      this.spawn(from);
-    }
+    this.leds();
+    this.setDock(dock);
+    if (!dock) this.spawn(from ?? null);
     raise(el);
   }
 
-  layout(initial = false) {
-    if (this.cropped) return;
-    const vw = innerWidth;
-    const vh = innerHeight;
-    const m = mobile();
-    const cap = m ? Math.min((vw * 0.92) / this.data.aspect, vh * 0.62) : Math.min(vh * 0.7, 720);
-    this.h = cap;
-    this.w = this.h * this.data.aspect;
-    if (initial || m) {
-      const others = [...live.keys()].filter((k) => k !== this.id);
-      const slot = !m && others.length ? WITH[this.id] : HERO[this.id];
-      const [fx, fy] = m ? [0.5, this.id === "music" ? 0.46 : 0.5] : slot;
-      this.x = fx * vw - this.w / 2;
-      this.y = fy * vh - this.h / 2;
-      if (m && isOpen("music") && isOpen("video") && !document.body.classList.contains("m-video")) {
-        if (this.id === "music") this.y = -this.h * 0.34;
-        if (this.id === "video") this.y = vh * 0.42;
+  // ---------------------------------------------------------------- layout
+
+  /** Full-head width for the desktop layout. */
+  private desktopSize() {
+    const vw = innerWidth, vh = innerHeight;
+    const crowd = live.size > 1;
+    let h = vh * SIZE[this.id] * (crowd ? 0.86 : 1);
+    h = Math.min(h, 900, (vw * (crowd ? 0.36 : 0.5)) / this.d.aspect);
+    return h;
+  }
+
+  layout(reset = false) {
+    if (this.dock) return this.setDock(this.dock);
+    const vw = innerWidth, vh = innerHeight;
+    let h = this.desktopSize();
+    if (compact()) {
+      // phones, heads floating over the home screen (deck p9 / p11): music on top, video at the bottom
+      const w0 = Math.min(vw * (this.id === "music" ? 0.98 : 0.88), vh * 0.5 * this.d.aspect);
+      h = w0 / this.d.aspect;
+      const w1 = h * this.d.aspect;
+      if (reset || !this.moved) {
+        this.x = (vw - w1) / 2;
+        this.y = this.id === "music" ? vh * 0.035 : this.id === "video" ? vh - h * 0.94 : (vh - h) / 2;
       }
     }
-    this.x = Math.max(-this.w * 0.35, Math.min(vw - this.w * 0.45, this.x));
-    this.y = Math.max(-this.h * 0.45, Math.min(vh - this.h * 0.35, this.y));
-    this.el.style.width = `${this.w}px`;
-    this.el.style.height = `${this.h}px`;
+    const w = h * this.d.aspect;
+    if (!compact() && (reset || !this.moved)) {
+      const [fx, fy] = live.size > 1 ? CROWD[this.id] : SOLO[this.id];
+      this.x = fx * vw - w / 2;
+      this.y = fy * vh - h / 2;
+    } else if (!compact()) {
+      // keep the head where the user dropped it, scaled about its centre
+      const cx = this.x + this.w / 2, cy = this.y + this.h / 2;
+      this.x = cx - w / 2;
+      this.y = cy - h / 2;
+    }
+    this.w = w;
+    this.h = h;
+    this.clamp();
+    Object.assign(this.el.style, { width: `${w}px`, height: `${h}px`, left: "0px", top: "0px", right: "", bottom: "" });
+    Object.assign(this.bob.style, { width: "100%", height: "100%", transform: "" });
+    this.scaleScreens(w);
+    this.img.sizes = `${Math.round(w)}px`;
     this.place();
   }
 
-  place() {
-    if (this.cropped) return;
-    this.el.style.transform = `translate3d(${this.x}px, ${this.y}px, 0)`;
+  clamp() {
+    const vw = innerWidth, vh = innerHeight;
+    this.x = Math.max(-this.w * 0.4, Math.min(vw - this.w * 0.6, this.x));
+    this.y = Math.max(-this.h * 0.3, Math.min(vh - this.h * 0.35, this.y));
   }
 
-  setCrop(on: boolean, edge: "top" | "bottom" = "top") {
-    this.cropped = on;
-    this.edge = edge;
-    this.el.classList.toggle("head--crop", on);
-    this.el.classList.toggle("head--bottom", on && edge === "bottom");
-    this.el.classList.toggle("head--top", on && edge === "top");
-    const bob = this.el.querySelector<HTMLElement>(".head__bob")!;
-    if (!on) {
-      bob.style.cssText = "";
-      this.el.style.bottom = "";
+  place() {
+    if (this.dock) return;
+    this.el.style.transform = `translate3d(${Math.round(this.x)}px, ${Math.round(this.y)}px, 0)`;
+    headMoved(this.id);
+  }
+
+  /** Phones: keep only the control band, docked to an edge, at full width. Returns the strip size. */
+  setDock(dock: Dock) {
+    this.dock = dock;
+    this.el.classList.toggle("head--dock", !!dock);
+    this.el.dataset.dock = dock ?? "";
+    if (!dock) {
       this.layout(true);
       return;
     }
-    const band = this.data.crop;
-    // Wide heads (the music dome) can bleed off the sides. Narrow heads
-    // (merch goggles, tour visor) stay full-width so the controls are not cropped.
-    const bleed = this.id === "music";
-    let strip = Math.round(innerHeight * (edge === "bottom" ? 0.34 : bleed ? 0.36 : 0.4));
-    let fullH = strip / band.h;
-    let fullW = fullH * this.data.aspect;
-    if (!bleed && fullW > innerWidth) {
-      fullW = innerWidth;
-      fullH = fullW / this.data.aspect;
-      strip = Math.round(band.h * fullH);
+    const vw = innerWidth, vh = innerHeight;
+    const [y0, y1] = this.d.band;
+    const [x0, x1] = this.d.keepx;
+    const a = this.d.aspect;
+    let fw: number;
+    let sw: number, sh: number, left: number, top: number;
+    if (dock === "left") {
+      const maxW = vw * 0.5;
+      fw = Math.min(((vh * 0.98) / (y1 - y0)) * a, maxW / (x1 - x0));
+      const fh = fw / a;
+      sw = Math.min(maxW, (x1 - x0) * fw);
+      sh = vh;
+      left = sw / 2 - ((x0 + x1) / 2) * fw;
+      top = (vh - (y1 - y0) * fh) / 2 - y0 * fh;
+    } else {
+      const maxH = vh * (this.id === "music" ? 0.4 : this.id === "merch" ? 0.3 : 0.36);
+      fw = Math.min(vw / (x1 - x0), (maxH * a) / (y1 - y0));
+      const fh = fw / a;
+      sw = vw;
+      sh = Math.round((y1 - y0) * fh);
+      left = vw / 2 - ((x0 + x1) / 2) * fw;
+      top = -y0 * fh;
     }
-    this.w = fullW;
-    this.h = fullH;
-    this.el.style.width = "100%";
-    this.el.style.height = `${strip}px`;
-    this.el.style.transform = "none";
-    this.el.style.left = "0";
-    this.el.style.right = "0";
-    this.el.style.top = edge === "top" ? "0" : "auto";
-    this.el.style.bottom = edge === "bottom" ? "0" : "auto";
-    bob.style.width = `${fullW}px`;
-    bob.style.height = `${fullH}px`;
-    bob.style.transform = `translate(${-fullW / 2}px, ${-band.y * fullH}px)`;
-    document.documentElement.style.setProperty("--dock", `${strip}px`);
+    const fh = fw / a;
+    this.w = fw;
+    this.h = fh;
+    Object.assign(this.el.style, {
+      width: `${sw}px`,
+      height: `${sh}px`,
+      transform: "none",
+      left: "0px",
+      right: "",
+      top: dock === "bottom" ? "auto" : "0px",
+      bottom: dock === "bottom" ? "0px" : "",
+    });
+    Object.assign(this.bob.style, { width: `${fw}px`, height: `${fh}px`, transform: `translate(${left}px, ${top}px)` });
+    this.scaleScreens(fw);
+    this.img.sizes = `${Math.round(fw)}px`;
+    const root = document.documentElement.style;
+    root.setProperty("--sheet-top", dock === "top" ? `${sh}px` : "0px");
+    root.setProperty("--sheet-bottom", dock === "bottom" ? `${sh}px` : "0px");
+    root.setProperty("--sheet-left", dock === "left" ? `${sw}px` : "0px");
   }
 
-  spawn(from?: DOMRect) {
-    const bob = this.el.querySelector(".head__bob")!;
+  private scaleScreens(fw: number) {
+    const k = fw / this.d.w;
+    this.el.style.setProperty("--k", String(k));
+    for (const u of this.uis) u.el.dispatchEvent(new CustomEvent("scale", { detail: k }));
+  }
+
+  spawn(from: DOMRect | null) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const dx = from ? from.left + from.width / 2 - (this.x + this.w / 2) : 0;
-    const dy = from ? from.top + from.height / 2 - (this.y + this.h / 2) : 24;
-    bob.animate(
+    const dy = from ? from.top + from.height / 2 - (this.y + this.h / 2) : 30;
+    this.bob.animate(
       [
-        { transform: `translate(${dx}px, ${dy}px) scale(.4)`, opacity: 0 },
+        { transform: `translate(${dx}px, ${dy}px) scale(.35)`, opacity: 0 },
         { transform: "none", opacity: 1 },
       ],
-      { duration: 280, easing: "cubic-bezier(.2,.8,.2,1)" },
+      { duration: 320, easing: "cubic-bezier(.2,.9,.25,1.05)" },
     );
   }
 
   close() {
-    const bob = this.el.querySelector(".head__bob")!;
-    const a = bob.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(.96)" }], { duration: 160 });
-    a.onfinish = () => this.el.remove();
     this.cleanups.forEach((fn) => fn());
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || this.dock) {
+      this.el.remove();
+      return;
+    }
+    const a = this.bob.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(.94)" }], { duration: 150, easing: "ease-in" });
+    a.onfinish = () => this.el.remove();
   }
 
-  buildMask(img: HTMLImageElement) {
-    const w = 80;
-    const h = Math.max(1, Math.round(80 / this.data.aspect));
-    const c = document.createElement("canvas");
-    c.width = w;
-    c.height = h;
-    const g = c.getContext("2d", { willReadFrequently: true })!;
-    g.drawImage(img, 0, 0, w, h);
-    this.mask = { w, h, a: g.getImageData(0, 0, w, h).data };
+  /** Solid bounds (alpha), in viewport px. */
+  private solid: [number, number, number, number] | null = null;
+  rect(): DOMRect | null {
+    // from the layout (not getBoundingClientRect: the spawn animation scales the picture)
+    const r = this.dock ? this.bob.getBoundingClientRect() : new DOMRect(this.x, this.y, this.w, this.h);
+    if (!r.width) return null;
+    if (!this.solid) {
+      const m = this.d.hit;
+      let minx = m.w, miny = m.h, maxx = 0, maxy = 0;
+      for (let y = 0; y < m.h; y++)
+        for (let x = 0; x < m.w; x++)
+          if (m.bits.charCodeAt(y * m.w + x) === 49) {
+            if (x < minx) minx = x;
+            if (x > maxx) maxx = x;
+            if (y < miny) miny = y;
+            if (y > maxy) maxy = y;
+          }
+      this.solid = [minx / m.w, miny / m.h, (maxx + 1) / m.w, (maxy + 1) / m.h];
+    }
+    const [a, b, c, d] = this.solid;
+    return new DOMRect(r.left + a * r.width, r.top + b * r.height, (c - a) * r.width, (d - b) * r.height);
   }
 
   hit(px: number, py: number) {
-    const r = this.el.getBoundingClientRect();
+    const r = this.dock ? this.bob.getBoundingClientRect() : new DOMRect(this.x, this.y, this.w, this.h);
     const u = (px - r.left) / r.width;
     const v = (py - r.top) / r.height;
-    if (u < 0 || v < 0 || u > 1 || v > 1) return false;
-    if (this.cropped) return true;
-    if (!this.mask) return true;
-    const x = Math.min(this.mask.w - 1, Math.floor(u * this.mask.w));
-    const y = Math.min(this.mask.h - 1, Math.floor(v * this.mask.h));
-    return this.mask.a[(y * this.mask.w + x) * 4 + 3] > 24;
+    if (u < 0 || v < 0 || u >= 1 || v >= 1) return false;
+    const m = this.d.hit;
+    return m.bits.charCodeAt(Math.floor(v * m.h) * m.w + Math.floor(u * m.w)) === 49;
   }
 
-  screen(name: string, html: string) {
-    const spec = this.data.screens[name];
-    const s = document.createElement("div");
-    s.className = `scr scr--${name}`;
-    s.dataset.screen = name;
-    s.innerHTML = html;
-    s.style.left = `${spec.x * 100}%`;
-    s.style.top = `${spec.y * 100}%`;
-    s.style.width = `${spec.w * 100}%`;
-    s.style.height = `${spec.h * 100}%`;
-    if (spec.radius) s.style.borderRadius = spec.radius;
-    this.el.querySelector(".head__screens")!.append(s);
-    return s;
-  }
+  // ---------------------------------------------------------------- parts
 
   screens() {
-    if (this.id === "video") videoScreen(this);
-    if (this.id === "music") musicScreen(this);
-    if (this.id === "merch") merchScreen(this);
-    if (this.id === "tour") tourScreen(this);
+    for (const [name, spec] of Object.entries(this.d.screens)) {
+      const s = document.createElement("div");
+      s.className = `scr scr--${this.id}-${name}`;
+      s.dataset.screen = name;
+      Object.assign(s.style, { left: `${spec.x * 100}%`, top: `${spec.y * 100}%`, width: `${spec.w * 100}%`, height: `${spec.h * 100}%` });
+      // clip to the glass outline; under the art it reaches a hair past the hole so its soft edge has no seam
+      const grow = spec.under ? 0.012 : 0;
+      s.style.clipPath = `polygon(${spec.clip.map(([x, y]) => `${((0.5 + (x - 0.5) * (1 + grow)) * 100).toFixed(2)}% ${((0.5 + (y - 0.5) * (1 + grow)) * 100).toFixed(2)}%`).join(",")})`;
+      const ui = document.createElement("div");
+      ui.className = "scr__ui";
+      ui.style.width = `${Math.round(spec.w * this.d.w)}px`;
+      ui.style.height = `${Math.round(spec.h * this.d.h)}px`;
+      s.append(ui);
+      (spec.under ? this.el.querySelector(".head__under")! : this.el.querySelector(".head__over")!).append(s);
+      this.uis.push({ el: ui, spec });
+      const w = Math.round(spec.w * this.d.w), h = Math.round(spec.h * this.d.h);
+      this.cleanups.push(mountScreen(this.id, name, ui, { close: () => closeHead(this.id), clip: spec.under ? null : spec.clip.map(([x, y]) => [x * w, y * h] as [number, number]) }));
+    }
   }
 
   hotspots() {
     const box = this.el.querySelector(".head__hot")!;
-    for (const hot of this.data.hot) {
+    for (const hot of this.d.hot) {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "hot";
       b.dataset.hot = hot.id;
       b.setAttribute("aria-label", hot.label);
-      b.style.left = `${hot.x * 100}%`;
-      b.style.top = `${hot.y * 100}%`;
-      b.style.width = `${hot.w * 100}%`;
-      b.style.height = `${hot.h * 100}%`;
+      b.title = hot.label;
+      Object.assign(b.style, { left: `${hot.x * 100}%`, top: `${hot.y * 100}%`, width: `${hot.w * 100}%`, height: `${hot.h * 100}%` });
       b.addEventListener("click", (e) => {
         e.stopPropagation();
-        hotAction(this, hot.id);
+        raise(this.el);
+        headRaised(this.id);
+        hotAction(this.id, hot.id);
+        b.classList.remove("hot--tap");
+        void b.offsetWidth;
+        b.classList.add("hot--tap");
       });
       box.append(b);
     }
   }
-}
 
-function hotAction(h: Head, id: string) {
-  if (h.id === "video") {
-    if (id === "files") h.el.querySelector(".vpick__list")?.querySelector(".vpick__h--old")?.scrollIntoView({ block: "nearest" });
-    if (id === "view" || id === "play") videoCmd("play");
-    if (id === "up") videoCmd("prev");
-    if (id === "down") videoCmd("next");
-    if (id === "left") videoCmd(videoTime().dur ? "back" : "prev");
-    if (id === "right") videoCmd(videoTime().dur ? "fwd" : "next");
-    if (id === "opt") videoCmd("mute");
-  }
-  if (h.id === "music") {
-    if (id === "playlist") openPlaylist();
-    if (id === "equalizer") openEq();
-    if (id === "visuals") openVisuals();
-    if (id === "options") openOptions();
-  }
-  if (h.id === "merch" && id === "cart") openMerch(productsIn(h.el.dataset.cat as Category)[0] ?? null);
-  if (h.id === "tour" && (id === "list" || id === "merch")) openTour(Number(h.el.dataset.row || 0));
-}
-
-function videoScreen(h: Head) {
-  const s = h.screen("video", `<div class="vpick"><img class="vpick__bg" alt=""><div class="vpick__list"></div><div class="vpick__bar"><i></i></div><b class="vpick__time">--:--</b></div>`);
-  const list = s.querySelector<HTMLElement>(".vpick__list")!;
-  const bg = s.querySelector<HTMLImageElement>(".vpick__bg")!;
-  const bar = s.querySelector<HTMLElement>(".vpick__bar i")!;
-  const time = s.querySelector(".vpick__time")!;
-  const render = () => {
-    list.innerHTML = drawVideoList(videoIndex());
-    const on = list.querySelector<HTMLElement>("button.on");
-    const poster = on?.dataset.poster || "";
-    if (poster) {
-      bg.src = poster;
-      bg.hidden = false;
-    } else bg.hidden = true;
-    const t = videoTime();
-    bar.style.width = `${t.dur ? (t.now / t.dur) * 100 : 0}%`;
-    time.textContent = t.dur ? `${fmt(t.now)} / ${fmt(t.dur)}` : "NO FILE";
-  };
-  render();
-  list.addEventListener("click", (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-i]");
-    if (!b) return;
-    const n = Number(b.dataset.i);
-    const hops = n - videoIndex();
-    if (hops > 0) for (let k = 0; k < hops; k++) videoCmd("next");
-    else if (hops < 0) for (let k = 0; k < -hops; k++) videoCmd("prev");
-    videoCmd("open");
-  });
-  h.cleanups.push(onVideo(render));
-  let raf = 0;
-  const tick = () => {
-    raf = requestAnimationFrame(tick);
-    const t = videoTime();
-    bar.style.width = `${t.dur ? (t.now / t.dur) * 100 : 0}%`;
-    if (t.dur) time.textContent = `${fmt(t.now)} / ${fmt(t.dur)}`;
-  };
-  tick();
-  h.cleanups.push(() => cancelAnimationFrame(raf));
-}
-
-function drawVideoList(active: number) {
-  const block = (shelf: "current" | "archive", label: string) => {
-    const rows = VIDEOS.map((v, i) => ({ v, i })).filter((x) => x.v.shelf === shelf);
-    if (!rows.length) return "";
-    return `<p class="vpick__h${shelf === "archive" ? " vpick__h--old" : ""}">${label}</p>${rows
-      .map(({ v, i }) => `<button type="button" data-i="${i}" data-poster="${v.poster ?? ""}" class="${i === active ? "on" : ""}"><span>${v.title}</span>${
-        v.placeholder ? "<em>PLACEHOLDER</em>" : ""
-      }</button>`)
-      .join("")}`;
-  };
-  return block("current", "VIDEOS") + block("archive", "OLDER");
-}
-
-function musicScreen(h: Head) {
-  const s = h.screen(
-    "lcd",
-    `<div class="lcd">
-      <div class="lcd__win"><button type="button" data-a="min" aria-label="Minimise"><i></i></button><button type="button" data-a="close" aria-label="Close"><i></i></button></div>
-      <div class="lcd__main">
-        <ol class="lcd__list"></ol>
-        <canvas class="lcd__eq" width="72" height="64"></canvas>
-      </div>
-      <div class="lcd__ctl">
-        <button type="button" data-a="rep" aria-label="Repeat">${ICON.rep}</button>
-        <button type="button" data-a="prev" aria-label="Previous">${ICON.prev}</button>
-        <button type="button" data-a="play" class="lcd__play" aria-label="Play">${ICON.play}</button>
-        <button type="button" data-a="stop" aria-label="Stop">${ICON.stop}</button>
-        <button type="button" data-a="next" aria-label="Next">${ICON.next}</button>
-        <button type="button" data-a="shuf" aria-label="Shuffle">${ICON.shuf}</button>
-      </div>
-      <button type="button" class="lcd__seek" aria-label="Seek"><i></i></button>
-    </div>`,
-  );
-  const list = s.querySelector<HTMLOListElement>(".lcd__list")!;
-  const play = s.querySelector<HTMLElement>("[data-a=play]")!;
-  const seek = s.querySelector<HTMLElement>(".lcd__seek")!;
-  const seekI = seek.querySelector<HTMLElement>("i")!;
-  const rep = s.querySelector<HTMLElement>("[data-a=rep]")!;
-  const shuf = s.querySelector<HTMLElement>("[data-a=shuf]")!;
-  const fill = () => {
-    list.innerHTML = TRACKS.map((t, i) => `<li class="${i === radio.index ? "on" : ""}"><button type="button" data-i="${i}"><b>${i === radio.index ? fmt(radio.time) : ""}</b><span>${t.title}</span>${
-      t.audio ? "" : "<em>NO AUDIO</em>"
-    }</button></li>`).join("");
-  };
-  const sync = () => {
-    play.innerHTML = radio.playing ? ICON.pause : ICON.play;
-    play.setAttribute("aria-label", radio.playing ? "Pause" : "Play");
-    s.classList.toggle("lcd--on", radio.playing);
-    rep.classList.toggle("on", radio.repeat);
-    shuf.classList.toggle("on", radio.shuffle);
-    fill();
-  };
-  sync();
-  h.cleanups.push(radio.on(sync));
-  list.addEventListener("click", (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-i]");
-    if (!b) return;
-    const jump = Number(b.dataset.i) - radio.index;
-    if (jump) radio.skip(jump);
-    radio.play();
-  });
-  s.querySelector("[data-a=play]")!.addEventListener("click", () => radio.toggle());
-  s.querySelector("[data-a=stop]")!.addEventListener("click", () => radio.stop());
-  s.querySelector("[data-a=prev]")!.addEventListener("click", () => radio.skip(-1));
-  s.querySelector("[data-a=next]")!.addEventListener("click", () => radio.skip(1));
-  rep.addEventListener("click", () => (radio.repeat = !radio.repeat));
-  shuf.addEventListener("click", () => (radio.shuffle = !radio.shuffle));
-  s.querySelector("[data-a=min]")!.addEventListener("click", () => closeHead(h.id));
-  s.querySelector("[data-a=close]")!.addEventListener("click", () => closeHead(h.id));
-  const setSeek = (clientX: number) => {
-    const r = seek.getBoundingClientRect();
-    radio.seek((clientX - r.left) / r.width);
-  };
-  seek.addEventListener("pointerdown", (e) => {
-    setSeek(e.clientX);
-    const move = (ev: PointerEvent) => setSeek(ev.clientX);
-    const up = () => {
-      removeEventListener("pointermove", move);
-      removeEventListener("pointerup", up);
-    };
-    addEventListener("pointermove", move);
-    addEventListener("pointerup", up);
-  });
-  const cv = s.querySelector<HTMLCanvasElement>(".lcd__eq")!;
-  const g = cv.getContext("2d")!;
-  const lv = new Float32Array(8);
-  let raf = 0;
-  const draw = () => {
-    raf = requestAnimationFrame(draw);
-    radio.levels(8, lv);
-    g.clearRect(0, 0, 72, 64);
-    for (let i = 0; i < 8; i++) {
-      const n = Math.round(Math.min(1, lv[i]) * 10);
-      for (let k = 0; k < 10; k++) {
-        g.fillStyle = k < n ? (k > 7 ? "#ffb0a4" : "#ff2418") : "rgba(255,36,24,.2)";
-        g.fillRect(i * 9, 60 - k * 6, 6, 4);
-      }
+  leds() {
+    const box = this.el.querySelector(".head__leds")!;
+    for (const [id, [x, y]] of Object.entries(this.d.leds)) {
+      const i = document.createElement("i");
+      i.className = "led";
+      i.dataset.led = id;
+      i.style.left = `${x * 100}%`;
+      i.style.top = `${y * 100}%`;
+      box.append(i);
     }
-    seekI.style.width = `${(radio.time / radio.length) * 100}%`;
-    const cur = list.querySelector<HTMLElement>("li.on b");
-    if (cur) cur.textContent = fmt(radio.time);
-  };
-  draw();
-  h.cleanups.push(() => cancelAnimationFrame(raf));
+  }
+
+  setLed(id: string, on: boolean) {
+    this.el.querySelector(`.led[data-led="${id}"]`)?.classList.toggle("on", on);
+    this.el.querySelector(`.hot[data-hot="${id}"]`)?.setAttribute("aria-expanded", String(on));
+  }
 }
 
-function merchScreen(h: Head) {
-  let cat: Category = "T-Shirts";
-  let i = 0;
-  const L = h.screen(
-    "lensL",
-    `<div class="lens lens--menu"><div class="lens__title"><b>MERCH</b><span>›</span></div>${CATS.map((c) => `<button type="button" data-c="${c}">${c}<span>›</span></button>`).join("")}</div>`,
-  );
-  const R = h.screen(
-    "lensR",
-    `<div class="lens lens--shop"><button type="button" class="lens__nav" data-d="-1" aria-label="Previous">‹</button><button type="button" class="lens__art" aria-label="Open merch"></button><button type="button" class="lens__nav" data-d="1" aria-label="Next">›</button><div class="lens__dots"></div></div>`,
-  );
-  const art = R.querySelector<HTMLElement>(".lens__art")!;
-  const dots = R.querySelector(".lens__dots")!;
-  const list = () => productsIn(cat);
-  const show = () => {
-    h.el.dataset.cat = cat;
-    const ps = list();
-    L.querySelectorAll<HTMLElement>("[data-c]").forEach((b) => b.classList.toggle("on", b.dataset.c === cat));
-    if (!ps.length) {
-      art.innerHTML = `<span class="lens__none">${cat}</span>`;
-      dots.innerHTML = "";
-      return;
-    }
-    i = (i + ps.length) % ps.length;
-    const p = ps[i];
-    art.innerHTML = `${p.image ? `<img src="${p.image}" alt="">` : `<span class="lens__none">PHOTO</span>`}<em>${p.placeholder ? "PLACEHOLDER" : p.title}</em>`;
-    dots.innerHTML = ps.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("");
-  };
-  show();
-  const open = () => openMerch(list()[i] ?? null);
-  art.addEventListener("click", open);
-  R.querySelectorAll<HTMLElement>(".lens__nav").forEach((b) =>
-    b.addEventListener("click", () => {
-      i += Number(b.dataset.d);
-      show();
-    }),
-  );
-  L.querySelectorAll<HTMLElement>("[data-c]").forEach((b) =>
-    b.addEventListener("click", () => {
-      cat = b.dataset.c as Category;
-      i = 0;
-      show();
-      open();
-    }),
-  );
-  const timer = window.setInterval(() => {
-    if (list().length < 2) return;
-    i += 1;
-    show();
-  }, 2400);
-  h.cleanups.push(() => clearInterval(timer));
-}
+// ------------------------------------------------------------------ public API
 
-function tourScreen(h: Head) {
-  let row = 0;
-  const s = h.screen(
-    "tour",
-    `<div class="tour">
-      <header><b>TOUR</b><em>SAMPLE</em><span class="tour__win"><button type="button" data-a="min" aria-label="Minimise"><i></i></button><button type="button" data-a="max" aria-label="Open tour"><i></i></button><button type="button" data-a="close" aria-label="Close"><i></i></button></span></header>
-      <div class="tour__list"></div>
-      <div class="tour__seek"><i></i></div>
-      <footer>
-        <button type="button" data-a="prev" aria-label="Previous">${ICON.prev}</button>
-        <button type="button" data-a="play" aria-label="Open date">${ICON.play}</button>
-        <button type="button" data-a="next" aria-label="Next">${ICON.next}</button>
-        <button type="button" class="tour__tix" data-a="tix">TICKETS</button>
-      </footer>
-    </div>`,
-  );
-  const list = s.querySelector(".tour__list")!;
-  const bar = s.querySelector<HTMLElement>(".tour__seek i")!;
-  const paint = () => {
-    h.el.dataset.row = String(row);
-    list.innerHTML = SHOWS.map((show, n) => `<button type="button" class="tour__row${n === row ? " on" : ""}" data-n="${n}"><span>${show.date}</span><span><b>${show.city}</b>${show.venue}</span></button>`).join("");
-    bar.style.width = `${((row + 1) / SHOWS.length) * 100}%`;
-  };
-  paint();
-  list.addEventListener("click", (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-n]");
-    if (!b) return;
-    row = Number(b.dataset.n);
-    paint();
-    openTour(row);
-  });
-  s.querySelector("[data-a=tix]")!.addEventListener("click", () => openTour(row));
-  s.querySelector("[data-a=close]")!.addEventListener("click", () => closeHead(h.id));
-  s.querySelector("[data-a=min]")!.addEventListener("click", () => closeHead(h.id));
-  s.querySelector("[data-a=max]")!.addEventListener("click", () => openTour(row));
-  s.querySelector("[data-a=prev]")!.addEventListener("click", () => {
-    row = (row + SHOWS.length - 1) % SHOWS.length;
-    paint();
-  });
-  s.querySelector("[data-a=next]")!.addEventListener("click", () => {
-    row = (row + 1) % SHOWS.length;
-    paint();
-  });
-  s.querySelector("[data-a=play]")!.addEventListener("click", () => openTour(row));
-}
-
-export function openHead(id: HeadId, from?: DOMRect, opts?: { crop?: "top" | "bottom" }) {
+export function openHead(id: HeadId, opts: { from?: DOMRect | null; dock?: Dock } = {}) {
   const had = live.get(id);
   if (had) {
-    if (opts?.crop) had.setCrop(true, opts.crop);
-    else if (had.cropped) had.setCrop(false);
+    if ((opts.dock ?? null) !== had.dock) had.setDock(opts.dock ?? null);
     raise(had.el);
+    headRaised(id);
     return had;
   }
-  const h = new Head(id, from, opts?.crop);
+  const h = new Head(id, opts.from, opts.dock ?? null);
   live.set(id, h);
+  // a second head arriving: everyone that hasn't been moved by hand goes to the crowd layout
+  if (!compact() && live.size > 1) live.forEach((o) => !o.dock && !o.moved && o.layout(true));
+  live.forEach((o) => !o.dock && redock(o.id));
+  syncLeds(h);
   changed();
   return h;
 }
@@ -535,69 +355,119 @@ export function closeHead(id: HeadId) {
   if (!h) return;
   live.delete(id);
   h.close();
-  if (id === "music") radio.pause();
+  closeWindowsOf(id);
   changed();
 }
 
-export function setCrop(id: HeadId, on: boolean, edge: "top" | "bottom" = "top") {
-  const h = live.get(id);
-  if (!h) return;
-  h.setCrop(on, edge);
-  if (on) raise(h.el);
+export function setDock(id: HeadId, dock: Dock) {
+  live.get(id)?.setDock(dock);
 }
-
-export const ALL: HeadId[] = ["tour", "music", "merch", "video"];
 
 export function relayout() {
-  const m = mobile();
-  live.forEach((h) => {
-    const img = h.el.querySelector<HTMLImageElement>(".head__img");
-    if (img) {
-      const next = "heads/" + (m ? h.data.srcSm : h.data.src);
-      if (!img.src.endsWith(next)) img.src = next;
-    }
-    if (h.cropped) h.setCrop(true, h.edge);
-    else h.layout();
-  });
+  live.forEach((h) => h.layout(false));
+  live.forEach((h) => !h.dock && redock(h.id));
 }
 
+export function headEl(id: HeadId) {
+  return live.get(id)?.el ?? null;
+}
+
+const LED_WINDOWS: Record<string, string> = { playlist: "playlist", equalizer: "eq", visuals: "visuals", options: "options" };
+function syncLeds(h: Head) {
+  for (const [led, win] of Object.entries(LED_WINDOWS)) h.setLed(led, !!document.querySelector(`.win--id-${win}`));
+}
+onWindow((id, open) => {
+  const h = live.get("music");
+  if (!h) return;
+  for (const [led, win] of Object.entries(LED_WINDOWS)) if (win === id) h.setLed(led, open);
+});
+
+setHeadGeometry(
+  (id) => {
+    const h = live.get(id);
+    return h && !h.dock ? h.rect() : null;
+  },
+  (id) => Number(live.get(id)?.el.style.zIndex ?? 0),
+);
+
+// ------------------------------------------------------------------ drag
+
 export function initDrag() {
-  let drag: { h: Head; sx: number; sy: number; ox: number; oy: number; moved: boolean } | null = null;
+  let drag: { h: Head; sx: number; sy: number; ox: number; oy: number; moved: boolean; raf: number; px: number; py: number } | null = null;
   document.addEventListener(
     "pointerdown",
     (e) => {
+      if (e.button !== 0 || compact()) return;
       const t = e.target as HTMLElement;
-      if (t.closest(".win, .icon, .globe, button, a, input, .scr")) return;
-      const order = [...live.values()].filter((h) => !h.cropped).sort((a, b) => Number(b.el.style.zIndex) - Number(a.el.style.zIndex));
+      if (t.closest(".win, button, a, input, select, .scr, .icon, .globe")) return;
+      const order = [...live.values()].filter((h) => !h.dock).sort((a, b) => Number(b.el.style.zIndex) - Number(a.el.style.zIndex));
       const h = order.find((x) => x.hit(e.clientX, e.clientY));
       if (!h) return;
+      e.preventDefault();
       raise(h.el);
-      drag = { h, sx: e.clientX, sy: e.clientY, ox: h.x, oy: h.y, moved: false };
+      headRaised(h.id);
+      drag = { h, sx: e.clientX, sy: e.clientY, ox: h.x, oy: h.y, moved: false, raf: 0, px: e.clientX, py: e.clientY };
     },
     true,
   );
   document.addEventListener("pointermove", (e) => {
     if (!drag) return;
-    const dx = e.clientX - drag.sx;
-    const dy = e.clientY - drag.sy;
-    if (!drag.moved && Math.hypot(dx, dy) < 5) return;
-    drag.moved = true;
-    drag.h.el.classList.add("head--drag");
-    drag.h.x = drag.ox + dx;
-    drag.h.y = drag.oy + dy;
-    drag.h.place();
+    drag.px = e.clientX;
+    drag.py = e.clientY;
+    if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 4) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      drag.h.el.classList.add("head--drag");
+    }
+    if (drag.raf) return;
+    drag.raf = requestAnimationFrame(() => {
+      if (!drag) return;
+      drag.raf = 0;
+      drag.h.x = drag.ox + drag.px - drag.sx;
+      drag.h.y = drag.oy + drag.py - drag.sy;
+      drag.h.moved = true;
+      drag.h.place();
+    });
   });
   const end = () => {
     if (!drag) return;
     const d = drag;
     drag = null;
+    cancelAnimationFrame(d.raf);
     d.h.el.classList.remove("head--drag");
     if (!d.moved) return;
-    addEventListener("click", (c) => {
-      c.stopPropagation();
-      c.preventDefault();
-    }, { capture: true, once: true });
+    d.h.clamp();
+    d.h.place();
+    addEventListener("click", (c) => { c.stopPropagation(); c.preventDefault(); }, { capture: true, once: true });
   };
   document.addEventListener("pointerup", end);
   document.addEventListener("pointercancel", end);
+
+  // keyboard: focus a head's control and press Alt + arrows to move it
+  document.addEventListener("keydown", (e) => {
+    if (!e.altKey || !e.key.startsWith("Arrow") || compact()) return;
+    const head = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(".head");
+    const h = head && live.get(head.dataset.id as HeadId);
+    if (!h || h.dock) return;
+    e.preventDefault();
+    const s = e.shiftKey ? 48 : 12;
+    if (e.key === "ArrowLeft") h.x -= s;
+    if (e.key === "ArrowRight") h.x += s;
+    if (e.key === "ArrowUp") h.y -= s;
+    if (e.key === "ArrowDown") h.y += s;
+    h.moved = true;
+    h.clamp();
+    h.place();
+  });
+}
+
+/** Warm the cache for a head before it opens (hover / focus on its icon). */
+const warmed = new Set<HeadId>();
+export function prefetchHead(id: HeadId) {
+  if (warmed.has(id)) return;
+  warmed.add(id);
+  const i = new Image();
+  i.decoding = "async";
+  i.sizes = `${Math.round(innerHeight * SIZE[id] * DATA[id].aspect)}px`;
+  i.srcset = srcset(DATA[id]);
 }
