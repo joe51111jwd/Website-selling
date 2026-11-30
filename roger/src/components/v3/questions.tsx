@@ -1,9 +1,9 @@
 "use client";
 
 import { useId, useState } from "react";
-import type { Faq } from "@/data/v3-copy";
+type Item = { q: string; a: string };
 
-export function Questions({ items }: { items: Faq[] }) {
+export function Questions({ items }: { items: Item[] }) {
   const [open, setOpen] = useState<number | null>(null);
   const base = useId();
   return (

@@ -94,14 +94,17 @@ html[data-theme="dark"] body::after { mix-blend-mode: soft-light; }
 /* ---------- actions ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; cursor: pointer;
-  min-height: 3rem; padding: 0.7rem 1.5rem; border-radius: var(--r);
-  background: var(--btn-bg); color: var(--btn-fg);
+  min-height: 3rem; padding: 0 1.5rem; border-radius: 999px;
+  background: linear-gradient(180deg, #ad6434 0%, #9a5226 48%, #8b4821 100%); color: #fff8f1;
   font-weight: 600; font-size: 1.0625rem; letter-spacing: -0.012em; white-space: nowrap;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24), inset 0 -2px 0 rgb(0 0 0 / 0.14), 0 1px 2px rgb(60 28 8 / 0.28), 0 6px 14px rgb(60 28 8 / 0.2);
-  transition: background 0.2s, transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
+  text-shadow: 0 -1px 0 rgb(70 28 6 / 0.3);
+  box-shadow: inset 0 1px 0 rgb(255 226 196 / 0.42), inset 0 -1px 0 rgb(60 22 2 / 0.4), 0 0 0 1px rgb(92 40 10 / 0.5), 0 1px 2px rgb(40 18 4 / 0.2), 0 8px 20px -8px rgb(60 28 8 / 0.45);
+  transition: transform 0.16s cubic-bezier(0.25, 0.46, 0.45, 0.94), background 0.2s, box-shadow 0.2s;
 }
-.btn:hover { background: var(--btn-hover); transform: translateY(-1px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24), inset 0 -2px 0 rgb(0 0 0 / 0.14), 0 2px 4px rgb(60 28 8 / 0.28), 0 10px 20px rgb(60 28 8 / 0.24); }
-.btn:active { transform: translateY(1px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 rgb(0 0 0 / 0.18), 0 1px 2px rgb(60 28 8 / 0.3); }
+.btn:hover { background: linear-gradient(180deg, #a35b2c 0%, #8d4a22 50%, #7f421d 100%); transform: translateY(-1px); box-shadow: inset 0 1px 0 rgb(255 226 196 / 0.4), inset 0 -1px 0 rgb(60 22 2 / 0.45), 0 0 0 1px rgb(92 40 10 / 0.55), 0 2px 3px rgb(40 18 4 / 0.22), 0 12px 24px -8px rgb(60 28 8 / 0.5); }
+.btn:active { background: #7b411e; transform: translateY(1px) scale(0.985); box-shadow: inset 0 1px 2px rgb(40 14 0 / 0.45), 0 0 0 1px rgb(92 40 10 / 0.6), 0 1px 2px rgb(40 18 4 / 0.2); }
+html[data-theme="dark"] .btn { box-shadow: inset 0 1px 0 rgb(255 226 196 / 0.38), inset 0 -1px 0 rgb(60 22 2 / 0.4), 0 0 0 1px rgb(247 251 252 / 0.35), 0 8px 20px -8px rgb(0 6 20 / 0.6); }
+html[data-theme="dark"] .btn:hover { background: linear-gradient(180deg, #bb6f3c 0%, #ad5f2e 50%, #9a5226 100%); }
 .btn-sm { min-height: 2.5rem; padding: 0.45rem 1.05rem; font-size: 0.9375rem; }
 /* the quiet button: paper, with a hairline */
 .btn-ink { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule-strong), 0 1px 2px rgb(var(--shadow) / 0.08); }
@@ -135,7 +138,7 @@ a.card:hover { transform: translateY(-3px); box-shadow: var(--sh-3); }
 }
 .site-header[data-tone="sky"] { color: var(--on-sky); background: #2c50bd; border-bottom-color: rgb(247 251 252 / 0.14); }
 html[data-theme="dark"] .site-header[data-tone="sky"] { background: #061b41; }
-.site-header[data-tone="sky"][data-top="true"] { background: transparent; border-bottom-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+html .site-header[data-tone="sky"][data-top="true"], html[data-theme="dark"] .site-header[data-tone="sky"][data-top="true"] { background: transparent; border-bottom-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .site-header[data-tone="wash"] { color: var(--on-wash); background: var(--wash); border-bottom-color: transparent; }
 .site-header .bar { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .brand { display: inline-flex; align-items: center; gap: 0.55rem; font-weight: 650; letter-spacing: -0.02em; font-size: 1.0625rem; }

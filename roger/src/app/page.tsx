@@ -1,40 +1,36 @@
-import Link from "next/link";
-import { ClosingBand, PriceChapter, QuestionsChapter, Testimonials } from "@/components/v3/blocks";
-import { Compound } from "@/components/v3/compound";
-import { ControlBlock } from "@/components/v3/control-block";
-import { Hero } from "@/components/v3/hero";
-import { Letter } from "@/components/v3/letter";
-import { Loop } from "@/components/v3/loop";
-import { Monday } from "@/components/v3/monday";
-import { SkyWorld } from "@/components/v3/sky-world";
-import { Statement } from "@/components/v3/statement";
+import { SkyHero } from "@/components/v3/sky-hero/sky-hero";
+import { Band } from "@/components/v3/sky-sections/band";
+import { Closing, Compounds, Control, Examples, HomeQuestions, Loop4, Price, Problem } from "@/components/v3/sky-sections/sections";
+import { Testimonials } from "@/components/v3/blocks";
 import { home } from "@/data/v3-copy";
 
-const scenes = ["zack", "cora", "paste"] as const;
-
-// The page starts in the sky and lands once. Everything after the bricks is on the ground.
+// The page is one day. Late morning in the hero, then noon, the clouds from above, the
+// afternoon, sunset, dusk and night. Each chapter's sky dissolves into the next; nothing is pinned.
 export default function HomePage() {
   return (
     <>
-      <SkyWorld>
-        <Hero headline={home.headline} sub={home.sub} path="re" secondary={{ href: "#how", label: "See how it works" }} />
-        <Statement lines={home.problem} />
-        <Loop
-          title={home.howTitle}
-          steps={home.steps.map((s, i) => ({ ...s, scene: scenes[i] }))}
-          note={<>{home.setupNote} <Link href="/getstarted" className="link">Get started</Link></>}
-        />
-        <Monday title={home.mondayTitle} line={home.mondayLine} />
-        <Compound title={home.compoundsTitle} line={home.compounds} />
-      </SkyWorld>
-      <PriceChapter path="re" />
+      <SkyHero headline={home.headline} sub={home.sub} secondary={{ href: "#how", label: "See how it works" }} />
+      <Band sky="noon" z={19} ink="dark" from="var(--hero-mist)" className="band-first">
+        <Problem />
+      </Band>
+      <Band sky="above" z={18} ink="dark" id="how">
+        <Loop4 />
+      </Band>
+      <Band sky="golden" z={17} ink="dark" id="examples">
+        <Examples />
+      </Band>
+      <Band sky="dawn" z={16} ink="dark">
+        <Compounds />
+      </Band>
       <Testimonials audience="re" />
-      <ControlBlock />
-      <section className="chapter ground-2" data-tone="ground">
-        <div className="wrap"><Letter lead={home.letterLead} more /></div>
-      </section>
-      <QuestionsChapter audience="home" />
-      <ClosingBand line={home.closing} path="re" />
+      <Band sky="dusk" z={15} ink="light">
+        <Control />
+        <Price />
+      </Band>
+      <Band sky="night" z={14} ink="light" last>
+        <HomeQuestions />
+        <Closing />
+      </Band>
     </>
   );
 }

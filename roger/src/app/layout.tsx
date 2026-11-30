@@ -20,7 +20,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         {/* Light is the default for everyone. Dark is the visitor's own choice, from the header. */}
         <script dangerouslySetInnerHTML={{ __html: `try{document.documentElement.dataset.theme=localStorage.getItem("roger.theme2")==="dark"?"dark":"light"}catch(e){}` }} />
-        <link rel="preload" as="image" href="/sky/sky-a-day.webp" />
+        <link rel="preload" as="image" href="/sky2/day.webp" />
       </head>
       <body>
         <a href="#main" className="skip">

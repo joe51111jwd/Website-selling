@@ -4,14 +4,26 @@
 
 export const trialLine =
   "Your first two Monday lists are free. We ask for a card when you start. On monthly it is charged with your third list. On one at a time it is charged only when you order a list. Cancel before then and you pay nothing.";
-export const cardLine = "Card required. Charged only with your third list.";
-export const ctaLong = "Get two free Monday lists";
-export const ctaShort = "Start free";
+export const cardLine = "We ask for your card when your first Cora Curation is ready.";
+export const ctaLong = "Get Started";
+export const ctaShort = "Get Started";
+
+// The glass panes that float in the hero: this Monday's Cora Curation, from the live v1 examples.
+export const heroPanes = [
+  { label: "Cora Curation, idea 1", title: "Phone camera roll to styled Reels" },
+  { label: "Cora Curation, idea 2", title: "Daily prospect outreach drafts" },
+  { label: "Cora Curation, idea 3", title: "A printed daily paper for the family" },
+  { label: "Zack\u2019s report, Sunday", title: "What worked this week, with [names] and [places] removed" },
+];
 
 export const home = {
   headline: "Your AI agents, smarter every Monday.",
-  sub: "Three ideas a week that worked for other people in real estate, ready to paste in.",
-  problem: ["Everyone in real estate is told to use AI.", "Almost nobody says what for."],
+  sub: "Roger makes your AI agents smarter every week, with battle-tested ideas that have already worked for real people in the network.",
+  problem: [
+    "Everyone is being told to use AI. Almost nobody is told what to use it for.",
+    "The people getting real work out of AI agents rarely post how. It involves their clients and their business.",
+    "So each person works out the same things alone, a few months apart.",
+  ],
   howTitle: "One loop, every week.",
   steps: [
     {

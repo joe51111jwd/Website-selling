@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "./v3.css";
+@import "./hero3.css";
+@import "./bands.css";
 
 html {
   background: var(--ground);

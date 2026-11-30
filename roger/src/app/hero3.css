@@ -1,0 +1,100 @@
+/* ---------- the hero: a live sky with bricks and glass floating in it ---------- */
+:root { --hero-mist: #d0d7e1; }
+html[data-theme="dark"] { --hero-mist: #131a2e; }
+.hero3 {
+  --hero-to: var(--hero-mist);
+  z-index: 20;
+  position: relative; isolation: isolate; overflow: hidden; color: #f7fbfc;
+  min-height: clamp(46rem, 100svh, 62rem);
+  display: grid; align-items: center;
+  padding-block: calc(var(--header-h) + 2rem) 5rem;
+  background: #36559c;
+}
+html[data-theme="dark"] .hero3 { background: #061b41; }
+.hero3-poster { position: absolute; inset: 0; z-index: -3; background: url("/sky2/day.webp") 50% 0 / cover no-repeat; }
+.hero3-poster::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 80%, var(--hero-to)); }
+html[data-theme="dark"] .hero3-poster { background-image: url("/sky2/night.webp"); }
+.hero3-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; opacity: 0; transition: opacity 0.7s var(--ease); }
+.hero3[data-on] .hero3-canvas { opacity: 1; }
+/* one grain over sky, bricks and glass alike, so the rendered things share the photograph's texture */
+.hero3-grain {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0.11; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.hero3-field { position: absolute; inset: 0; z-index: 1; pointer-events: none; perspective-origin: 50% 50%; }
+.hero3-copy { position: relative; z-index: 2; text-align: center; }
+
+/* the HTML that rides on each pane of glass */
+.pane { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 18.25rem; opacity: 0; border-radius: 26px; will-change: transform, opacity; backface-visibility: hidden; }
+.pane[data-tone="light"] { color: #f7fbfc; text-shadow: 0 1px 10px rgb(12 32 90 / 0.35); }
+.pane[data-tone="dark"] { color: #172443; }
+.hero3[data-fallback] .pane { opacity: 1; background: rgb(255 255 255 / 0.18); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4); }
+.pc { padding: 0.95rem 1.2rem 1.05rem; display: grid; gap: 0.35rem; }
+.pc-label { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.01em; opacity: 0.8; }
+.pc-dots { display: flex; gap: 4px; }
+.pc-dots i { width: 6px; height: 6px; border-radius: 2px; background: currentColor; opacity: 0.3; transition: opacity 0.5s, transform 0.5s var(--ease); }
+.pc-dots i[data-on] { opacity: 1; transform: scale(1.15); }
+.pc-swap { display: grid; }
+.pc-slide { grid-area: 1 / 1; opacity: 0; transform: translateY(7px); filter: blur(3px); transition: opacity 0.6s var(--ease), transform 0.8s var(--ease), filter 0.6s var(--ease); }
+.pc-slide[data-on] { opacity: 1; transform: none; filter: none; }
+.pc-tab { font-size: 0.78rem; opacity: 0.82; }
+.pc-title { font-size: 1.03rem; font-weight: 600; line-height: 1.25; letter-spacing: -0.012em; text-wrap: balance; }
+.pc-sub { font-weight: 450; opacity: 0.82; }
+.pc-steps { display: flex; gap: 3px; margin: 0.15rem 0 0.1rem; }
+.pc-steps span { font-size: 0.72rem; font-weight: 600; padding: 0.2rem 0.55rem; border-radius: 999px; opacity: 0.62; transition: background 0.5s, opacity 0.5s; }
+.pc-steps span[data-on] { opacity: 1; background: color-mix(in srgb, currentColor 17%, transparent); }
+.pc-stack { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.pc-bricks { display: grid; grid-template-columns: repeat(3, 13px); grid-auto-rows: 13px; gap: 3px; transform: scaleY(-1); flex: none; }
+.pc-bricks i { border-radius: 3.5px; background: color-mix(in srgb, currentColor 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 24%, transparent); transition: background 0.4s, box-shadow 0.4s, transform 0.5s var(--ease); }
+.pc-bricks i[data-on] { background: #efe6d4; box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.12), inset 0 -1px 0 rgb(255 255 255 / 0.6), 0 0 0 0.5px rgb(60 50 30 / 0.25); }
+.pc-report { display: grid; gap: 0.2rem; font-size: 0.84rem; line-height: 1.35; }
+.pc-report li { opacity: 0; transform: translateY(5px); transition: opacity 0.5s var(--ease), transform 0.6s var(--ease); }
+.pc-report li[data-on] { opacity: 0.96; transform: none; }
+.pane .tok { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.84em; padding: 0.05em 0.35em; border-radius: 5px; background: color-mix(in srgb, currentColor 14%, transparent); }
+
+/* the words */
+.hero3-h1 {
+  font-size: clamp(2.75rem, 1rem + 5.6vw, 6rem); line-height: 0.97; letter-spacing: -0.038em; font-weight: 620;
+  max-width: 12.5ch; margin-inline: auto; text-wrap: balance;
+  text-shadow: 0 1px 1px rgb(18 38 98 / 0.1), 0 8px 44px rgb(18 44 120 / 0.32);
+}
+.hero3-sub { max-width: 35rem; margin: 1.5rem auto 0; font-size: clamp(1.0625rem, 0.96rem + 0.42vw, 1.3125rem); line-height: 1.45; letter-spacing: -0.006em; color: rgb(247 251 252 / 0.93); text-wrap: pretty; text-shadow: 0 1px 18px rgb(18 44 120 / 0.5); }
+.hero3-actions { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 0.9rem 1.6rem; margin-top: 2.25rem; }
+.hero3-link { color: #f7fbfc; font-weight: 560; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: rgb(247 251 252 / 0.5); text-underline-offset: 0.26em; text-shadow: 0 1px 14px rgb(18 44 120 / 0.5); transition: text-decoration-color 0.2s; }
+.hero3-link:hover { text-decoration-color: #f7fbfc; text-decoration-thickness: 2px; }
+.hero3-card { margin-top: 1.1rem; font-size: 0.875rem; color: rgb(247 251 252 / 0.85); text-shadow: 0 1px 12px rgb(18 44 120 / 0.5); }
+.hero3-h1, .hero3-sub, .hero3-actions, .hero3-card { animation: hero3-in 1s var(--ease) both; }
+.hero3-sub { animation-delay: 0.12s; }
+.hero3-actions { animation-delay: 0.22s; }
+.hero3-card { animation-delay: 0.3s; }
+@keyframes hero3-in { from { opacity: 0; transform: translateY(14px); } }
+
+/* the start button on the sky: dense copper, a lit top edge, a darker foot, and a soft ivory halo
+   so it never sits copper-on-blue with nothing between */
+.btn-hero {
+  min-height: 3.5rem; padding: 0 2rem; border-radius: 999px; font-size: 1.0625rem; letter-spacing: -0.012em; color: #fff8f1;
+  background: linear-gradient(180deg, #ad6434 0%, #9a5226 46%, #8b4821 100%);
+  text-shadow: 0 -1px 0 rgb(70 28 6 / 0.35);
+  box-shadow:
+    inset 0 1px 0 rgb(255 226 196 / 0.42),
+    inset 0 -1px 0 rgb(60 22 2 / 0.4),
+    inset 0 0 0 1px rgb(92 40 10 / 0.38),
+    0 0 0 4px rgb(250 246 241 / 0.2),
+    0 0 0 5px rgb(250 246 241 / 0.28),
+    0 1px 2px rgb(40 16 2 / 0.32),
+    0 12px 28px -8px rgb(12 28 76 / 0.55);
+}
+.btn-hero:hover { background: linear-gradient(180deg, #a35b2c 0%, #8d4a22 50%, #7f421d 100%); transform: translateY(-1px); box-shadow: inset 0 1px 0 rgb(255 226 196 / 0.4), inset 0 -1px 0 rgb(60 22 2 / 0.45), inset 0 0 0 1px rgb(92 40 10 / 0.42), 0 0 0 4px rgb(250 246 241 / 0.26), 0 0 0 5px rgb(250 246 241 / 0.36), 0 2px 3px rgb(40 16 2 / 0.32), 0 16px 32px -8px rgb(12 28 76 / 0.6); }
+.btn-hero:active { background: #7b411e; transform: translateY(1px); box-shadow: inset 0 1px 2px rgb(40 14 0 / 0.45), inset 0 0 0 1px rgb(92 40 10 / 0.5), 0 0 0 4px rgb(250 246 241 / 0.2), 0 0 0 5px rgb(250 246 241 / 0.28), 0 1px 2px rgb(40 16 2 / 0.3); }
+html[data-theme="dark"] .btn-hero { box-shadow: inset 0 1px 0 rgb(255 226 196 / 0.4), inset 0 -1px 0 rgb(60 22 2 / 0.4), 0 0 0 1px rgb(247 251 252 / 0.35), 0 12px 28px -8px rgb(0 6 20 / 0.7); }
+
+@media (max-width: 759px) {
+  .hero3 { align-items: start; min-height: 0; padding-block: calc(var(--header-h) + 2.25rem) 24rem; }
+  .hero3 .pane[data-i="2"], .hero3 .pane[data-i="3"] { display: none; }
+  .pane { width: min(17rem, 74vw); }
+  .hero3-poster { background-image: url("/sky2/day-sm.webp"); background-position: 30% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero3-h1, .hero3-sub, .hero3-actions, .hero3-card { animation: none; }
+  .pc-slide, .pc-report li, .pc-bricks i { transition: none; }
+}
