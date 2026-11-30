@@ -24,7 +24,7 @@ HOLES = json.load(open(os.path.join(HERE, "heads_holes.json")))
 HEADS = {
     "music": {
         "src": "america_full.png",
-        "member": "America",
+        "member": "America Foster",
         "widths": [800, 1200, 1600, 2400],
         "glare": True,
         # screens: name -> box (x0, y0, x1, y1). Holes are punched; "over" boxes sit on top of the art.
@@ -61,7 +61,7 @@ HEADS = {
     },
     "merch": {
         "src": "ape_full.png",
-        "member": "Walshy",
+        "member": "Walshy Fire",
         "widths": [600, 929],
         "screens": {
             "lensL": {"over": [(86, 574), (401, 574), (426, 599), (426, 792), (409, 809), (104, 809), (86, 791)]},
@@ -73,7 +73,7 @@ HEADS = {
     },
     "tour": {
         "src": "walshy_full.png",
-        "member": "Ape",
+        "member": "Ape Drums",
         "widths": [600, 960],
         "screens": {"visor": {"hole": "visor"}},
         "hot": [

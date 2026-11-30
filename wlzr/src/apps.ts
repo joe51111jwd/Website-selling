@@ -215,7 +215,7 @@ export function openVideo(showShelf = false) {
   }
   const body = el(`<div class="vp">
     <div class="vp__rule"></div>
-    <div class="vp__screen"><div class="vp__nosig" hidden><canvas width="96" height="54"></canvas><p><b>NO SIGNAL</b><span></span></p></div><button type="button" class="vp__big" aria-label="Play">${ICON.play}</button></div>
+    <div class="vp__screen"><a class="vp__yt" target="_blank" rel="noopener" hidden><img alt="" loading="lazy"><span><b>Watch on YouTube</b><small></small></span></a><div class="vp__nosig" hidden><canvas width="96" height="54"></canvas><p><b>NO SIGNAL</b><span></span></p></div><button type="button" class="vp__big" aria-label="Play">${ICON.play}</button></div>
     <div class="vp__rule"></div>
     <div class="vp__seek" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
     <div class="vp__times"><span class="vp__now">0:00</span><span class="vp__title"></span><span class="vp__dur">0:00</span></div>
@@ -234,6 +234,7 @@ export function openVideo(showShelf = false) {
   const $ = <T extends HTMLElement>(s: string) => body.querySelector<T>(s)!;
   const screen = $(".vp__screen");
   const nosig = $(".vp__nosig");
+  const ytCard = $<HTMLAnchorElement>(".vp__yt");
   const big = $(".vp__big");
   const seek = $(".vp__seek");
   const sFill = seek.querySelector<HTMLElement>("i")!;
@@ -246,6 +247,8 @@ export function openVideo(showShelf = false) {
   const v = tv.video();
   screen.prepend(v);
   let frame: HTMLIFrameElement | null = null;
+  /** The embed that has answered our hello (YouTube only talks after it hears one). */
+  let ytHeard: HTMLIFrameElement | null = null;
   const vol = slider({ label: "Volume", min: 0, max: 100, step: 5, value: Math.round(v.volume * 100), cls: "vp__volsl", text: (x) => `${x}%`, onInput: (x) => ((v.volume = x / 100), (v.muted = x === 0)) });
   $(".vp__vol").append(vol.el);
   if (showShelf) shelf.hidden = false;
@@ -262,7 +265,20 @@ export function openVideo(showShelf = false) {
         frame.dataset.id = item.youtube;
         frame.title = item.title;
         frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
-        frame.src = `https://www.youtube-nocookie.com/embed/${item.youtube}?autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1`;
+        frame.src = `https://www.youtube-nocookie.com/embed/${item.youtube}?autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+        // ask the embed to report its state (time, length, playing, errors) back to this page
+        // like YouTube's own API script: say hello until the player answers, then subscribe to its events
+        const f = frame;
+        let tries = 0;
+        const hello = () => {
+          if (frame !== f || ytHeard === f || tries++ > 120) return;
+          const w = f.contentWindow;
+          w?.postMessage(JSON.stringify({ event: "listening", id: "wlzr", channel: "widget" }), "*");
+          for (const ev of ["onError", "onStateChange"]) w?.postMessage(JSON.stringify({ event: "command", func: "addEventListener", args: [ev], id: "wlzr", channel: "widget" }), "*");
+          setTimeout(hello, 250);
+        };
+        f.addEventListener("load", hello);
+        tv.yt = { id: item.youtube, now: 0, dur: 0, playing: false, error: 0 };
         screen.append(frame);
       }
       v.hidden = true;
@@ -270,6 +286,16 @@ export function openVideo(showShelf = false) {
       frame?.remove();
       frame = null;
       v.hidden = false;
+    }
+    // a video its owner won't let play in embeds still gets a way to watch it
+    const blocked = !!item?.youtube && tv.yt.id === item.youtube && tv.yt.error > 0;
+    ytCard.hidden = !blocked;
+    if (frame) frame.hidden = blocked;
+    if (blocked && item?.youtube) {
+      ytCard.href = `https://www.youtube.com/watch?v=${item.youtube}`;
+      const img = ytCard.querySelector("img")!;
+      if (item.poster && img.getAttribute("src") !== item.poster) img.src = item.poster;
+      ytCard.querySelector("small")!.textContent = item.title;
     }
     const dead = !item || st.failed;
     nosig.hidden = !dead || !!item?.youtube;
@@ -343,7 +369,31 @@ export function openVideo(showShelf = false) {
     if (e.key === "ArrowRight") (e.preventDefault(), tv.nudge(5));
     if (e.key === "ArrowLeft") (e.preventDefault(), tv.nudge(-5));
   });
-  const yt = (func: string) => frame?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args: [] }), "*");
+  const yt = (func: string, args: unknown[] = []) => frame?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args }), "*");
+  tv.ytCommand = yt;
+  const onYt = (e: MessageEvent) => {
+    if (!frame || e.source !== frame.contentWindow || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
+    ytHeard = frame;
+    let m: { event?: string; info?: unknown };
+    try {
+      m = typeof e.data === "string" ? JSON.parse(e.data) : e.data;
+    } catch {
+      return;
+    }
+    const y = tv.yt;
+    if (m.event === "onError") y.error = Number(m.info) || 1;
+    else if (m.event === "onStateChange") y.playing = m.info === 1;
+    else if (m.event === "infoDelivery" && m.info && typeof m.info === "object") {
+      const i = m.info as { currentTime?: number; duration?: number; playerState?: number; videoData?: { errorCode?: string | null } };
+      // the embed reports a refusal here (e.g. playback limited by YouTube's checks), not always as onError
+      if (i.videoData?.errorCode) y.error = y.error || 1;
+      if (typeof i.currentTime === "number") y.now = i.currentTime;
+      if (typeof i.duration === "number" && i.duration > 0) y.dur = i.duration;
+      if (typeof i.playerState === "number") y.playing = i.playerState === 1;
+    } else return;
+    tv.emit();
+  };
+  addEventListener("message", onYt);
   body.addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>("button");
     if (!b) {
@@ -406,7 +456,7 @@ export function openVideo(showShelf = false) {
       v.remove();
     },
   });
-  lifetime("video", body, [off, () => cancelAnimationFrame(raf), () => cancelAnimationFrame(rafT)]);
+  lifetime("video", body, [off, () => cancelAnimationFrame(raf), () => cancelAnimationFrame(rafT), () => removeEventListener("message", onYt), () => (tv.ytCommand = null)]);
   if (tv.cur < 0 || tv.cur !== tv.sel) tv.load(tv.sel, true);
 }
 
@@ -434,6 +484,7 @@ export function openPlaylist() {
   const body = el(`<div class="apl">
     <ol class="apl__rows" role="listbox" aria-multiselectable="true" tabindex="0" aria-label="Playlist"></ol>
     <div class="apl__vis" aria-hidden="true"><canvas></canvas><p class="apl__idle">PRESS PLAY</p></div>
+    <a class="apl__am" target="_blank" rel="noopener" hidden><img src="brand/apple-music-badge.svg" alt="Listen on Apple Music" width="141" height="41"><span>Previews provided courtesy of iTunes</span></a>
     <div class="apl__bar">
       <span class="apl__menus">
         <button type="button" class="abtn" data-m="add" aria-haspopup="menu">ADD</button><button type="button" class="abtn" data-m="rem" aria-haspopup="menu">REM</button><button type="button" class="abtn" data-m="sel" aria-haspopup="menu">SEL</button><button type="button" class="abtn" data-m="misc" aria-haspopup="menu">MISC</button>
@@ -587,7 +638,16 @@ export function openPlaylist() {
   vraf = requestAnimationFrame(vframe);
   const idleSync = () => (idle.hidden = radio.playing);
   idleSync();
-  fns.push(radio.on(idleSync), () => cancelAnimationFrame(vraf));
+  // Apple's terms for previews: a badge linking straight to the track, and the iTunes credit
+  const am = body.querySelector<HTMLAnchorElement>(".apl__am")!;
+  const amSync = () => {
+    const tr = radio.track;
+    am.hidden = !tr.preview || !tr.link;
+    if (tr.link && am.href !== tr.link) am.href = tr.link;
+    am.setAttribute("aria-label", `Listen to ${tr.title} on Apple Music`);
+  };
+  amSync();
+  fns.push(radio.on(idleSync), radio.on(amSync), () => cancelAnimationFrame(vraf));
   openWindow({ id: "playlist", title: "WLZR.TV PLAYLIST", theme: "music", head: "music", body, width: WIN_W.music(), resizable: true, minH: 160, tabs: MUSIC_TABS(), shade: musicShade(fns) });
   lifetime("playlist", body, fns);
 }
@@ -1045,8 +1105,9 @@ export function openMerch() {
         <button type="button" class="mw__nav mw__nav--r" data-d="1" aria-label="Next product">${ICON.chevR}</button>
       </figure>
       <div class="mw__info">
-        <p class="mw__cat"><span></span><em>SAMPLE</em><b class="mw__count"></b></p>
+        <p class="mw__cat"><span></span><b class="mw__count"></b></p>
         <h2 class="mw__title"></h2>
+        <p class="mw__price"></p>
         <p class="mw__detail"></p>
         <ul class="mw__strip" aria-label="More in this category"></ul>
       </div>
@@ -1068,7 +1129,9 @@ export function openMerch() {
     $(".mw__count").textContent = list.length ? `${pad2((merch.i % list.length) + 1)}/${pad2(list.length)}` : "";
     $(".mw__title").textContent = p ? p.title : `${merch.cat}`;
     $(".mw__detail").textContent = p ? p.detail : PRODUCTS.length ? `New ${merch.cat.toLowerCase()} are on the way. Pick another category in the goggles.` : "The collection drops soon.";
-    $<HTMLElement>(".mw__cat em").hidden = !p;
+    const price = $<HTMLElement>(".mw__price");
+    price.hidden = p?.price == null;
+    price.textContent = p?.price != null ? `$${p.price % 1 ? p.price.toFixed(2) : p.price} USD` : "";
     const key = p?.slug ?? `none-${merch.cat}`;
     if (key !== shown) {
       shown = key;
@@ -1160,7 +1223,7 @@ export function openTour(focus?: "tickets") {
       merchHref
         ? `<a class="tw__btn" href="${merchHref}" target="_blank" rel="noopener">Add-on merch</a>`
         : `<button type="button" class="tw__btn" data-a="merch">Add-on merch</button>`
-    }<p class="tw__note" id="tw-tix-note">${s.tickets ? "" : "Ticket links go live with the on-sale."}</p>`;
+    }<p class="tw__note" id="tw-tix-note">${esc(s.note ?? (s.tickets ? "" : "Ticket links go live with the on-sale."))}</p>`;
     body.querySelectorAll<HTMLElement>("[data-row]").forEach((b) => {
       const on = Number(b.dataset.row) === tour.row;
       b.parentElement!.classList.toggle("on", on);

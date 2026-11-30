@@ -132,7 +132,10 @@ function musicLcd(ui: HTMLElement, ctx: Ctx) {
     play.innerHTML = radio.playing ? ICON.pause : ICON.play;
     play.setAttribute("aria-label", radio.playing ? "Pause" : "Play");
     state.className = `lcd__state lcd__state--${radio.playing ? "play" : radio.time > 0 ? "pause" : "stop"}`;
-    tag.hidden = !radio.isSample;
+    // honest labels: the stand-in beat says SAMPLE AUDIO, a 30-second store clip says PREVIEW
+    const tagText = radio.isSample ? "SAMPLE AUDIO" : radio.track.preview ? "PREVIEW" : "";
+    if (tag.textContent !== tagText) tag.textContent = tagText;
+    tag.hidden = !tagText;
     kbps.textContent = radio.isSample || radio.kbps === null ? "--" : String(radio.kbps);
     khz.textContent = radio.khz === null ? "--" : String(radio.khz);
     ui.querySelector('[data-a="repeat"]')!.setAttribute("aria-pressed", String(radio.repeat));
@@ -428,7 +431,6 @@ function tourVisor(ui: HTMLElement, ctx: Ctx) {
   ui.classList.add("tv0r");
   ui.innerHTML = `
     <h3 class="tz__h">TOUR</h3>
-    <em class="tz__sample">SAMPLE</em>
     <span class="tz__win"><button type="button" data-a="min" aria-label="Minimise the tour player">${ICON.min}</button><button type="button" data-a="max" aria-label="Open the tour window">${ICON.max}</button><button type="button" data-a="close" aria-label="Close the tour player">${ICON.close}</button></span>
     <span class="tz__side"><button type="button" data-a="folder" aria-label="Show details">${ICON.folder}</button><button type="button" data-a="list" aria-label="All dates">${ICON.list}</button></span>
     <i class="tz__rule" aria-hidden="true"></i>
@@ -447,12 +449,19 @@ function tourVisor(ui: HTMLElement, ctx: Ctx) {
   const fill = ui.querySelector<HTMLElement>(".tz__seek i")!;
   const thumb = ui.querySelector<HTMLElement>(".tz__seek b")!;
   let cycle = 0;
+  const list = ui.querySelector<HTMLElement>(".tz__list")!;
   const paint = () => {
     ui.querySelectorAll<HTMLElement>("[data-row]").forEach((b) => {
       const on = Number(b.dataset.row) === tour.row;
       b.parentElement!.classList.toggle("on", on);
       b.setAttribute("aria-current", String(on));
     });
+    // more dates than the visor shows: keep the chosen one in view
+    const li = list.children[tour.row] as HTMLElement | undefined;
+    if (li) {
+      if (li.offsetTop < list.scrollTop) list.scrollTop = li.offsetTop;
+      else if (li.offsetTop + li.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = li.offsetTop + li.offsetHeight - list.clientHeight;
+    }
     const f = SHOWS.length > 1 ? tour.row / (SHOWS.length - 1) : 0;
     fill.style.width = `${f * 100}%`;
     thumb.style.left = `${f * 100}%`;

@@ -199,6 +199,7 @@ class Radio {
     const t = TRACKS[i];
     if (!t) return 0;
     if (i === this.index && !this.isSample && this.el && Number.isFinite(this.el.duration) && this.el.duration > 0) return this.el.duration;
+    if (t.audio && !this.broken.has(t.audio) && t.seconds) return t.seconds;
     return beatSeconds(BEATS[t.beat % BEATS.length]);
   }
 

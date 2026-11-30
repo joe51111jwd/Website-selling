@@ -23,6 +23,10 @@ export const tv = {
   fill: null as boolean | null,
   failed: new Set<number>(),
   el: null as HTMLVideoElement | null,
+  /** The embedded YouTube player's own report (it talks through postMessage; see the video window). */
+  yt: { id: "", now: 0, dur: 0, playing: false, error: 0 },
+  /** Sends a command to the YouTube embed while one is on screen. */
+  ytCommand: null as null | ((func: string, args?: unknown[]) => void),
 
   on(fn: L): () => void {
     ls.add(fn);
@@ -139,6 +143,11 @@ export const tv = {
       tv.load(tv.sel, true);
       return;
     }
+    const it = tv.item(tv.cur);
+    if (it?.youtube && tv.ytCommand) {
+      tv.ytCommand(tv.yt.playing ? "pauseVideo" : "playVideo");
+      return;
+    }
     const v = tv.video();
     if (v.paused) void v.play().catch(() => tv.emit());
     else v.pause();
@@ -150,11 +159,17 @@ export const tv = {
     tv.emit();
   },
   seek(sec: number): void {
+    const it = tv.item(tv.cur);
+    if (it?.youtube) {
+      if (tv.ytCommand && tv.yt.dur) tv.ytCommand("seekTo", [Math.max(0, Math.min(tv.yt.dur - 1, sec)), true]);
+      return;
+    }
     const v = tv.el;
     if (!v || !Number.isFinite(v.duration)) return;
     v.currentTime = Math.max(0, Math.min(v.duration - 0.05, sec));
   },
   nudge(d: number): void {
+    if (tv.item(tv.cur)?.youtube) return tv.seek(tv.yt.now + d);
     if (tv.el) tv.seek(tv.el.currentTime + d);
   },
   setLoop(on: boolean): void {
@@ -176,6 +191,17 @@ export const tv = {
   state(): { now: number; dur: number; playing: boolean; failed: boolean; muted: boolean; volume: number } {
     const v = tv.el;
     const item = tv.item(tv.cur >= 0 ? tv.cur : tv.sel);
+    if (item?.youtube && tv.cur >= 0) {
+      const live = tv.yt.id === item.youtube;
+      return {
+        now: live ? tv.yt.now : 0,
+        dur: (live && tv.yt.dur) || item.seconds || 0,
+        playing: live && tv.yt.playing,
+        failed: false,
+        muted: false,
+        volume: v ? v.volume : 0.8,
+      };
+    }
     const dur = v && Number.isFinite(v.duration) && v.duration > 0 && tv.cur >= 0 ? v.duration : item?.seconds ?? 0;
     return {
       now: v && tv.cur >= 0 ? v.currentTime || 0 : 0,
