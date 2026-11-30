@@ -1,0 +1,253 @@
+/* WLZR.TV page shell: branding, layout and the desktop icons (deck p1 desktop, p8 mobile).
+   Loaded after style.css; it only overrides shell rules and leaves the heads and windows alone.
+
+   Sizing model. Every measurement below comes from the client's deck, in deck points:
+   desktop p1 is a 1224 x 796 pt browser viewport, mobile p8 a 390 x 670 px phone viewport.
+   --u (or --m) is "CSS px per deck unit", fitted to the viewport like `contain`, so the whole
+   composition scales like the deck. Spare height (--ey) is shared out between the gaps.
+   Pixel art (WLZR.TV, icons, labels) snaps its pixel size to whole device pixels (--snap),
+   so every art pixel is the same size and the SVGs (shape-rendering: crispEdges) stay sharp. */
+
+:root {
+  --brand-blue: #1500ff; /* deck MAJOR LAZER */
+  --brand-red: #ff0000; /* deck WLZR.TV */
+  --brand-green: #00ec00; /* deck footer */
+  --sel: #1500ff; /* Win98-style selection, in the wordmark blue */
+}
+
+.home {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: hidden;
+  z-index: 0;
+  --snap: 1px;
+}
+@media (min-resolution: 1.25dppx) { .home { --snap: .8px; } }
+@media (min-resolution: 1.5dppx) { .home { --snap: calc(2px / 3); } }
+@media (min-resolution: 2dppx) { .home { --snap: .5px; } }
+@media (min-resolution: 3dppx) { .home { --snap: calc(1px / 3); } }
+
+/* ---------- desktop / landscape: deck p1 ---------- */
+.home > * {
+  --u: min(calc(100cqw / 1224), calc(100cqh / 796));
+  --ey: max(0px, calc(100cqh - 796 * var(--u)));
+  /* raw sizes: one WLZR.TV pixel, one icon pixel, one label pixel */
+  --cr: calc(4.4337 * var(--u));
+  --sr: calc(2.11 * var(--u));
+  --tr: calc(1.84 * var(--u));
+  /* raw positions of the pixel-art blocks */
+  --wl-xr: calc(50cqw + 12.63 * var(--u) - 95 * var(--c));
+  --wl-yr: calc(394.65 * var(--u) - 37.5 * var(--c) + .5 * var(--ey));
+  --ic-xr: calc(100cqw - 110 * var(--u) - 28 * var(--s));
+  --ic-yr: calc(98.6 * var(--u) + var(--t) + .5 * var(--ey)); /* first label baseline: deck 226.3 pt */
+  --ic-rowr: calc(127.7 * var(--u));
+  --ic-colr: calc(56 * var(--s));
+  --ic-gapr: 0px;
+  /* without round(): the exact deck sizes */
+  --c: var(--cr); --s: var(--sr); --t: var(--tr);
+  --wl-x: var(--wl-xr); --wl-y: var(--wl-yr);
+  --ic-x: var(--ic-xr); --ic-y: var(--ic-yr); --ic-row: var(--ic-rowr); --ic-col: var(--ic-colr); --ic-gap: var(--ic-gapr);
+}
+/* With round(): every art pixel becomes a whole number of device pixels and every pixel-art block
+   starts on a device pixel, so all art pixels come out the same size. Below ~3 device px per art
+   pixel a whole-pixel step is too coarse (a third bigger or smaller), so tiny sizes keep the exact
+   deck size instead: clamp(R - D, X, R + D) is X when D is huge and R when D is 0. WLZR.TV rounds
+   down on desktop so it can never grow into the icon column. */
+@supports (width: round(down, 1.5px, 1px)) {
+  .home > * {
+    --cd: calc(max(0px, var(--cr) - 2.5 * var(--snap)) * 1000);
+    --sd: calc(max(0px, var(--sr) - 1.5 * var(--snap)) * 1000);
+    --td: calc(max(0px, var(--tr) - 1.5 * var(--snap)) * 1000);
+    --c: clamp(calc(var(--cr) - var(--cd)), round(down, var(--cr), var(--snap)), calc(var(--cr) + var(--cd)));
+    --s: clamp(calc(var(--sr) - var(--sd)), round(var(--sr), var(--snap)), calc(var(--sr) + var(--sd)));
+    --t: clamp(calc(var(--tr) - var(--td)), round(var(--tr), var(--snap)), calc(var(--tr) + var(--td)));
+    --wl-x: round(var(--wl-xr), var(--snap));
+    --wl-y: round(var(--wl-yr), var(--snap));
+    --ic-x: round(var(--ic-xr), var(--snap));
+    --ic-y: round(var(--ic-yr), var(--snap));
+    --ic-row: round(var(--ic-rowr), var(--snap));
+    --ic-col: round(var(--ic-colr), calc(2 * var(--snap)));
+    --ic-gap: round(var(--ic-gapr), var(--snap));
+  }
+}
+
+.home img { display: block; max-width: none; user-select: none; -webkit-user-drag: none; }
+
+.home .ml {
+  position: absolute; margin: 0; z-index: 1; transform: none;
+  width: calc(740.31 * var(--u));
+  left: calc(50cqw - 374.33 * var(--u));
+  top: calc(36.51 * var(--u) + .3 * var(--ey));
+}
+.home .ml img { width: 100%; height: auto; }
+
+.home .wlzr {
+  position: absolute; z-index: 0; transform: none;
+  width: calc(190 * var(--c)); height: calc(75 * var(--c));
+  left: var(--wl-x); top: var(--wl-y);
+}
+.home .wlzr img { width: 100%; height: 100%; image-rendering: pixelated; }
+
+.home .globe { display: none; }
+
+.home .shock {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
+  height: auto; padding: 0 0 env(safe-area-inset-bottom);
+  background: var(--brand-green);
+}
+.home .shock img {
+  width: calc(209.3 * var(--u)); height: calc(84.77 * var(--u));
+  margin: calc(14.6 * var(--u)) auto; object-fit: contain;
+}
+
+/* desktop icons: a column on the right edge, four even slots like the deck */
+.home .icons {
+  position: absolute; z-index: 2; margin: 0; padding: 0; transform: none;
+  right: auto; bottom: auto; width: auto; height: auto;
+  left: var(--ic-x); top: var(--ic-y);
+  display: grid; grid-template-columns: var(--ic-col); grid-auto-rows: var(--ic-row);
+  row-gap: var(--ic-gap); column-gap: 0;
+  justify-items: center; align-items: end;
+}
+
+/* ---------- mobile / portrait: deck p8 ---------- */
+@media (max-aspect-ratio: 1/1) {
+  .home > * {
+    --m: min(calc(100cqw / 390), calc(100cqh / 670));
+    --ey: max(0px, calc(100cqh - 670 * var(--m)));
+    --fx: calc(50cqw - 195 * var(--m)); /* left edge of the deck's 390-wide frame */
+    --cr: calc(1.584 * var(--m));
+    --sr: calc(1.95 * var(--m));
+    --tr: calc(1.7 * var(--m));
+    --wl-xr: calc(var(--fx) + 198.5 * var(--m) - 95 * var(--c));
+    --wl-yr: calc(196.4 * var(--m) - 37.5 * var(--c) + .33 * var(--ey));
+    --ic-xr: calc(var(--fx) + 28.5 * var(--m));
+    --ic-yr: calc(258 * var(--m) + var(--t) + .5 * var(--ey)); /* first label baseline: deck 376 px */
+    --ic-rowr: calc(118 * var(--m));
+    --ic-colr: calc(167 * var(--m));
+    --ic-gapr: calc(.17 * var(--ey));
+  }
+  @supports (width: round(down, 1.5px, 1px)) {
+    .home > * {
+      --c: clamp(calc(var(--cr) - var(--cd)), round(var(--cr), var(--snap)), calc(var(--cr) + var(--cd)));
+    }
+  }
+  .home .ml {
+    width: calc(340.4 * var(--m));
+    left: calc(var(--fx) + 28.2 * var(--m));
+    top: calc(66 * var(--m) + .2 * var(--ey));
+  }
+  .home .globe {
+    display: block; position: absolute; z-index: 3; right: auto;
+    width: auto; height: auto; padding: 8px;
+    left: calc(var(--fx) + 339 * var(--m) - 8px);
+    top: calc(13.4 * var(--m) + .1 * var(--ey) - 8px);
+  }
+  .home .globe img { width: calc(29.6 * var(--m)); height: auto; object-fit: contain; }
+  .home .icons { grid-template-columns: var(--ic-col) var(--ic-col); }
+  .home .shock img {
+    width: calc(214 * var(--m)); height: calc(86.7 * var(--m));
+    margin: calc(11.4 * var(--m) + .06 * var(--ey)) auto;
+  }
+}
+
+/* ---------- the icons themselves ---------- */
+/* Pixel-art <img> boxes: Chrome paints an image box snapped to whole CSS pixels, so each box is
+   rounded up to whole CSS px and the SVG keeps its art at the top left (xMinYMin meet). The SVG
+   canvases are padded so one side is always exact, which makes the art scale exactly one cell. */
+.home .icon {
+  --lb: calc((var(--lw) + 4) * var(--t));
+  --lm: calc(2 * var(--t));
+  --icw: calc(32 * var(--s));
+  --ich: calc(36 * var(--s));
+  --lh: calc(7 * var(--t));
+}
+@supports (width: round(down, 1.5px, 1px)) {
+  .home .icon {
+    --lb: round(up, calc((var(--lw) + 4) * var(--t)), calc(2 * var(--snap)));
+    --lm: round(down, calc((var(--lb) - var(--lw) * var(--t)) / 2), var(--snap));
+    --icw: round(up, calc(32 * var(--s)), 1px);
+    --ich: round(up, calc(36 * var(--s)), 1px);
+    --lh: round(up, calc(7 * var(--t)), 1px);
+  }
+  .home .wlzr {
+    width: round(up, calc(190 * var(--c)), 1px);
+    height: round(up, calc(75 * var(--c)), 1px);
+  }
+}
+.home .icon {
+  position: relative; width: calc(56 * var(--s)); margin: 0;
+  padding: calc(2 * var(--s)) 0 0;
+  display: flex; flex-direction: column; align-items: center; gap: calc(3 * var(--s));
+  color: #000; border-radius: 0; outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.icon__art { position: relative; display: block; width: calc(32 * var(--s)); height: calc(36 * var(--s)); }
+.icon__art img {
+  position: absolute; left: 0; top: 0;
+  width: var(--icw); height: var(--ich);
+  image-rendering: pixelated;
+}
+/* Win98 selection: the pre-dithered copy (a 50% checker of the selection blue over the art) */
+.icon__art .icon__sel { display: none; }
+.icon__label {
+  position: relative; display: block;
+  width: var(--lb); padding: var(--t) 0;
+}
+.icon__label img {
+  width: calc(var(--lw) * var(--t)); height: var(--lh); margin-left: var(--lm);
+  image-rendering: pixelated;
+}
+
+/* hover ("web style" hot-tracking, as Win98 did for single-click desktops): underline + a CRT blip */
+@media (hover: hover) {
+  .home .icon:hover .icon__label::after {
+    content: ""; position: absolute; bottom: 0; height: var(--t);
+    left: var(--lm); width: calc(var(--lw) * var(--t)); background: currentColor;
+  }
+  .home .icon:hover .icon__art img:first-child { animation: crt .26s steps(1, end) 1; }
+}
+@keyframes crt {
+  0% { filter: drop-shadow(calc(-1 * var(--s)) 0 0 rgba(255, 0, 0, .55)) drop-shadow(var(--s) 0 0 rgba(0, 200, 255, .55)); opacity: .82; }
+  25% { filter: none; opacity: 1; }
+  50% { filter: drop-shadow(var(--s) 0 0 rgba(255, 0, 0, .45)) drop-shadow(calc(-1 * var(--s)) 0 0 rgba(0, 200, 255, .45)); transform: translateY(calc(-1 * var(--s))); }
+  75%, 100% { filter: none; transform: none; opacity: 1; }
+}
+
+/* press: the icon sinks one pixel and picks up the selection checker */
+.home .icon:active .icon__art { transform: translateY(var(--s)); }
+.home .icon:active .icon__sel { display: block; }
+
+/* selected (section open) or marquee-selected: checker on the icon, inverted label */
+.home .icon.on .icon__sel,
+.home .icon.sel .icon__sel { display: block; }
+.home .icon.on .icon__label,
+.home .icon.sel .icon__label { background: var(--sel); color: #fff; }
+.home .icon.on .icon__label img,
+.home .icon.sel .icon__label img { filter: invert(1); }
+.home .icon.on .icon__label::after,
+.home .icon.sel .icon__label::after { display: none; }
+.home .icon.on img { filter: none; }
+
+/* keyboard focus: the classic dotted focus rectangle around the label */
+.home .icon:focus-visible { outline: none; }
+.home .icon:focus-visible .icon__label { outline: 1px dotted currentColor; outline-offset: -1px; }
+.home .icon.on:focus-visible .icon__label,
+.home .icon.sel:focus-visible .icon__label { outline-color: #ffef5a; }
+.home .globe:focus-visible { outline: 1px dotted #000; outline-offset: 0; }
+
+/* marquee (rubber band) selection on the empty desktop */
+.marquee {
+  position: absolute; z-index: 3; pointer-events: none;
+  border: 1px dotted #000;
+}
+
+/* phones: opening a section hides the home shell (style.css already hides its parts) */
+body.m-video .home .icons,
+body.m-sheet .home .icons { visibility: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .home .icon:hover .icon__art img:first-child { animation: none; }
+  .home .icon:active .icon__art { transform: none; }
+}
