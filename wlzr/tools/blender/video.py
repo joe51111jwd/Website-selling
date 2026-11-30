@@ -36,29 +36,32 @@ def import_svg_curve(path, pick):
 
 
 def bbox_xy(o):
-    bb = [o.matrix_world @ Vector(c) for c in o.bound_box]
-    return min(v.x for v in bb), max(v.x for v in bb), min(v.y for v in bb), max(v.y for v in bb)
+    pts = [o.matrix_world @ p.co for sp in o.data.splines for p in sp.bezier_points]
+    pts += [o.matrix_world @ p.co.xyz for sp in o.data.splines for p in sp.points]
+    return min(v.x for v in pts), max(v.x for v in pts), min(v.y for v in pts), max(v.y for v in pts)
 
 
-def extrude_logo(objs, width, depth, bevel, name):
+def extrude_logo(objs, width, depth, bevel, name, res_u=24, bevel_res=3, inset=True):
     """Join curve objects, extrude+bevel, convert to mesh, centre, stand up facing -Y, scale to width."""
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
         o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
+    bbs = np.array([bbox_xy(o) for o in objs])
+    x0, x1 = bbs[:, 0].min(), bbs[:, 1].max()
+    y0, y1 = bbs[:, 2].min(), bbs[:, 3].max()
     if len(objs) > 1:
         bpy.ops.object.join()
     ob = bpy.context.view_layer.objects.active
-    x0, x1, y0, y1 = bbox_xy(ob)
     s = width / (x1 - x0)
     cu = ob.data
     cu.dimensions = "2D"
     cu.fill_mode = "BOTH"
     cu.extrude = depth / 2 / s
     cu.bevel_depth = bevel / s
-    cu.bevel_resolution = 3
-    cu.offset = -bevel / s
-    cu.resolution_u = 24
+    cu.bevel_resolution = bevel_res
+    cu.offset = -bevel / s if inset else 0.0
+    cu.resolution_u = res_u
     bpy.ops.object.convert(target="MESH")
     ob = bpy.context.view_layer.objects.active
     ob.name = name
@@ -68,7 +71,7 @@ def extrude_logo(objs, width, depth, bevel, name):
     co = co.reshape(-1, 3)
     mw = np.array(ob.matrix_world)
     w = co @ mw[:3, :3].T + mw[:3, 3]
-    c = (w.min(0) + w.max(0)) / 2
+    c = np.array([(x0 + x1) / 2, (y0 + y1) / 2, (w[:, 2].min() + w[:, 2].max()) / 2])
     w = (w - c) * s
     # stand up: svg x -> x, svg y -> z, extrude z -> -y
     out = np.stack([w[:, 0], -w[:, 2], w[:, 1]], -1)
@@ -77,6 +80,18 @@ def extrude_logo(objs, width, depth, bevel, name):
     ob.matrix_world = Matrix.Identity(4)
     me.vertices.foreach_set("co", out.astype(np.float32).ravel())
     me.update()
+    # drop stray fragments outside the logo's own bounds (degenerate svg paths)
+    hw, hh = width / 2 * 1.02, (y1 - y0) * s / 2 * 1.02
+    bad = (np.abs(out[:, 0]) > hw) | (np.abs(out[:, 2]) > hh)
+    if bad.any():
+        import bmesh
+
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bm.verts.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[bm.verts[i] for i in np.where(bad)[0]], context="VERTS")
+        bm.to_mesh(me)
+        bm.free()
     bpy.ops.object.shade_auto_smooth(angle=math.radians(35))
     return ob
 
@@ -391,47 +406,66 @@ def build_ident(sc):
 # ----------------------------------------------------------------------------- shock
 def build_shock(sc):
     N = LOOP["shock-visualizer"]
-    path = f"{FB}/logos/pages/shock_p4.svg"
+    # relief sign from the client's lockup art (raster mask -> displaced plate; robust vs. clipped svg paths)
+    from PIL import Image, ImageFilter
 
-    def pick(objs):
-        # page holds two lockups; keep the one whose bbox centre is left-most / top-most cluster
-        cs = [(o, bbox_xy(o)) for o in objs]
-        xs = np.array([(b[0] + b[1]) / 2 for _, b in cs])
-        ys = np.array([(b[2] + b[3]) / 2 for _, b in cs])
-        spread_x, spread_y = np.ptp(xs), np.ptp(ys)
-        key = xs if spread_x > spread_y else -ys
-        thr = (key.min() + key.max()) / 2
-        return [o for (o, _), k in zip(cs, key) if k < thr]
-
-    objs = import_svg_curve(path, pick)
-    lock = extrude_logo(objs, width=4.2, depth=0.22, bevel=0.012, name="Shock")
-    # materials: white satin faces, black gloss sides
-    white = bpy.data.materials.new("Face")
-    nb = C.NB(white)
-    nb.output(nb.principled(**{"Base Color": (0.85, 0.86, 0.85, 1), "Roughness": 0.32, "Coat Weight": 0.6,
-                               "Coat Roughness": 0.08}).outputs["BSDF"])
-    black = bpy.data.materials.new("Side")
-    nb = C.NB(black)
-    nb.output(nb.principled(**{"Base Color": (0.01, 0.01, 0.01, 1), "Roughness": 0.18}).outputs["BSDF"])
-    lock.data.materials.append(white)
-    lock.data.materials.append(black)
-    me = lock.data
-    nrm = np.empty(len(me.polygons) * 3, dtype=np.float32)
-    me.polygons.foreach_get("normal", nrm)
-    nrm = nrm.reshape(-1, 3)
-    mi = np.where(nrm[:, 1] < -0.9, 0, 1).astype(np.int32)
-    me.polygons.foreach_set("material_index", mi)
-    zmin = min(v.co.z for v in lock.data.vertices)
-    lock.location = (0, 0, -1.0 - zmin + 0.002)
-
+    src = Image.open(f"{FB}/logos/elements/shock_p-04_1_white.png").convert("RGBA")
+    src = src.crop(src.getchannel("A").getbbox())
+    a = np.asarray(src, dtype=np.float32) / 255.0
+    lum = a[..., :3].mean(-1)
+    mask = a[..., 3] * (lum > 0.5)
+    W = 4.2
+    H = W * mask.shape[0] / mask.shape[1]
+    pad = 0.06
+    big = Image.fromarray((mask * 255).astype(np.uint8)).resize((mask.shape[1] * 2, mask.shape[0] * 2), Image.LANCZOS)
+    canvas = Image.new("L", (int(big.width * (1 + 2 * pad / W)), int(big.height * (1 + 2 * pad / H))), 0)
+    canvas.paste(big, ((canvas.width - big.width) // 2, (canvas.height - big.height) // 2))
+    canvas.save(f"{CACHE}/vid/shock_mask.png")
+    canvas.filter(ImageFilter.GaussianBlur(2.2)).save(f"{CACHE}/vid/shock_height.png")
+    PW, PH = W + 2 * pad, H + 2 * pad
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=1100, y_subdivisions=int(1100 * PH / PW), size=1)
+    lock = bpy.context.active_object
+    lock.name = "Shock"
+    lock.scale = (PW, PH, 1)
+    bpy.ops.object.transform_apply(scale=True)
+    tex = bpy.data.textures.new("ShockH", "IMAGE")
+    tex.image = bpy.data.images.load(f"{CACHE}/vid/shock_height.png")
+    tex.image.colorspace_settings.name = "Non-Color"
+    tex.extension = "CLIP"
+    dm = lock.modifiers.new("relief", "DISPLACE")
+    dm.texture = tex
+    dm.texture_coords = "UV"
+    dm.strength = 0.05
+    dm.mid_level = 0.0
+    so = lock.modifiers.new("plate", "SOLIDIFY")
+    so.thickness = 0.06
+    so.offset = -1
+    bpy.ops.object.shade_smooth()
+    lock.rotation_euler = (math.radians(90), 0, 0)
+    lock.location = (0, 0, -1.0 + PH / 2 + 0.002)
+    signm = bpy.data.materials.new("Sign")
+    nb = C.NB(signm)
+    uvn = nb.n("ShaderNodeUVMap")
+    mk = nb.image(f"{CACHE}/vid/shock_mask.png", "Non-Color", uvn.outputs["UV"], extension="CLIP")
+    tc = nb.n("ShaderNodeTexCoord")
+    nz = nb.n("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 40
+    nz.inputs["Detail"].default_value = 8
+    nb.link(tc.outputs["Object"], nz.inputs["Vector"])
+    fac = nb.smoothstep(0.35, 0.65, mk.outputs["Color"])
+    col = nb.mix(fac, (0.012, 0.012, 0.012, 1), (0.70, 0.71, 0.70, 1))
+    rough = nb.mixf(fac, nb.maprange(nz.outputs["Fac"], 0.3, 0.7, 0.10, 0.22), 0.35)
+    p = nb.principled(**{"Base Color": col, "Roughness": rough, "Coat Weight": 0.4, "Coat Roughness": 0.06})
+    nb.output(p.outputs["BSDF"])
+    lock.data.materials.append(signm)
     dark_world(sc, 0.25)
     # acid green light wall behind (LED panel look: slats)
-    gm, gem = emission_mat("GreenWall", (0.2, 1.0, 0.0), 6.0)
+    gm, gem = emission_mat("GreenWall", (0.2, 1.0, 0.0), 3.0)
     walls = []
-    for i in range(-9, 10):
-        bpy.ops.mesh.primitive_cube_add(size=1, location=(i * 0.62, 1.6, 0.5))
+    for i in range(-13, 14):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(i * 0.42, 2.6, 1.0))
         w = bpy.context.active_object
-        w.scale = (0.5, 0.05, 6.0)
+        w.scale = (0.07, 0.05, 7.0)
         w.data.materials.append(gm)
         walls.append(w)
     # glossy black floor
@@ -447,9 +481,9 @@ def build_shock(sc):
                                "Roughness": nb.maprange(nz.outputs["Fac"], 0.3, 0.7, 0.05, 0.25)}).outputs["BSDF"])
     fl.data.materials.append(fm)
     # strobes: front area lights (white), keyed per frame
-    s1 = C.area_light("StrobeL", (-3.0, -4.0, 2.5), (0, 0, 0.3), 1.2, 0)
-    s2 = C.area_light("StrobeR", (3.0, -4.0, 2.0), (0, 0, 0.3), 1.2, 0)
-    key = C.area_light("Soft", (0, -5, 3.5), (0, 0, 0.3), 4.0, 120, color=(0.9, 1.0, 0.9))
+    s1 = C.area_light("StrobeL", (-3.0, -4.0, 2.5), (0, 0, 0.3), 0.6, 0)
+    s2 = C.area_light("StrobeR", (3.0, -4.0, 2.0), (0, 0, 0.3), 0.6, 0)
+    key = C.area_light("Soft", (0, -5, 3.5), (0, 0, 0.3), 4.0, 60, color=(0.9, 1.0, 0.9))
     cam = C.camera("Cam", (0, -9.0, 0.6), (0, 0, 0.3), 50)
 
     bpm_frames = 12  # 120 bpm at 24 fps
@@ -464,10 +498,10 @@ def build_shock(sc):
         within = k % bpm_frames
         decay = math.exp(-within / 2.2)
         pat = pattern[beat % len(pattern)]
-        s1.data.energy = 9000 * decay if pat in (1,) else (2500 * decay if pat == 2 else 0)
-        s2.data.energy = 9000 * decay if pat == 2 else (2500 * decay if pat == 1 else 0)
+        s1.data.energy = 1500 * decay if pat in (1,) else (400 * decay if pat == 2 else 0)
+        s2.data.energy = 1500 * decay if pat == 2 else (400 * decay if pat == 1 else 0)
         pulse = 0.55 + 0.45 * math.exp(-within / 4.0)
-        gem.inputs["Strength"].default_value = 5.0 * pulse
+        gem.inputs["Strength"].default_value = 3.2 * pulse
 
     compositor(sc, glow=0.7, streak=0.12, threshold=1.2, dispersion=0.008)
     return update
@@ -499,7 +533,9 @@ if __name__ == "__main__":
         print(f"STILL {slug} f{f} {time.time() - t0:.1f}s")
     else:
         a, b, samples, outdir = int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]), sys.argv[6]
-        sc, upd = build(slug, samples)
+        sc, upd = build(slug, samples, int(os.environ.get("SCALE", "100")))
+        if slug == "shock-visualizer":
+            sc.cycles.glossy_bounces = 2
         os.makedirs(outdir, exist_ok=True)
         for f in range(a, b + 1):
             p = os.path.join(outdir, f"f{f:04d}.png")

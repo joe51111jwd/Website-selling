@@ -27,7 +27,7 @@ A_, B_, H_ = 0.093, 0.102, 0.080
 NEXP = 2.05
 C_BEND = 1.7
 C_BRIM = 2.2
-SHEEN = float(os.environ.get("SHEEN", "0.3"))
+SHEEN = float(os.environ.get("SHEEN", "0.55"))
 
 
 def smooth(e0, e1, x):
@@ -55,6 +55,8 @@ RNG = np.random.default_rng(11)
 WR = [(RNG.integers(1, 5), RNG.uniform(1.5, 4.5), RNG.uniform(0, 6.28), RNG.uniform(0.4, 1.0)) for _ in range(7)]
 
 
+DENTS = [(-0.75, 0.62, 0.22, 0.16, -0.0022), (0.85, 0.40, 0.18, 0.14, -0.0016), (-0.45, 0.88, 0.25, 0.10, -0.0018),
+         (0.55, 0.86, 0.2, 0.1, 0.0010), (-1.05, 0.30, 0.2, 0.15, 0.0012), (1.3, 0.7, 0.25, 0.2, -0.0012)]
 WR2 = [(RNG.integers(6, 14) * RNG.choice([-1, 1]), RNG.uniform(3, 7), RNG.uniform(0, 6.28), RNG.uniform(0.3, 1.0)) for _ in range(9)]
 
 
@@ -70,7 +72,12 @@ def crown_disp(th, ph, rho, t):
     under = np.exp(-(thw / 0.40) ** 8) * smooth(0.08, 0.15, ph) * smooth(0.95, 0.87, ph)
     groove = -0.0007 * np.exp(-(sd / 0.0011) ** 2) * (1 - 0.85 * under)
     welt = 0.00035 * np.exp(-((np.abs(sd) - 0.0029) / 0.0015) ** 2) * (1 - 0.85 * under)
-    collapse = -0.0075 * np.exp(-(thw / 0.65) ** 2) * np.exp(-((t - 0.70) / 0.22) ** 2)
+    collapse = -0.0095 * np.exp(-((thw - 0.12) / 0.7) ** 2) * np.exp(-((t - 0.72) / 0.22) ** 2)
+    dents = np.zeros_like(th)
+    for th0, t0, sth, st0, amp in DENTS:
+        dents += amp * np.exp(-((thw - th0) / sth) ** 2 - ((t - t0) / st0) ** 2)
+    # a soft diagonal fold across the right front panel
+    fold = -0.0012 * np.exp(-(((thw - 0.62) * 0.097 - (t - 0.55) * 0.05) / 0.0035) ** 2) * np.exp(-((t - 0.55) / 0.25) ** 2)
     wr = np.zeros_like(th)
     for fq, ft, ph0, amp in WR:
         wr += amp * np.sin(fq * th + ft * np.pi * t + ph0)
@@ -78,11 +85,11 @@ def crown_disp(th, ph, rho, t):
     w2 = np.zeros_like(th)
     for fq, ft, ph0, amp in WR2:
         w2 += amp * np.sin(fq * th + ft * np.pi * t + ph0)
-    frontmask = np.exp(-(thw / 1.1) ** 2) * np.sin(np.pi * np.clip(t, 0, 1)) ** 0.8
-    wr += 0.00032 * w2 * frontmask
+    frontmask = np.exp(-(thw / 1.2) ** 2) * np.sin(np.pi * np.clip(t, 0, 1)) ** 0.8
+    wr += 0.00050 * w2 * frontmask
     # soft creases near the brim junction at the front (unstructured)
     crease = -0.0006 * np.exp(-(thw / 0.9) ** 2) * np.exp(-(t / 0.12) ** 2) * (0.5 + 0.5 * np.sin(9 * thw + 1.0))
-    return puff + groove + welt + collapse + wr + crease, sd
+    return puff + groove + welt + collapse + wr + crease + (dents + fold) * (1 - 0.8 * under), sd
 
 
 def crown_pos(th, ph):
@@ -124,19 +131,28 @@ def build_brim(ns=420, nv=64, depth=0.071, thmax=math.radians(87)):
     dinner = dep[:, None] * v[None, :]
     edist = dep[:, None] - dinner
     # curvature + slight forward droop
-    P[..., 2] = -C_BEND * P[..., 0] ** 2 - C_BRIM * (P[..., 0] ** 2) * (dinner / depth) - 0.14 * dinner
+    asym = 1 + 0.16 * np.tanh(P[..., 0] / 0.05)
+    wav = 0.0007 * np.sin(th * 5.0 + 0.7)[:, None] * (dinner / depth) ** 2
+    P[..., 2] = (-C_BEND * P[..., 0] ** 2 - C_BRIM * asym * (P[..., 0] ** 2) * (dinner / depth)
+                 - 0.14 * dinner + 0.004 * P[..., 0] * (dinner / depth) + wav)
     seg = np.linalg.norm(np.diff(O, axis=0), axis=-1)
     earc = np.concatenate([[0], np.cumsum(seg)])
     earc = np.repeat(earc[:, None], nv, 1)
     uv = np.stack(np.meshgrid(np.linspace(0, 1, ns), v, indexing="ij"), -1)
     ob = C.mesh_from_grid("Brim", P, uv=uv, attrs={"edist": edist, "dinner": dinner, "earc": earc})
+    vg = ob.vertex_groups.new(name="rim")
+    wts = 0.72 + 0.28 * smooth(0.0035, 0.0008, edist.reshape(-1))
+    for i, w in enumerate(wts):
+        vg.add([i], float(w), "REPLACE")
     so = ob.modifiers.new("solid", "SOLIDIFY")
     so.thickness = 0.0034
     so.offset = -1.0
     so.use_even_offset = True
+    so.vertex_group = "rim"
+    so.thickness_vertex_group = 0.72
     sub = ob.modifiers.new("sub", "SUBSURF")
-    sub.levels = 1
-    sub.render_levels = 1
+    sub.levels = 2
+    sub.render_levels = 2
     return ob
 
 
@@ -204,9 +220,15 @@ def fabric_mat(name, base=(0.030, 0.030, 0.032), with_attrs=True, seam_rows=True
     mott.inputs["Detail"].default_value = 6
     mott.inputs["Roughness"].default_value = 0.6
     nb.link(obj, mott.inputs["Vector"])
-    mot = nb.maprange(mott.outputs["Fac"], 0.3, 0.7, 0.82, 1.18)
+    mott2 = nb.n("ShaderNodeTexNoise")
+    mott2.inputs["Scale"].default_value = 5
+    mott2.inputs["Detail"].default_value = 3
+    nb.link(obj, mott2.inputs["Vector"])
+    mot = nb.math("MULTIPLY", nb.maprange(mott.outputs["Fac"], 0.3, 0.7, 0.84, 1.16),
+                  nb.maprange(mott2.outputs["Fac"], 0.35, 0.65, 0.85, 1.2))
     height = nb.math("ADD", nb.math("MULTIPLY", tw.outputs["Fac"], 0.6), nb.math("MULTIPLY", fib.outputs["Fac"], 0.4))
     col_scale = mot
+    fade_amt = None
     thread = None
     rough_extra = None
     if with_attrs:
@@ -215,8 +237,10 @@ def fabric_mat(name, base=(0.030, 0.030, 0.032), with_attrs=True, seam_rows=True
         circ = nb.attr("circ")
         tt = nb.attr("tt")
         # washed abrasion: lighter along seams
-        wear = nb.math("SUBTRACT", 1.0, nb.smoothstep(0.0008, 0.0035, seamd))
-        col_scale = nb.math("MULTIPLY", mot, nb.math("ADD", 1.0, nb.math("MULTIPLY", wear, 0.25)))
+        wear = nb.math("SUBTRACT", 1.0, nb.smoothstep(0.0008, 0.0045, seamd))
+        wear = nb.math("MAXIMUM", wear, nb.math("SUBTRACT", 1.0, nb.smoothstep(0.0, 0.006, along)))
+        col_scale = nb.math("MULTIPLY", mot, nb.math("ADD", 1.0, nb.math("MULTIPLY", wear, 0.6)))
+        fade_amt = wear
         if seam_rows:
             rowd = nb.math("ABSOLUTE", nb.math("SUBTRACT", seamd, 0.0029))
             line = nb.math("SUBTRACT", 1.0, nb.smoothstep(0.00018, 0.00042, rowd))
@@ -246,11 +270,15 @@ def fabric_mat(name, base=(0.030, 0.030, 0.032), with_attrs=True, seam_rows=True
         dash = nb.math("MULTIPLY", nb.smoothstep(0.04, 0.22, f), nb.math("SUBTRACT", 1.0, nb.smoothstep(0.78, 0.96, f)))
         thread = nb.math("MULTIPLY", nb.math("MULTIPLY", line, dash), nb.math("MULTIPLY", inrange, inside))
         # edge wear on the brim rim
-        wear = nb.math("SUBTRACT", 1.0, nb.smoothstep(0.0, 0.003, ed))
-        col_scale = nb.math("MULTIPLY", mot, nb.math("ADD", 1.0, nb.math("MULTIPLY", wear, 0.5)))
+        wear = nb.math("SUBTRACT", 1.0, nb.smoothstep(0.0, 0.0045, ed))
+        col_scale = nb.math("MULTIPLY", mot, nb.math("ADD", 1.0, nb.math("MULTIPLY", wear, 0.9)))
+        fade_amt = wear
     rgb = nb.n("ShaderNodeRGB")
     rgb.outputs[0].default_value = (*base, 1)
     col = nb.vmath("SCALE", rgb.outputs[0], scale=col_scale)
+    if fade_amt is not None:  # washed fade drifts slightly warm
+        warm = nb.vmath("MULTIPLY", col, (1.06, 1.0, 0.92))
+        col = nb.mix(fade_amt, col, warm)
     rough = 0.86
     if thread is not None:
         thcol = nb.vmath("SCALE", rgb.outputs[0], scale=0.6)
@@ -258,11 +286,11 @@ def fabric_mat(name, base=(0.030, 0.030, 0.032), with_attrs=True, seam_rows=True
         rough = nb.mixf(thread, 0.86, 0.55)
         height = nb.math("ADD", height, nb.math("MULTIPLY", thread, 1.5))
     bump = nb.n("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.6
-    bump.inputs["Distance"].default_value = 0.0003
+    bump.inputs["Strength"].default_value = 0.85
+    bump.inputs["Distance"].default_value = 0.00035
     nb.link(height, bump.inputs["Height"])
     p = nb.principled(**{"Base Color": col, "Roughness": rough, "Specular IOR Level": 0.35,
-                         "Sheen Weight": SHEEN, "Sheen Roughness": 0.5, "Sheen Tint": (0.75, 0.75, 0.78, 1)})
+                         "Sheen Weight": SHEEN, "Sheen Roughness": 0.38, "Sheen Tint": (0.75, 0.75, 0.78, 1)})
     nb.link(bump.outputs["Normal"], p.inputs["Normal"])
     nb.output(p.outputs["BSDF"])
     return m
@@ -301,8 +329,8 @@ def embroidery_mat(color=(0.78, 0.77, 0.73)):
     cy = nb.math("SUBTRACT", nb.math("MULTIPLY", sep.outputs[1], 2.0), 1.0)
     tw = nb.vmath("ADD", nb.vmath("SCALE", T, scale=cx), nb.vmath("SCALE", Bt, scale=cy))
     tw = nb.vmath("NORMALIZE", tw)
-    p = nb.principled(**{"Base Color": col, "Roughness": rough, "Anisotropic": 0.75,
-                         "Sheen Weight": 0.35, "Sheen Roughness": 0.35, "Specular IOR Level": 0.55,
+    p = nb.principled(**{"Base Color": col, "Roughness": rough, "Anisotropic": 0.8,
+                         "Sheen Weight": 0.7, "Sheen Roughness": 0.3, "Specular IOR Level": 0.55,
                          "Alpha": mask.outputs["Color"]})
     nb.link(nm.outputs["Normal"], p.inputs["Normal"])
     nb.link(tw, p.inputs["Tangent"])
@@ -558,21 +586,21 @@ def build_vinyl(sc):
 def make_cassette_label():
     from PIL import Image, ImageDraw
 
-    # label covers x in [-0.046, 0.046], z in [-0.016, 0.0285] (m); 40 px per mm
+    # label covers x in [-0.043, 0.043], z in [-0.0145, 0.0265] (m); 40 px per mm
     k = 40
-    Wm, Hm = 92, 44.5
+    Wm, Hm = 86, 41
     W, H = int(Wm * k), int(Hm * k)
     lab = Image.new("RGBA", (W, H), (240, 236, 226, 255))
     d = ImageDraw.Draw(lab)
 
     def px(xm, zm):  # cassette mm (x right, z up, origin centre) -> label px
-        return (xm + 46) * k, (28.5 - zm) * k
+        return (xm + 43) * k, (26.5 - zm) * k
 
     # red band + thin black rules
     d.rectangle((0, px(0, -6)[1], W, px(0, -12.5)[1]), fill=(228, 20, 26, 255))
     d.rectangle((0, px(0, -13.4)[1], W, px(0, -14.0)[1]), fill=(20, 20, 20, 255))
-    logo = tint_logo(f"{FB}/mockup_extracts/wlzr_tv_logo_red.png", (228, 20, 26), int(46 * k))
-    lab.alpha_composite(logo, (int(px(-23, 0)[0]), int(px(0, 26.2)[1])))
+    logo = tint_logo(f"{FB}/mockup_extracts/wlzr_tv_logo_red.png", (228, 20, 26), int(32 * k))
+    lab.alpha_composite(logo, (int(px(-16, 0)[0]), int(px(0, 25.4)[1])))
     # window (rounded rect) + hub holes -> transparent
     mask = Image.new("L", (W, H), 255)
     md = ImageDraw.Draw(mask)
@@ -613,30 +641,30 @@ def cassette_label_mat():
 
 def build_cassette(sc):
     make_cassette_label()
-    sc.render.film_transparent_glass = True
+    sc.cycles.film_transparent_glass = True
+    sc.cycles.film_transparent_roughness = 0.1
     sc.cycles.transmission_bounces = 12
     sc.cycles.max_bounces = 16
     root = bpy.data.objects.new("Root", None)
     sc.collection.objects.link(root)
     objs = []
-    shell_m = clear_mat("Smoke", (0.55, 0.56, 0.58))
+    shell_m = clear_mat("Smoke", (0.86, 0.87, 0.88), 0.06)
     W, H, T = 0.1004, 0.0638, 0.0120
-    # hollow shell: two halves with a hairline seam
-    for i, yc in enumerate((-T / 4 - 0.00005, T / 4 + 0.00005)):
-        bpy.ops.mesh.primitive_cube_add(size=1)
-        hb = bpy.context.active_object
-        hb.name = f"Half{i}"
-        hb.scale = (W, T / 2 - 0.0001, H)
-        bpy.ops.object.transform_apply(scale=True)
-        hb.location = (0, yc, 0)
-        bv = hb.modifiers.new("bevel", "BEVEL")
-        bv.width = 0.0016
-        bv.segments = 4
-        so = hb.modifiers.new("solid", "SOLIDIFY")
-        so.thickness = 0.0011
-        so.offset = -1
-        hb.data.materials.append(shell_m)
-        objs.append(hb)
+    # hollow one-piece shell (rounded box, 1.1 mm walls)
+    bpy.ops.mesh.primitive_cube_add(size=1)
+    hb = bpy.context.active_object
+    hb.name = "Shell"
+    hb.scale = (W, T, H)
+    bpy.ops.object.transform_apply(scale=True)
+    bv = hb.modifiers.new("bevel", "BEVEL")
+    bv.width = 0.0018
+    bv.segments = 5
+    so = hb.modifiers.new("solid", "SOLIDIFY")
+    so.thickness = 0.0011
+    so.offset = -1
+    bpy.ops.object.shade_smooth()
+    hb.data.materials.append(shell_m)
+    objs.append(hb)
     # trapezoid head-area plate on the front
     tz0, tz1 = -H / 2, -H / 2 + 0.0105
     verts = [(-0.033, 0, tz0), (0.033, 0, tz0), (0.028, 0, tz1), (-0.028, 0, tz1)]
@@ -653,7 +681,7 @@ def build_cassette(sc):
     tr.data.materials.append(shell_m)
     objs.append(tr)
     # label on front face
-    lw, lz0, lz1 = 0.092, -0.016, 0.0285
+    lw, lz0, lz1 = 0.086, -0.0145, 0.0265
     P = np.array([[[-lw / 2, -T / 2 - 0.00006, lz0], [-lw / 2, -T / 2 - 0.00006, lz1]],
                   [[lw / 2, -T / 2 - 0.00006, lz0], [lw / 2, -T / 2 - 0.00006, lz1]]])
     uv = np.array([[[0, 0], [0, 1]], [[1, 0], [1, 1]]], dtype=float)
@@ -664,14 +692,24 @@ def build_cassette(sc):
     tape = bpy.data.materials.new("Tape")
     nbt = C.NB(tape)
     tgt = nbt.n("ShaderNodeTangent", direction_type="RADIAL", axis="Z")
-    pt = nbt.principled(**{"Base Color": (0.035, 0.022, 0.014, 1), "Roughness": 0.32, "Anisotropic": 0.8,
+    pt = nbt.principled(**{"Base Color": (0.022, 0.013, 0.008, 1), "Roughness": 0.5, "Anisotropic": 0.5,
                            "Specular IOR Level": 0.5})
     nbt.link(tgt.outputs["Tangent"], pt.inputs["Tangent"])
     nbt.output(pt.outputs["BSDF"])
     hubm = bpy.data.materials.new("Hub")
     nbh = C.NB(hubm)
-    nbh.output(nbh.principled(**{"Base Color": (0.8, 0.8, 0.78, 1), "Roughness": 0.35})["BSDF"] if False else
-               nbh.principled(**{"Base Color": (0.8, 0.8, 0.78, 1), "Roughness": 0.35}).outputs["BSDF"])
+    tch = nbh.n("ShaderNodeTexCoord")
+    sph = nbh.n("ShaderNodeSeparateXYZ")
+    nbh.link(tch.outputs["Object"], sph.inputs["Vector"])
+    rr = nbh.math("SQRT", nbh.math("ADD", nbh.math("MULTIPLY", sph.outputs["X"], sph.outputs["X"]),
+                                    nbh.math("MULTIPLY", sph.outputs["Y"], sph.outputs["Y"])))
+    ang = nbh.math("ARCTAN2", sph.outputs["Y"], sph.outputs["X"])
+    seg = nbh.math("ABSOLUTE", nbh.math("SUBTRACT", nbh.math("FRACT", nbh.math("DIVIDE", ang, math.pi / 3)), 0.5))
+    tooth = nbh.math("MULTIPLY", nbh.math("GREATER_THAN", seg, 0.38), nbh.math("GREATER_THAN", rr, 0.0044))
+    solid = nbh.math("MAXIMUM", nbh.math("GREATER_THAN", rr, 0.0068), tooth)
+    ring = nbh.math("SUBTRACT", 1.0, nbh.smoothstep(0.0094, 0.0102, rr))
+    hcol = nbh.mix(nbh.math("MULTIPLY", solid, 1.0), (0.008, 0.008, 0.009, 1), (0.82, 0.82, 0.8, 1))
+    nbh.output(nbh.principled(**{"Base Color": hcol, "Roughness": nbh.mixf(solid, 0.9, 0.35)}).outputs["BSDF"])
     hz = 0.0045
     for x, rpack in ((-0.02125, 0.0235), (0.02125, 0.0150)):
         bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=rpack, depth=0.0038, location=(x, 0, hz),
@@ -679,29 +717,53 @@ def build_cassette(sc):
         pk = bpy.context.active_object
         pk.data.materials.append(tape)
         bpy.ops.object.shade_smooth()
-        bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=0.0108, depth=0.0042, location=(x, 0, hz),
+        bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=0.0102, depth=0.0042, location=(x, 0, hz),
                                             rotation=(math.radians(90), 0, 0))
         hub = bpy.context.active_object
         hub.data.materials.append(hubm)
-        bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.0042, depth=0.006, location=(x, 0, hz),
-                                            rotation=(math.radians(90), 0, 0))
-        cut = bpy.context.active_object
-        cut.hide_render = True
-        cut.hide_viewport = True
-        bo = hub.modifiers.new("b", "BOOLEAN")
-        bo.object = cut
-        bo.operation = "DIFFERENCE"
         objs += [pk, hub]
     # tape path along the bottom
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, -H / 2 + 0.0062))
     tp = bpy.context.active_object
-    tp.scale = (0.078, 0.0038, 0.00012)
+    tp.scale = (0.071, 0.0038, 0.00012)
+    tp.location.z = -H / 2 + 0.0058 - 0.0021
     tp.data.materials.append(tape)
     objs.append(tp)
+    # internals visible through the smoke shell along the bottom: guide rollers, tape run, felt pad
+    whitep = bpy.data.materials.new("WhitePlastic")
+    nbw = C.NB(whitep)
+    nbw.output(nbw.principled(**{"Base Color": (0.85, 0.85, 0.82, 1), "Roughness": 0.3}).outputs["BSDF"])
+    for x in (-0.0355, 0.0355):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.0021, depth=0.0045, location=(x, 0, -H / 2 + 0.0058),
+                                            rotation=(math.radians(90), 0, 0))
+        ro = bpy.context.active_object
+        ro.data.materials.append(whitep)
+        objs.append(ro)
+    for x0, z0, x1, z1 in ((-0.0355 - 0.0021, -H / 2 + 0.0058, -0.040, 0.0045 - 0.0235 * 0.6),
+                           (0.0355 + 0.0021, -H / 2 + 0.0058, 0.034, 0.0045 - 0.0150 * 0.7)):
+        L = math.hypot(x1 - x0, z1 - z0)
+        bpy.ops.mesh.primitive_cube_add(size=1, location=((x0 + x1) / 2, 0, (z0 + z1) / 2))
+        tr2 = bpy.context.active_object
+        tr2.scale = (0.00012, 0.0038, L)
+        tr2.rotation_euler = (0, -math.atan2(x1 - x0, z1 - z0), 0)
+        tr2.data.materials.append(tape)
+        objs.append(tr2)
+    felt = bpy.data.materials.new("Felt")
+    nbf = C.NB(felt)
+    nbf.output(nbf.principled(**{"Base Color": (0.55, 0.45, 0.32, 1), "Roughness": 0.95}).outputs["BSDF"])
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0.0005, -H / 2 + 0.0046))
+    fe = bpy.context.active_object
+    fe.scale = (0.008, 0.0025, 0.0022)
+    fe.data.materials.append(felt)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0.0018, -H / 2 + 0.0062))
+    sh = bpy.context.active_object
+    sh.scale = (0.012, 0.0004, 0.0035)
+    objs += [fe, sh]
     # screws
     steel = bpy.data.materials.new("Steel")
     nbs = C.NB(steel)
     nbs.output(nbs.principled(**{"Base Color": (0.7, 0.7, 0.7, 1), "Metallic": 1.0, "Roughness": 0.28}).outputs["BSDF"])
+    sh.data.materials.append(steel)
     for (x, z) in ((-0.046, 0.0285), (0.046, 0.0285), (-0.046, -0.0285), (0.046, -0.0285), (0, -0.0255)):
         bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.0021, depth=0.0006, location=(x, -T / 2 - 0.0002, z),
                                             rotation=(math.radians(90), 0, 0))
@@ -791,7 +853,7 @@ def render(item, res, samples, out):
     sc.cycles.transparent_max_bounces = 8
     if item == "hat":
         objs = build_hat()
-        cam = studio(sc, yaw_deg=-26, el_deg=18, target=(0, -0.02, 0.035))
+        cam = studio(sc, yaw_deg=-26, el_deg=14, target=(0, -0.02, 0.035))
         C.frame_objects(cam, objs[:2], fill=0.80)
     elif item == "vinyl":
         objs, cam = build_vinyl(sc)

@@ -42,6 +42,16 @@ def _leaf_poly(rng, cx, cy, length, width, ang, lobes):
     return pl, pr, base, tip
 
 
+def _maple_poly(rng, cx, cy, size, ang):
+    th = np.linspace(0, 2 * np.pi, 90, endpoint=False)
+    r = 0.55 + 0.45 * np.abs(np.cos(2.5 * (th - np.pi / 2))) ** 1.6
+    r *= 1 + 0.06 * np.sin(17 * th)  # serration
+    r[np.abs(((th - 3 * np.pi / 2 + np.pi) % (2 * np.pi)) - np.pi) < 0.25] *= 0.55  # stem notch
+    x = np.cos(th + ang) * r * size * 0.5 + cx
+    y = np.sin(th + ang) * r * size * 0.5 + cy
+    return np.stack([x, y], 1)
+
+
 def _branch(rng, W, start, ang, width, length):
     pts = [np.array(start, float)]
     a = ang
@@ -88,10 +98,22 @@ def make_camo(path, W=3072, seed=11):
             L = size * rng.uniform(0.7, 1.35)
             wd = L * rng.uniform(0.20, 0.36)
             ang = rng.uniform(0, 2 * np.pi)
-            pl, pr, base_pt, tip = _leaf_poly(rng, cx, cy, L, wd, ang, rng.random() < 0.55)
             col = pal[rng.integers(len(pal))] * dark * rng.uniform(0.9, 1.1)
             light = np.clip(col * 1.16 + 6, 0, 255)
             shade = np.clip(col * 0.80, 0, 255)
+            if rng.random() < 0.22:  # maple
+                poly = _maple_poly(rng, cx, cy, L * 0.9, ang)
+                if shadow:
+                    ds.polygon([tuple(p) for p in poly + np.array([7, 10])], fill=150)
+                dl.polygon([tuple(p) for p in poly], fill=tuple(int(v) for v in shade) + (255,))
+                half = poly[(np.arange(len(poly)) % 90) < 45]
+                dl.polygon([tuple(p) for p in np.vstack([half, [(cx, cy)]])], fill=tuple(int(v) for v in light) + (255,))
+                vein = tuple(int(v) for v in np.clip(col * 1.25 + 8, 0, 255)) + (170,)
+                for kk in range(5):
+                    t = ang - np.pi / 2 + kk * 2 * np.pi / 5
+                    dl.line([(cx, cy), (cx + math.cos(t) * L * 0.4, cy + math.sin(t) * L * 0.4)], fill=vein, width=max(1, int(L / 90)))
+                continue
+            pl, pr, base_pt, tip = _leaf_poly(rng, cx, cy, L, wd, ang, rng.random() < 0.55)
             if shadow:
                 off = np.array([7, 10])
                 ds.polygon([tuple(p) for p in np.vstack([pl, pr]) + off], fill=150)
@@ -139,11 +161,32 @@ def make_camo(path, W=3072, seed=11):
         arr[..., :3] *= (1 - a)
         return Image.fromarray(arr.clip(0, 255).astype(np.uint8))
 
+    # vertical tree trunks behind everything (soft focus, cylindrical shading, bark furrows)
+    tr = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    ta = np.zeros((W, W)); tc = np.zeros((W, W, 3))
+    yy = np.arange(W)[:, None]
+    for _ in range(int(7 * W / 2048)):
+        x0 = rng.uniform(-100, W + 100); wid = rng.uniform(90, 260) * W / 2048
+        lean = rng.normal(0, 0.06)
+        xc = x0 + lean * (yy - W / 2)
+        xs = np.arange(W)[None, :]
+        u = (xs - xc) / (wid / 2)
+        inside = np.abs(u) < 1
+        shade = np.sqrt(np.clip(1 - u ** 2, 0, 1)) * (0.75 + 0.25 * np.clip(-u, -1, 1))
+        furrow = 0.85 + 0.15 * np.sin(u * rng.uniform(9, 16) + rng.uniform(0, 6)) 
+        base_c = np.array([128, 120, 106.0]) * rng.uniform(0.75, 1.1)
+        cc = base_c[None, None, :] * (0.45 + 0.65 * shade * furrow)[..., None]
+        tc = np.where(inside[..., None], cc, tc)
+        ta = np.where(inside, 1.0, ta)
+    trunk = np.dstack([tc, ta * 255]).clip(0, 255).astype(np.uint8)
+    trunk = Image.fromarray(trunk, "RGBA").filter(ImageFilter.GaussianBlur(3.5 * W / 2048))
+    img.alpha_composite(trunk)
     far_br = branch_layer(14, 30, 70, 5, 0.7)
     img.alpha_composite(far_br)
     far, sh0 = leaf_layer(380, 95, 3.2, 0.72, True)
     img = apply_shadow(img, sh0, 10, 0.35)
     img.alpha_composite(far)
+    _d = np.asarray(img, float); _d[..., :3] *= 0.84; img = Image.fromarray(_d.clip(0, 255).astype(np.uint8))
     mid_br = branch_layer(20, 14, 36, 1.2, 0.8)
     img.alpha_composite(mid_br)
     mid, sh1 = leaf_layer(230, 150, 1.0, 0.95, True)
@@ -164,6 +207,9 @@ def make_camo(path, W=3072, seed=11):
         return np.asarray(Image.fromarray((nn * 255).astype(np.uint8)).resize((W, W), Image.BICUBIC), float) / 255.0 - 0.5
     mod = 1.0 + 0.22 * fbm(48) + 0.14 * fbm(14) + 0.08 * fbm(5)
     arr *= mod[..., None]
+    lum = arr.mean(2, keepdims=True)
+    arr = lum + (arr - lum) * 0.82
+    arr = arr * 1.13 + 6
     arr += rng.normal(0, 3.0, arr.shape)
     Image.fromarray(arr.clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.9)).save(path)
 

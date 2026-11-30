@@ -117,7 +117,7 @@ def spec_for(slug):
                     sleeve_in=[(0.335, -0.12), (0.300, 0.02)],
                     A=(0.262, 0.118), side=[(0.262, 0.118), (0.258, -0.10), (0.266, -0.385)],
                     hem=[(0.266, -0.385), (0.13, -0.388), (0.0, -0.389)],
-                    depthB=0.23, layer=((0.392, 0.155), (0.282, 0.075)))
+                    depthB=0.175, layer=((0.392, 0.155), (0.282, 0.075)))
     if slug in ("shock-tee-black", "wlzr-tee-white"):
         return dict(kind="tee", hps=0.372, neck_hw=0.086, back_neck=0.350, front_neck=0.275,
                     S=(0.240, 0.326), cap=[(0.305, 0.303), (0.357, 0.254)],
@@ -126,7 +126,7 @@ def spec_for(slug):
                     sleeve_in=[(0.296, 0.055)],
                     A=(0.266, 0.098), side=[(0.266, 0.098), (0.262, -0.12), (0.270, -0.372)],
                     hem=[(0.270, -0.372), (0.13, -0.375), (0.0, -0.376)],
-                    depthB=0.23)
+                    depthB=0.175)
     if slug == "shock-hoodie":
         return dict(kind="long", hoodie=True, hps=0.372, neck_hw=0.205, back_neck=0.448, front_neck=0.215,
                     mound=[(0.0, 0.448), (0.075, 0.438), (0.135, 0.410), (0.180, 0.372), (0.205, 0.350)],
@@ -137,7 +137,7 @@ def spec_for(slug):
                     sleeve_in=[(0.345, -0.12), (0.318, 0.01)],
                     A=(0.287, 0.105), side=[(0.287, 0.105), (0.284, -0.12), (0.286, -0.318), (0.272, -0.352), (0.270, -0.400)],
                     hem=[(0.270, -0.400), (0.13, -0.403), (0.0, -0.404)],
-                    depthB=0.25, waistband=0.062,
+                    depthB=0.19, waistband=0.062,
                     pocket=dict(top=-0.045, top_hw=0.120, open_bot=(0.205, -0.190), bot=-0.338))
     raise SystemExit("unknown slug " + slug)
 
@@ -343,6 +343,16 @@ def folds_for(sp, side_sign, rng):
     F.append(dict(pts=[m(A + (-0.004, 0.006)), m(A + (-0.06, -0.035)), m(A + (-0.13, -0.10))], a=-0.0058 * j(), w=0.011, taper=(0.05, 0.9)))
     F.append(dict(pts=[m(A + (-0.006, 0.020)), m(A + (-0.07, 0.000)), m(A + (-0.15, -0.045))], a=0.0045 * j(), w=0.017, taper=(0.05, 0.9)))
     F.append(dict(pts=[m(A + (-0.002, -0.004)), m(A + (-0.03, -0.07)), m(A + (-0.07, -0.17))], a=-0.0045 * j(), w=0.012, taper=(0.05, 0.9)))
+    # vertical drape from the shoulder blade area to the hem: broad ridges, crisp valleys
+    for x0, x1, a, w, sh in ((0.15, 0.175, 0.0045, 0.026, False), (0.105, 0.12, -0.0030, 0.0055, True),
+                             (0.205, 0.235, -0.0032, 0.0055, True), (0.045, 0.06, 0.0030, 0.03, False)):
+        x0 += rng.normal(0, 0.008); x1 += rng.normal(0, 0.01)
+        F.append(dict(pts=[m((x0, sp["hps"] - 0.07)), m(((x0 + x1) / 2 + rng.normal(0, 0.006), 0.0)), m((x1, -0.40))],
+                      a=a * j(), w=w, sharp=sh, taper=(0.35, 0.08)))
+    # sleeve-head compression just outside the armhole seam
+    for k in range(2):
+        p0 = S + (0.018 + 0.02 * k, -0.035 - 0.05 * k)
+        F.append(dict(pts=[m(p0), m(p0 + (0.025, -0.02)), m(p0 + (0.05, -0.03))], a=-0.0030 * j(), w=0.004, sharp=True, taper=(0.2, 0.4)))
     # lower body drape: long soft vertical waves towards the hem
     for x0, a in ((0.20, 0.0055), (0.12, -0.0045), (0.05, 0.004)):
         F.append(dict(pts=[m((x0 + rng.normal(0, 0.01), -0.05)), m((x0 + 0.01, -0.22)), m((x0 + 0.02 + rng.normal(0, 0.01), -0.38))],
@@ -359,12 +369,12 @@ def folds_for(sp, side_sign, rng):
         # sleeve: crisp creases (sharp valleys, broad soft ridges) crossing the whole sleeve
         top = np.array(sp["cuff_out"]); bot = np.array(sp["cuff_in"])
         u = 0.0
-        for k in range(5):  # stacking just above the rib cuff
-            u += rng.uniform(0.026, 0.036)
+        for k in range(3):  # stacking just above the rib cuff
+            u += rng.uniform(0.024, 0.05)
             tilt = rng.choice([-1, 1]) * rng.uniform(0.006, 0.018)
             o = top + (0.03, u + tilt); i = bot + (-0.03, u - tilt)
             mid = (o + i) / 2 + (0, rng.normal(0, 0.004))
-            F.append(dict(pts=[m(i), m(mid), m(o)], a=-0.0050 * j(), w=0.0042, sharp=True, taper=(0.08, 0.08)))
+            F.append(dict(pts=[m(i), m(mid), m(o)], a=-0.0050 * rng.uniform(0.6, 1.3), w=0.0042, sharp=True, taper=(rng.uniform(0.08, 0.4), rng.uniform(0.08, 0.4))))
             F.append(dict(pts=[m(i + (0, 0.013)), m(mid + (0, 0.013)), m(o + (0, 0.013))], a=0.0032 * j(), w=0.010, taper=(0.08, 0.08)))
         # elbow: long diagonal creases, outer side higher
         for zc in (0.02, -0.06, -0.13):
@@ -421,6 +431,9 @@ def build_garment(slug, seed=3):
     fr += lowfreq(P, rng, 0.0026, 0.20)
     fb = lowfreq(P, rng, 0.0015, 0.22)
     fade = np.clip(d_seam / 0.035, 0, 1) ** 1.5
+    fn_z = sp["front_neck"] if not sp.get("hoodie") else 0.20
+    fr += -0.009 * np.exp(-0.5 * ((P[:, 0] / 0.085) ** 2 + ((P[:, 1] - (fn_z - 0.06)) / 0.05) ** 2))
+    fr += -0.004 * np.exp(-0.5 * ((P[:, 0] / 0.16) ** 2 + ((P[:, 1] - (fn_z - 0.13)) / 0.07) ** 2))
     ff = f + fr * fade
     pocket = None
     if sp.get("pocket"):
@@ -506,6 +519,8 @@ def build_garment(slug, seed=3):
         nrm_y = np.where(side == 0, -1.0, 1.0)
         verts[:, 1] += nrm_y * lift
     # cuff region for long sleeves (rib): distance to cuff opening < 0.075
+    ds2 = np.concatenate([d_seam, d_seam])[used]
+    attrs["seam"] = np.stack([ds2, np.zeros(len(ds2)), np.zeros(len(ds2))], 1)
     if pocket is not None:
         sd, dop, spb = (np.concatenate([a, a])[used] for a in pocket)
         sd = np.where(side == 0, sd, -1.0)
@@ -646,7 +661,8 @@ def garment_material(slug, g):
         lay = b.attr("layer")
         camo_m = b.math("MULTIPLY", b.math("GREATER_THAN", lay[0], 0.0), b.math("GREATER_THAN", b.math("ABSOLUTE", px), 0.24))
         # torso always camo
-        torso = b.lt(b.math("ABSOLUTE", px), 0.25, 0.002)
+        torso = b.math("MAXIMUM", b.lt(b.math("ABSOLUTE", px), 0.25, 0.002),
+                       b.math("MULTIPLY", b.lt(b.math("ABSOLUTE", px), 0.276, 0.002), b.math("LESS_THAN", pz, 0.10)))
         camo_m = b.math("MAXIMUM", camo_m, torso)
         # cuffs: white rib
         # reverse side of the printed fabric (seen inside the neck) is pale and faded
@@ -672,7 +688,10 @@ def garment_material(slug, g):
     tc = b.n("ShaderNodeTexCoord")
     nz = b.n("ShaderNodeTexNoise", i_Scale=9.0, i_Detail=4.0, i_Roughness=0.55)
     b.l(tc.outputs["Object"], nz.inputs["Vector"])
+    nz2 = b.n("ShaderNodeTexNoise", i_Scale=60.0, i_Detail=3.0, i_Roughness=0.6)
+    b.l(tc.outputs["Object"], nz2.inputs["Vector"])
     var = b.math("MULTIPLY_ADD", nz.outputs["Fac"], 0.10, 0.95)
+    var = b.math("MULTIPLY_ADD", nz2.outputs["Fac"], 0.07, b.math("SUBTRACT", var, 0.035))
     colv = b.n("ShaderNodeMix", data_type="RGBA", blend_type="MULTIPLY")
     colv.inputs["Factor"].default_value = 1.0
     if isinstance(col, tuple):
@@ -706,7 +725,7 @@ def garment_material(slug, g):
         ribs_m = b.math("MAXIMUM", ribs_m, wb)
         s_param = b.math("ADD", s_param, b.math("MULTIPLY", px, wb))
     rib_wave = b.math("SINE", b.math("MULTIPLY", s_param, 2 * math.pi / 0.0024))
-    rib_h = b.math("MULTIPLY", b.math("MULTIPLY", rib_wave, ribs_m), 0.00012)
+    rib_h = b.math("MULTIPLY", b.math("MULTIPLY", rib_wave, ribs_m), 0.00022)
 
     def stitch(dist, s, d0, period=0.0034):
         line = b.band(dist, d0 - 0.00045, d0 + 0.00045, 0.0004)
@@ -769,7 +788,17 @@ def garment_material(slug, g):
     b.l(tc.outputs["Object"], kn.inputs["Vector"])
     wv = b.n("ShaderNodeTexWave", wave_type="BANDS", bands_direction="X", i_Scale=260.0, i_Distortion=2.0, i_Detail=1.0)
     b.l(tc.outputs["Object"], wv.inputs["Vector"])
-    knit = b.math("ADD", b.math("MULTIPLY", kn.outputs["Fac"], 0.00006), b.math("MULTIPLY", wv.outputs["Fac"], 0.00002))
+    mp = b.n("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (1.0, 1.0, 0.18)
+    b.l(tc.outputs["Object"], mp.inputs["Vector"])
+    slub = b.n("ShaderNodeTexNoise", i_Scale=420.0, i_Detail=2.0, i_Roughness=0.5)
+    b.l(mp.outputs[0], slub.inputs["Vector"])
+    knit = b.math("ADD", b.math("MULTIPLY", kn.outputs["Fac"], 0.00016), b.math("MULTIPLY", wv.outputs["Fac"], 0.00004))
+    knit = b.math("ADD", knit, b.math("MULTIPLY", slub.outputs["Fac"], 0.00010))
+    # seam allowance crease right next to shoulder / side seams
+    seam = b.attr("seam")
+    knit = b.math("ADD", knit, b.math("MULTIPLY", b.band(seam[0], 0.0015, 0.0045, 0.0015), -0.00030))
+    col = b.mix(b.math("MULTIPLY", b.band(seam[0], 0.0015, 0.0045, 0.0015), 0.18), col, (0.0, 0.0, 0.0, 1))
     height = b.math("ADD", height, knit)
 
     # ---- print
@@ -793,16 +822,27 @@ def garment_material(slug, g):
         # ink coverage: slightly broken up by the knit (screen print on jersey)
         grain = b.n("ShaderNodeTexNoise", i_Scale=650.0, i_Detail=3.0)
         b.l(tc.outputs["Object"], grain.inputs["Vector"])
-        crack = b.n("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE", i_Scale=180.0)
-        b.l(tc.outputs["Object"], crack.inputs["Vector"])
-        crack_m = b.lt(crack.outputs["Distance"], 0.035, 0.03)
+        crack = b.n("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE", i_Scale=140.0, i_Randomness=1.0)
+        cw = b.n("ShaderNodeTexNoise", i_Scale=300.0, i_Detail=2.0)
+        b.l(tc.outputs["Object"], cw.inputs["Vector"])
+        cvec = b.n("ShaderNodeVectorMath", operation="MULTIPLY_ADD")
+        b.l(cw.outputs["Color"], cvec.inputs[0]); cvec.inputs[1].default_value = (0.004, 0.004, 0.004)
+        b.l(tc.outputs["Object"], cvec.inputs[2])
+        b.l(cvec.outputs[0], crack.inputs["Vector"])
+        crack_m = b.lt(crack.outputs["Distance"], 0.022, 0.012)
+        crack_m = b.math("MULTIPLY", crack_m, b.math("GREATER_THAN", cw.outputs["Fac"], 0.47))
         cov = b.math("SUBTRACT", ptex.outputs["Alpha"], b.math("MULTIPLY", grain.outputs["Fac"], 0.16))
-        cov = b.math("SUBTRACT", cov, b.math("MULTIPLY", crack_m, 0.14))
+        cov = b.math("SUBTRACT", cov, b.math("MULTIPLY", crack_m, 0.55))
         cov = b.math("MULTIPLY", b.math("ADD", cov, 0.0), front)
         ink_a = b.math("MAXIMUM", b.math("MINIMUM", b.math("MULTIPLY", cov, 1.25), 1.0), 0.0)
         ink_col = ptex.outputs["Color"]
         col = b.mix(ink_a, col, ink_col)
-        height = b.math("ADD", height, b.math("MULTIPLY", ink_a, 0.00010))
+        ink_tex = b.n("ShaderNodeTexNoise", i_Scale=1400.0, i_Detail=2.0)
+        b.l(tc.outputs["Object"], ink_tex.inputs["Vector"])
+        ink_h = b.math("MULTIPLY_ADD", ink_tex.outputs["Fac"], 0.00006, 0.00020)
+        height = b.math("ADD", height, b.math("MULTIPLY", ink_a, ink_h))
+        # ink colour picks up a faint value variation (deposit thickness)
+        col = b.mix(b.math("MULTIPLY", ink_a, b.math("MULTIPLY_ADD", grain.outputs["Fac"], 0.25, -0.08)), col, (0.0, 0.0, 0.0, 1))
 
     # ---- BSDF
     if isinstance(col, tuple):
@@ -811,13 +851,14 @@ def garment_material(slug, g):
         b.l(col, bsdf.inputs["Base Color"])
     rough = base_rough
     if ink_a is not None:
-        r = b.math("MULTIPLY_ADD", ink_a, 0.58 - base_rough, base_rough)
+        r = b.math("MULTIPLY_ADD", ink_a, 0.50 - base_rough, base_rough)
+        r = b.math("ADD", r, b.math("MULTIPLY", b.math("MULTIPLY", ink_a, grain.outputs["Fac"]), 0.12))
         b.l(r, bsdf.inputs["Roughness"])
         b.l(b.math("MULTIPLY_ADD", ink_a, -0.55, 0.85 if slug != "shock-tee-black" else 1.0), bsdf.inputs["Sheen Weight"])
     else:
         bsdf.inputs["Roughness"].default_value = rough
         bsdf.inputs["Sheen Weight"].default_value = 0.85 if slug != "shock-tee-black" else 1.0
-    bsdf.inputs["Sheen Roughness"].default_value = 0.45
+    bsdf.inputs["Sheen Roughness"].default_value = 0.38
     bsdf.inputs["Sheen Tint"].default_value = (1, 1, 1, 1) if slug != "shock-tee-black" else (0.45, 0.45, 0.48, 1)
     bsdf.inputs["Specular IOR Level"].default_value = 0.32
     bump = b.n("ShaderNodeBump", i_Strength=1.0)

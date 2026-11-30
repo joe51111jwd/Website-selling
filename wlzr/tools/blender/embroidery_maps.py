@@ -39,7 +39,7 @@ def main(src, prefix, size=2048, seed=7):
     # stitch axis = dominant gradient direction of the distance field
     ds = nd.gaussian_filter(d, 1.5)
     gy, gx = np.gradient(ds)
-    s = size * 0.008
+    s = size * 0.011
     jxx = nd.gaussian_filter(gx * gx, s)
     jxy = nd.gaussian_filter(gx * gy, s)
     jyy = nd.gaussian_filter(gy * gy, s)
@@ -47,11 +47,11 @@ def main(src, prefix, size=2048, seed=7):
     dx, dy = np.cos(ang), np.sin(ang)
 
     # coarse noise -> LIC along stitch axis
-    cell = max(2, size // 170)  # thread pitch in px (~0.4 mm at 6.5 cm)
+    cell = max(2, size // 230)  # thread pitch in px (~0.4 mm at 6.5 cm)
     n0 = rng.random((size // cell + 2, size // cell + 2)).astype(np.float32)
     noise = nd.zoom(n0, cell, order=1)[:size, :size]
     noise = noise + 0.35 * rng.random((size, size)).astype(np.float32)
-    L = int(size * 0.016)
+    L = int(size * 0.020)
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
     acc = noise.copy()
     wsum = np.ones_like(noise)
@@ -76,7 +76,7 @@ def main(src, prefix, size=2048, seed=7):
     # fine height for normals: dome + thread ridges, inset at stroke edges
     # thread-only relief (the puff dome itself is real geometry): ridges in mm
     edge_dip = np.clip(d / 3.0, 0, 1)
-    ridge = np.tanh(1.6 * lic)
+    ridge = np.tanh(2.2 * lic)
     hfine = 0.06 * ridge * edge_dip  # mm
     hfine = nd.gaussian_filter(hfine, 0.7)
     px_per_mm = size / 66.0
