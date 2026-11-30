@@ -1,7 +1,7 @@
 // The windows each head drives: Video Player (+ video options), Playlist, Equalizer, Visuals, Options,
 // the product window and the tour window. They read and write the same state as the heads' screens.
 
-import { PRODUCTS, SHOWS, STORE_URL, TRACKS, VIDEOS, type Product } from "./data";
+import { CATS, PRODUCTS, SHOWS, STORE_URL, TRACKS, VIDEOS, productsIn, type Category, type Product } from "./data";
 import { EQ_BANDS, EQ_LABELS, EQ_PRESETS, EQ_Q, radio } from "./radio";
 import { merch, tour } from "./state";
 import { clock, tv, type Shelf } from "./tv";
@@ -1097,19 +1097,24 @@ function shopLink(p: Product | null) {
   return p?.url || STORE_URL;
 }
 
+const q = (b: HTMLElement) => Number(b.dataset.i);
+
 export function openMerch() {
   const body = el(`<div class="mw">
+    <div class="mw__tabs" role="tablist" aria-label="What are you looking for?">${CATS.map(
+      (c) => `<button type="button" role="tab" data-cat="${esc(c)}"><span>${esc(c)}</span><b>${productsIn(c).length}</b></button>`,
+    ).join("")}</div>
     <div class="mw__scroll" tabindex="0" aria-label="Product">
       <figure class="mw__shot"><span class="mw__stage"></span>
         <button type="button" class="mw__nav mw__nav--l" data-d="-1" aria-label="Previous product">${ICON.chevL}</button>
         <button type="button" class="mw__nav mw__nav--r" data-d="1" aria-label="Next product">${ICON.chevR}</button>
       </figure>
+      <ul class="mw__strip" aria-label="Everything in this category"></ul>
       <div class="mw__info">
         <p class="mw__cat"><span></span><b class="mw__count"></b></p>
         <h2 class="mw__title"></h2>
         <p class="mw__price"></p>
         <p class="mw__detail"></p>
-        <ul class="mw__strip" aria-label="More in this category"></ul>
       </div>
     </div>
     <div class="mw__bar">
@@ -1128,7 +1133,7 @@ export function openMerch() {
     $(".mw__cat span").textContent = merch.cat;
     $(".mw__count").textContent = list.length ? `${pad2((merch.i % list.length) + 1)}/${pad2(list.length)}` : "";
     $(".mw__title").textContent = p ? p.title : `${merch.cat}`;
-    $(".mw__detail").textContent = p ? p.detail : PRODUCTS.length ? `New ${merch.cat.toLowerCase()} are on the way. Pick another category in the goggles.` : "The collection drops soon.";
+    $(".mw__detail").textContent = p ? p.detail : PRODUCTS.length ? `New ${merch.cat.toLowerCase()} are on the way. Pick another tab above, or a category in the goggles.` : "The collection drops soon.";
     const price = $<HTMLElement>(".mw__price");
     price.hidden = p?.price == null;
     price.textContent = p?.price != null ? `$${p.price % 1 ? p.price.toFixed(2) : p.price} USD` : "";
@@ -1159,9 +1164,32 @@ export function openMerch() {
       : href
         ? `<a class="mw__shop${need ? " is-wait" : ""}" href="${href}" target="_blank" rel="noopener">Shop${merch.size ? ` / ${merch.size}` : ""}</a><span class="mw__note">Opens the Pleasure portal</span>`
         : `<button type="button" class="mw__shop is-off" aria-disabled="true">Shop</button><span class="mw__note">The Pleasure portal opens soon.</span>`;
-    $(".mw__strip").innerHTML = list
-      .map((q, i) => `<li><button type="button" data-i="${i}" class="${q === p ? "on" : ""}" aria-label="${esc(q.title)}"><img src="${q.thumb}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"></button></li>`)
-      .join("");
+    const strip = $(".mw__strip");
+    const stripKey = `${merch.cat}:${list.length}`;
+    if (strip.dataset.key !== stripKey) {
+      strip.dataset.key = stripKey;
+      strip.innerHTML = list
+        .map((q, i) => `<li><button type="button" data-i="${i}" aria-label="${esc(q.title)}"><img src="${q.thumb}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"></button></li>`)
+        .join("");
+      strip.scrollLeft = 0;
+    }
+    strip.querySelectorAll<HTMLElement>("[data-i]").forEach((b) => {
+      const on = q(b) === (merch.i % Math.max(1, list.length));
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-current", String(on));
+      if (on) {
+        // keep the chosen thumbnail in view without moving the page
+        const l = b.offsetLeft, r = l + b.offsetWidth;
+        if (l < strip.scrollLeft) strip.scrollLeft = l - 6;
+        else if (r > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = r - strip.clientWidth + 6;
+      }
+    });
+    body.querySelectorAll<HTMLElement>("[data-cat]").forEach((t) => {
+      const on = t.dataset.cat === merch.cat;
+      t.classList.toggle("on", on);
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+    });
   };
   paint();
   const off = merch.on(paint);
@@ -1171,11 +1199,23 @@ export function openMerch() {
     if (b.dataset.d) merch.step(Number(b.dataset.d));
     if (b.dataset.size) merch.setSize(merch.size === b.dataset.size ? null : b.dataset.size);
     if (b.dataset.i) merch.set(Number(b.dataset.i));
+    if (b.dataset.cat) merch.setCat(b.dataset.cat as Category);
   });
   body.addEventListener("keydown", (e) => {
-    if ((e.target as HTMLElement).closest("button, a")) return;
+    const t = e.target as HTMLElement;
+    // the category tabs: arrows move between them (and pick), like any tab strip
+    if (t.closest(".mw__tabs")) {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      merch.stepCat(d);
+      body.querySelector<HTMLElement>(".mw__tabs .on")?.focus();
+      return;
+    }
+    if (t.closest("button, a")) return;
     if (e.key === "ArrowRight") merch.step(1);
     if (e.key === "ArrowLeft") merch.step(-1);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") (e.preventDefault(), merch.stepCat(e.key === "ArrowDown" ? 1 : -1));
   });
   let sx = 0, sy = 0;
   const shot = $(".mw__shot");

@@ -816,6 +816,17 @@ body.boxes .led { outline: 1px solid #0f0; opacity: .6; }
 /* ---------------------------------------------------------------- Product (deck p6) */
 .win--merch .win__body { background: #1b1629; border: 2px solid var(--navy); box-shadow: inset 1px 1px 0 #4c4466; }
 .mw { color: #ece8f8; }
+/* what you're looking for: one tab per range in the store, with how many items it holds */
+.mw__tabs { flex: none; display: flex; gap: 0; border-bottom: 2px solid var(--navy); background: #aebdd2; }
+.mw__tabs button { flex: 1 1 0; min-width: 0; height: 34px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  font: 500 13px/1 var(--f-pixel); letter-spacing: .04em; color: var(--navy); background: var(--frame-hi, #dfe6f0); white-space: nowrap; }
+.mw__tabs button + button { border-left: 2px solid var(--navy); }
+.mw__tabs button span { overflow: hidden; text-overflow: ellipsis; }
+.mw__tabs button b { flex: none; min-width: 18px; padding: 2px 4px 1px; font: 600 11px/1 var(--f-screen); color: #fff; background: var(--navy); border-radius: 2px; }
+.mw__tabs button:hover { background: #fff; }
+.mw__tabs button.on { background: #1b1629; color: #8fd3ff; box-shadow: inset 0 3px 0 #3a5cf2; }
+.mw__tabs button.on b { background: #8fd3ff; color: #1b1629; }
+.mw__tabs button:focus-visible { outline: 2px solid #3a5cf2; outline-offset: -4px; }
 .mw__scroll { overflow-y: scroll; outline: none; scrollbar-color: var(--frame) #aebdd2; }
 .win--sheet .mw { height: 100%; }
 .mw__scroll::-webkit-scrollbar { width: 20px; }
@@ -857,7 +868,7 @@ body.boxes .led { outline: 1px solid #0f0; opacity: .6; }
 .mw__shop:hover { filter: brightness(1.1); }
 .mw__shop.is-off { background: #3c3552; color: #b9b2cf; border-color: #6d6588; box-shadow: none; cursor: not-allowed; }
 .mw__note { font: 500 14px/1.3 var(--f-screen); color: #b9b2cf; }
-.mw__strip { list-style: none; margin: 4px 0 0; padding: 0; display: flex; gap: 6px; overflow-x: auto; }
+.mw__strip { list-style: none; margin: 0; padding: 8px 18px 10px; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; scroll-behavior: smooth; }
 .mw__strip button { width: 64px; height: 64px; padding: 4px; background: rgba(255, 255, 255, .04); border: 2px solid #3c3552; }
 .mw__strip button.on { border-color: #8fd3ff; background: rgba(143, 211, 255, .1); }
 .mw__strip img { width: 100%; height: 100%; object-fit: contain; }
@@ -915,14 +926,22 @@ body.boxes .led { outline: 1px solid #0f0; opacity: .6; }
 /* merch: photo and details scroll, size + Shop stay pinned at the bottom (deck p6 scrollbar) */
 .win--id-merch .win__body { display: flex; flex-direction: column; overflow: hidden; }
 .mw { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.mw__scroll { flex: 0 1 auto; min-height: 110px; }
+.mw__scroll { flex: 0 1 auto; min-height: 110px; display: flex; flex-direction: column; }
+/* desktop too: the photo gives way first, so the tabs, thumbnails, name and price stay in the window */
+.mw__scroll > .mw__shot { flex: 0 1 auto; aspect-ratio: auto; height: min(46vh, 440px); max-height: none; min-height: 150px; }
+.mw__scroll > .mw__strip, .mw__scroll > .mw__info { flex: none; }
 .win--sheet .mw__scroll { flex: 1 1 auto; display: flex; flex-direction: column; }
 /* phones and tablets: the photo takes what the name, details and Shop row leave, so the name never drops below the fold */
 .win--sheet .mw__shot { flex: 1 1 auto; aspect-ratio: auto; height: auto; max-height: none; min-height: 150px; }
 .win--sheet .mw__info { flex: none; padding: 2px 16px 12px; gap: 6px; }
 .win--sheet .mw__title { font-size: clamp(20px, 6vmin, 30px); }
 .win--sheet .mw__detail { font-size: 15px; }
-.win--sheet .mw__strip { display: none; }
+.win--sheet .mw__strip { flex: none; padding: 6px 12px 8px; }
+.win--sheet .mw__strip button { width: 56px; height: 56px; }
+.win--sheet .mw__tabs button { height: 40px; font-size: 13px; }
+@media (max-height: 700px) { .win--sheet .mw__strip { display: none; } }
+@media (max-width: 400px) { .mw__tabs button { padding: 0 4px; gap: 5px; font-size: 12px; letter-spacing: 0; } }
+@media (max-width: 359px) { .mw__tabs button b { display: none; } }
 .win--sheet .mw__bar { padding: 10px 16px 12px; gap: 8px; }
 .win--sheet .mw__sizes { flex-wrap: nowrap; }
 .win--sheet .mw__sizes button { flex: 1 1 0; min-width: 0; max-width: 64px; height: 42px; }
