@@ -230,7 +230,7 @@ html[data-theme="dark"] .sky { background-color: #061b41; }
 .mini .pick { width: 0.85rem; }
 .mini-btn { display: inline-block; margin-top: 0.6rem; padding: 0.3rem 0.65rem; border-radius: 6px; background: #201f1f; color: #faf6f1; font-weight: 600; font-size: 0.75rem; }
 .mini-say { margin-top: 0.55rem; padding: 0.5rem 0.65rem; border-radius: 6px; background: #efe9e1; }
-@media (max-width: 900px) { .loop-grid { grid-template-columns: 1fr; gap: 2.5rem; } .step-plate { aspect-ratio: 16 / 10; background-size: 260% auto; } }
+@media (max-width: 900px) { .loop-grid { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; } .step-plate { aspect-ratio: 16 / 10; background-size: 260% auto; } }
 
 /* ---------- the wash ---------- */
 .wash { position: relative; background: var(--wash); color: var(--on-wash); --flood: 1; }
@@ -253,7 +253,7 @@ html[data-theme="dark"] .sky { background-color: #061b41; }
 .idea h3 { font-size: 1.3125rem; line-height: 1.2; letter-spacing: -0.022em; font-weight: 600; text-wrap: balance; }
 .idea-time { padding-top: 0.9rem; border-top: 1px solid var(--rule); margin-top: auto; }
 .idea .open { font-weight: 600; font-size: 0.9375rem; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 30%, transparent); text-underline-offset: 0.24em; }
-@media (max-width: 900px) { .monday-list { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .monday-list { grid-template-columns: minmax(0, 1fr); } }
 
 .sheet { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(46rem, 100vw); max-width: none; height: 100dvh; max-height: none; border: 0; padding: 0; background: var(--ground); color: var(--ink); box-shadow: -30px 0 80px rgb(var(--shadow) / 0.35); overflow-y: auto; overscroll-behavior: contain; }
 .sheet::backdrop { background: rgb(6 27 65 / 0.45); backdrop-filter: blur(3px); }
@@ -325,7 +325,7 @@ html[data-theme="dark"] .bricks-stage canvas, html[data-theme="dark"] .bricks-st
 .amount .per { font-size: 1rem; color: var(--ink-2); }
 .plan .foot { margin-top: auto; padding-top: 1.5rem; }
 .plan .foot .btn { width: 100%; }
-@media (max-width: 900px) { .plans { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .plans { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- the control block ---------- */
 .control-grid { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: clamp(2rem, 6vw, 5rem); align-items: center; }
@@ -428,3 +428,8 @@ html[data-theme="dark"] .bricks-stage canvas, html[data-theme="dark"] .bricks-st
   .icon-btn { width: 2.25rem; }
   .site-header .bar { gap: 0.5rem; }
 }
+/* grids never let their content widen the page */
+@media (max-width: 900px) { .compound-grid, .static-pair, .control-grid, .hero-grid { grid-template-columns: minmax(0, 1fr); } }
+.pb-part > *, .day-row > *, .two-col > *, .tiles > * { min-width: 0; }
+.paste pre, .code code { overflow-wrap: anywhere; min-width: 0; }
+.paste { min-width: 0; max-width: 100%; }
