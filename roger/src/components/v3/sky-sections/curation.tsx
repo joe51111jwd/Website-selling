@@ -2,7 +2,10 @@
 
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { curationExamples, type CurationExample } from "@/data/curation-examples";
-import { examplesShort } from "@/data/home-v1";
+import { examplesFacts, examplesShort } from "@/data/home-v1";
+import { DraftsVisual, PaperVisual, ReelsVisual } from "./curation-visuals";
+
+const visuals = [ReelsVisual, DraftsVisual, PaperVisual];
 
 function asText(e: CurationExample) {
   const steps = e.playbook.map((p, i) => `${i + 1}. ${p.label}\n${p.lines.map((l) => (p.lines.length > 1 ? `- ${l}` : l)).join("\n")}`).join("\n\n");
@@ -29,20 +32,23 @@ function useRoving(n: number, at: number, go: (i: number) => void, vertical = fa
 }
 
 /**
- * The three live examples in one window that never changes height: the idea on the left in a
- * sentence, its eight-step playbook on the right as tabs, one step shown at a time in a fixed panel.
+ * The three live examples in one window of fixed height. Each shows what it makes, three facts and
+ * the copy button. The playbook is one tap away and opens in the same space, a step at a time.
  */
 export function Curation() {
   const [tab, setTab] = useState(0);
+  const [book, setBook] = useState(false);
   const [step, setStep] = useState(0);
   const [copied, setCopied] = useState(false);
   const base = useId();
   const e = curationExamples[tab];
   const part = e.playbook[step];
+  const Visual = visuals[tab];
 
   const goTab = (i: number) => {
     setTab(i);
     setStep(0);
+    setBook(false);
     setCopied(false);
   };
   const tabs = useRoving(curationExamples.length, tab, goTab);
@@ -85,47 +91,64 @@ export function Curation() {
       </div>
 
       <div className="cur-body" role="tabpanel" id={`${base}-p`} aria-labelledby={`${base}-t${tab}`}>
-        <div className="cur-idea" key={`i${tab}`}>
-          <p className="cur-k">The idea</p>
-          <h3 className="cur-title">{e.title}</h3>
-          <p className="cur-summary">{examplesShort[e.tab] ?? e.summary}</p>
-          <button type="button" className="btn btn-sm cur-btn" onClick={copy} aria-live="polite">
-            {copied ? "Copied" : "Copy prompt and playbook"}
-          </button>
+        <div className="cur-stage" data-book={book || undefined}>
+          {book ? (
+            <div className="cur-pb" key={`b${tab}`}>
+              <div className="cur-steps" role="tablist" aria-orientation="vertical" aria-label="Playbook steps" onKeyDown={steps.onKey}>
+                {e.playbook.map((p, i) => (
+                  <button
+                    key={p.label}
+                    ref={(el) => void (steps.refs.current[i] = el)}
+                    role="tab"
+                    type="button"
+                    id={`${base}-s${i}`}
+                    aria-selected={i === step}
+                    aria-controls={`${base}-sp`}
+                    tabIndex={i === step ? 0 : -1}
+                    onClick={() => setStep(i)}
+                  >
+                    <span className="cur-n num">{i + 1}</span>
+                    <span className="cur-l">{p.label.replace(/ \(answer once\)$/, "")}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="cur-panel" role="tabpanel" id={`${base}-sp`} aria-labelledby={`${base}-s${step}`} tabIndex={0} key={`${tab}-${step}`}>
+                {part.lines.length > 1 ? (
+                  <ul>
+                    {part.lines.map((l) => (
+                      <li key={l}>{l}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>{part.lines[0]}</p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="cur-vis" key={`v${tab}`}>
+              <Visual />
+            </div>
+          )}
         </div>
 
-        <div className="cur-play">
-          <p className="cur-k">The playbook</p>
-          <div className="cur-pb">
-            <div className="cur-steps" role="tablist" aria-orientation="vertical" aria-label="Playbook steps" onKeyDown={steps.onKey}>
-              {e.playbook.map((p, i) => (
-                <button
-                  key={p.label}
-                  ref={(el) => void (steps.refs.current[i] = el)}
-                  role="tab"
-                  type="button"
-                  id={`${base}-s${i}`}
-                  aria-selected={i === step}
-                  aria-controls={`${base}-sp`}
-                  tabIndex={i === step ? 0 : -1}
-                  onClick={() => setStep(i)}
-                >
-                  <span className="cur-n num">{i + 1}</span>
-                  <span className="cur-l">{p.label.replace(/ \(answer once\)$/, "")}</span>
-                </button>
-              ))}
-            </div>
-            <div className="cur-panel" role="tabpanel" id={`${base}-sp`} aria-labelledby={`${base}-s${step}`} tabIndex={0} key={`${tab}-${step}`}>
-              {part.lines.length > 1 ? (
-                <ul>
-                  {part.lines.map((l) => (
-                    <li key={l}>{l}</li>
-                  ))}
-                </ul>
-              ) : (
-                <p>{part.lines[0]}</p>
-              )}
-            </div>
+        <div className="cur-idea" key={`i${tab}`}>
+          <h3 className="cur-title">{e.title}</h3>
+          <p className="cur-summary">{examplesShort[e.tab] ?? e.summary}</p>
+          <dl className="cur-facts">
+            {(examplesFacts[e.tab] ?? []).map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="cur-actions">
+            <button type="button" className="btn btn-sm" onClick={copy} aria-live="polite">
+              {copied ? "Copied" : "Copy prompt and playbook"}
+            </button>
+            <button type="button" className="cur-toggle" aria-pressed={book} onClick={() => setBook((b) => !b)}>
+              {book ? "Back to the idea" : `Read the playbook (${e.playbook.length} steps)`}
+            </button>
           </div>
         </div>
       </div>

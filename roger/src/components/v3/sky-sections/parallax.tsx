@@ -7,10 +7,11 @@ import { useEffect } from "react";
  * scrolls. One scroll listener for the whole page; only skies near the screen are touched.
  * Nothing moves under reduced motion.
  */
-export function BandParallax({ strength = 0.16 }: { strength?: number }) {
+export function BandParallax({ strength = 0.24, clouds = 0.42 }: { strength?: number; clouds?: number }) {
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const skies = Array.from(document.querySelectorAll<HTMLElement>(".band-sky"));
+    const seams = Array.from(document.querySelectorAll<HTMLElement>(".seam"));
     let raf = 0;
     const update = () => {
       raf = 0;
@@ -23,8 +24,18 @@ export function BandParallax({ strength = 0.16 }: { strength?: number }) {
         let y = (r.top + r.height / 2 - vh / 2) * strength;
         // the last chapter has nothing under it to show, so its sky only ever trails
         if (band.dataset.last !== undefined) y = Math.max(y, 0);
-        y = Math.max(Math.min(y, 220), -220);
+        y = Math.max(Math.min(y, 260), -260);
         sky.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+      }
+      // the clouds at each join are nearer than the page, so they pass faster than it does
+      for (const seam of seams) {
+        const band = seam.parentElement;
+        if (!band) continue;
+        const r = band.getBoundingClientRect();
+        const at = r.bottom; // the join, on screen
+        if (at < -vh || at > vh * 2) continue;
+        const y = (at - vh / 2) * clouds;
+        seam.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
       }
     };
     const onScroll = () => {
@@ -38,6 +49,6 @@ export function BandParallax({ strength = 0.16 }: { strength?: number }) {
       window.removeEventListener("resize", onScroll);
       cancelAnimationFrame(raf);
     };
-  }, [strength]);
+  }, [strength, clouds]);
   return null;
 }

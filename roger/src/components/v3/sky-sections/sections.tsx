@@ -5,7 +5,7 @@ import { Questions } from "../questions";
 import { Reveal } from "../reveal";
 import { StartLink } from "../start-link";
 import { Win } from "./band";
-import { CountUp } from "./count-up";
+import { CompoundMeter } from "./compound-meter";
 import { Curation } from "./curation";
 import { PriceOne } from "./price-one";
 
@@ -56,9 +56,8 @@ export function Meet() {
                 </span>
                 <span className="meet-when">{a.when}</span>
               </div>
-              <h3 className="meet-name">
-                {a.name} <span>{a.role}</span>
-              </h3>
+              <h3 className="meet-name">{a.name}</h3>
+              <p className="meet-is">{a.is}</p>
               <p className="meet-body">{a.body}</p>
             </Win>
           </Reveal>
@@ -98,23 +97,7 @@ export function Compounds() {
       <Reveal as="p" className="band-lead compounds-line" delay={0.08}>
         {compounds.line}
       </Reveal>
-      <Reveal delay={0.15}>
-        <Win className="weeks-win" inner="weeks-in">
-          <ol className="weeks2">
-            {compounds.frames.map((f, i) => (
-              <li key={f.week} data-last={i === compounds.frames.length - 1 || undefined}>
-                <p className="weeks2-n num">
-                  <CountUp to={f.ideas} />
-                </p>
-                <p className="weeks2-k">
-                  ideas
-                  <span className="ink-2 num">Week {f.week}</span>
-                </p>
-              </li>
-            ))}
-          </ol>
-        </Win>
-      </Reveal>
+      <CompoundMeter />
     </div>
   );
 }

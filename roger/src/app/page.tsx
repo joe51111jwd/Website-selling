@@ -13,26 +13,26 @@ export default function HomePage() {
     <>
       <SkyHero headline={home.headline} secondary={{ href: "#how", label: "See how it works" }} />
       <BandParallax />
-      <Band sky="noon" z={19} ink="dark" from="var(--hero-mist)">
+      <Band sky="noon" z={19} ink="dark" from="var(--hero-mist)" seam="day">
         <Statement />
       </Band>
-      <Band sky="above" z={18} ink="dark" id="how">
+      <Band sky="above" z={18} ink="dark" id="how" seam="warm">
         <Meet />
       </Band>
-      <Band sky="golden" z={17} ink="dark" id="examples">
+      <Band sky="golden" z={17} ink="dark" id="examples" seam="warm">
         <Examples />
       </Band>
-      <Band sky="dawn" z={16} ink="dark">
+      <Band sky="dawn" z={16} ink="dark" seam="dusk">
         <Compounds />
       </Band>
       <Testimonials audience="re" />
-      <Band sky="dusk" z={15} ink="light">
+      <Band sky="dusk" z={15} ink="light" seam="night">
         <Control />
       </Band>
-      <Band sky="night" z={14} ink="light" id="price">
+      <Band sky="night" z={14} ink="light" id="price" seam="night">
         <Price />
       </Band>
-      <Band sky="night" z={13} ink="light">
+      <Band sky="night" z={13} ink="light" seam="night">
         <HomeQuestions />
       </Band>
       <Band sky="night" z={12} ink="light" last>

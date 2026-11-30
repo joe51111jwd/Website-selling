@@ -14,6 +14,7 @@ export function Band({
   ink,
   from,
   last,
+  seam = "day",
   id,
   className = "",
   children,
@@ -25,6 +26,8 @@ export function Band({
   from?: string;
   /** the last band does not dissolve away at its bottom */
   last?: boolean;
+  /** the light on the clouds that drift across the join into the next chapter */
+  seam?: "day" | "warm" | "dusk" | "night";
   id?: string;
   className?: string;
   children: ReactNode;
@@ -42,6 +45,12 @@ export function Band({
       {from ? <div className="band-from" aria-hidden="true" /> : null}
       <div className="band-grain" aria-hidden="true" />
       {children}
+      {last ? null : (
+        <div className="seam" data-light={seam} aria-hidden="true">
+          <i className="seam-mist" />
+          <i className="seam-bank" />
+        </div>
+      )}
     </section>
   );
 }

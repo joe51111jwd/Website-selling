@@ -7,21 +7,21 @@ export const statement =
 
 // Who does the work. Kept to one line each; the full story is on /how-it-works.
 export const meet = {
-  title: "Two AI agents do the work",
+  title: "Meet Zack and Cora",
   agents: [
     {
       key: "zack" as const,
       when: "Every Sunday",
       name: "Zack",
-      role: "reviews your week",
+      is: "The AI agent that reviews your week.",
       body: "He reads your AI agents\u2019 past seven days and writes up what worked, with private details removed.",
     },
     {
       key: "cora" as const,
       when: "Every Monday",
       name: "Cora",
-      role: "picks your three ideas",
-      body: "She reads what worked for everyone and picks the three ideas that fit you best. That is your Cora Curation.",
+      is: "The AI agent that picks your three ideas.",
+      body: "She reads what worked for everyone and picks the three that fit you best. That is your Cora Curation.",
     },
   ],
   you: "You say yes to the ones you like, and your AI agents set them up.",
@@ -29,6 +29,25 @@ export const meet = {
 };
 
 export const examplesTitle = "Cora Curation examples";
+// Three facts per example, read off its v1 playbook (Trigger, Output, Guardrails).
+export const examplesFacts: Record<string, [string, string][]> = {
+  "On-demand video creation": [
+    ["Runs", "When you share an album link"],
+    ["You get", "3 Reels to approve, then a posting plan"],
+    ["Never", "Posts or schedules for you"],
+  ],
+  "20 new prospects every day": [
+    ["Runs", "Every weekday at 8:30 AM"],
+    ["You get", "20 unsent drafts and an updated tracker"],
+    ["Never", "Sends an email"],
+  ],
+  "A printed daily paper for the family": [
+    ["Runs", "Every morning, before breakfast"],
+    ["You get", "One printed page"],
+    ["Never", "Prints anything private"],
+  ],
+};
+
 export const examplesShort: Record<string, string> = {
   "On-demand video creation": "Share a batch of phone photos and clips. Your AI agent picks what works, studies what top accounts post, and makes finished Reels in that style.",
   "20 new prospects every day": "Each weekday morning your AI agent researches the next 20 prospects and leaves a personal first email for each in your Drafts, unsent.",
