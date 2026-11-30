@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { ClosingBand } from "@/components/v3/blocks";
 import { Questions } from "@/components/v3/questions";
-import { Wash } from "@/components/v3/wash";
 import { siteConfig } from "@/data/config";
 import { faqGroups, faqIntro, faqs, home } from "@/data/v3-copy";
 
@@ -12,14 +11,12 @@ const slug = (g: string) => g.toLowerCase().replace(/[^a-z]+/g, "-");
 export default function FaqPage() {
   return (
     <>
-      <Wash>
-        <section className="page-top" style={{ paddingBottom: "clamp(3.5rem, 9vh, 6rem)" }}>
-          <div className="wrap">
-            <h1 className="t-display">Questions</h1>
-            <p className="t-lead" style={{ marginTop: "1.25rem", maxWidth: "32rem" }}>{faqIntro}</p>
-          </div>
-        </section>
-      </Wash>
+      <section className="sky sky-c sky-fade page-top page-sky" data-tone="sky">
+        <div className="wrap">
+          <h1 className="t-display">Questions</h1>
+          <p className="t-lead" style={{ marginTop: "1.25rem", maxWidth: "32rem" }}>{faqIntro}</p>
+        </div>
+      </section>
       <section className="ground" data-tone="ground" style={{ paddingBlock: "clamp(3rem, 8vh, 5rem) clamp(5rem, 12vh, 9rem)" }}>
         <div className="wrap faq-grid">
           <nav className="faq-nav" aria-label="Question groups">

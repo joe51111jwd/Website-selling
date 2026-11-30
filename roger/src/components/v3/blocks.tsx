@@ -8,7 +8,7 @@ import { StartLink } from "./start-link";
 
 export function PriceChapter({ path }: { path?: StartPath }) {
   return (
-    <section id="price" style={{ paddingBlock: "clamp(4rem, 12vh, 8rem) clamp(5rem, 14vh, 9rem)" }}>
+    <section id="price" className="chapter ground" data-tone="ground">
       <PriceBlock path={path} />
     </section>
   );
@@ -32,7 +32,7 @@ export function QuestionsChapter({ audience }: { audience: FaqAudience }) {
 
 export function ClosingBand({ line, path }: { line: string; path?: StartPath }) {
   return (
-    <section className="sky closing" data-tone="sky">
+    <section className="sky closing" data-tone="ground">
       <div className="wrap">
         <Reveal>
           <h2 className="t-display" style={{ maxWidth: "50rem", marginInline: "auto" }}>{line}</h2>
@@ -68,7 +68,7 @@ export function Testimonials({ audience }: { audience: "re" | "agents" }) {
 /** The band that goes above the footer of the existing /library page (spec A.12). */
 export function LibraryBand() {
   return (
-    <section className="sky closing" data-tone="sky">
+    <section className="sky closing" data-tone="ground">
       <div className="wrap">
         <h2 className="t-h2" style={{ maxWidth: "44rem", marginInline: "auto" }}>{libraryBand}</h2>
         <div style={{ marginTop: "2.25rem" }}><StartLink>{ctaLong}</StartLink></div>

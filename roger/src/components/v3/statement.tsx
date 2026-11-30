@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type CSSProperties } from "react";
 
-/** Three short statements. The words take their ink as the reader scrolls through them. */
+/** Two short lines, set large on the sky. The words fill in as they come up the screen. */
 export function Statement({ lines }: { lines: string[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const total = lines.join(" ").split(" ").length;
@@ -13,9 +13,8 @@ export function Statement({ lines }: { lines: string[] }) {
     let raf = 0;
     const read = () => {
       raf = 0;
-      const r = el.getBoundingClientRect();
-      const span = r.height - window.innerHeight;
-      const p = Math.min(1, Math.max(0, (-r.top + window.innerHeight * 0.35) / (span + window.innerHeight * 0.35)));
+      const vh = window.innerHeight;
+      const p = Math.min(1, Math.max(0, (vh * 0.95 - el.getBoundingClientRect().top) / (vh * 0.6)));
       el.style.setProperty("--p", p.toFixed(4));
     };
     const on = () => (raf ||= requestAnimationFrame(read));
@@ -30,19 +29,17 @@ export function Statement({ lines }: { lines: string[] }) {
 
   let i = 0;
   return (
-    <section className="statement ground" data-tone="ground" ref={ref} style={{ "--n": total } as CSSProperties}>
-      <div className="statement-pin">
-        <div className="wrap">
-          {lines.map((line) => (
-            <p key={line} aria-label={line}>
-              {line.split(" ").map((w) => (
-                <span key={i} aria-hidden="true">
-                  <span className="sw" style={{ "--i": i++ } as CSSProperties}>{w}</span>{" "}
-                </span>
-              ))}
-            </p>
-          ))}
-        </div>
+    <section className="say" data-tone="sky" ref={ref} style={{ "--n": total } as CSSProperties}>
+      <div className="wrap">
+        {lines.map((line) => (
+          <p key={line} aria-label={line}>
+            {line.split(" ").map((w) => (
+              <span key={i} aria-hidden="true">
+                <span className="sw" style={{ "--i": i++ } as CSSProperties}>{w}</span>{" "}
+              </span>
+            ))}
+          </p>
+        ))}
       </div>
     </section>
   );

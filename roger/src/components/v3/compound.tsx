@@ -7,19 +7,22 @@ import { useEffect, useRef, useState } from "react";
  * Scroll walks weeks 1 to 3 one at a time, holds on week 3 (9 to 12), then runs to
  * week 26 (78 to 81). The frames are a rendered sequence played on a canvas.
  * Under reduced motion the same two states are shown as stills.
+ *
+ * This is where the page lands: the top of the stage is still sky, and the plain the wall
+ * stands on is the same ivory the rest of the page is set on.
  */
 const FRAMES = 93;
 const HOLD = 34; // week 3 has landed and settled
 /** The run from week 4 on was rendered one frame per week. */
 const has = (f: number) => f <= 36 || f % 2 === 0;
-const src = (f: number) => `/bricks/f${String(f).padStart(3, "0")}.webp`;
+const src = (f: number) => `/bricks/f${String(f).padStart(3, "0")}.webp?v=4`;
 
 /** Which frame a scroll position shows. */
 function frameAt(p: number) {
-  if (p < 0.05) return 0;
-  if (p < 0.38) return ((p - 0.05) / 0.33) * HOLD;
-  if (p < 0.5) return HOLD;
-  if (p < 0.9) return HOLD + ((p - 0.5) / 0.4) * (FRAMES - 1 - HOLD);
+  if (p < 0.03) return 0;
+  if (p < 0.36) return ((p - 0.03) / 0.33) * HOLD;
+  if (p < 0.46) return HOLD;
+  if (p < 0.92) return HOLD + ((p - 0.46) / 0.46) * (FRAMES - 1 - HOLD);
   return FRAMES - 1;
 }
 /** Which week has landed by a frame. Matches the timing the sequence was rendered with. */
@@ -107,9 +110,10 @@ export function Compound({ title, line }: { title: string; line: string }) {
   }, []);
 
   return (
-    <section aria-labelledby="compounds">
+    <section className="landing" aria-labelledby="compounds" data-tone="ground">
       <div className="compound-track" ref={track}>
         <div className="compound-pin">
+          <div className="plain" aria-hidden="true" />
           <div className="wrap compound-grid">
             <div className="compound-copy">
               <h2 id="compounds" className="t-h2">{title}</h2>

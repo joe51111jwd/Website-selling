@@ -3,7 +3,7 @@ import { siteConfig } from "@/data/config";
 
 export default function robots(): MetadataRoute.Robots {
   // Preview deployments are never indexed.
-  if (process.env.VERCEL_ENV !== "production") return { rules: { userAgent: "*", disallow: "/" } };
+  if (process.env.ROGER_LIVE !== "1") return { rules: { userAgent: "*", disallow: "/" } };
   return {
     rules: {
       userAgent: "*",

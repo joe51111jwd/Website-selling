@@ -10,18 +10,18 @@ import { Reveal } from "./reveal";
 export function Monday({ title, line, ideas = sampleIdeas }: { title: string; line: string; ideas?: Idea[] }) {
   if (!ideas.length) return null;
   return (
-    <section style={{ paddingBottom: "clamp(4rem, 12vh, 8rem)", paddingTop: "clamp(3rem, 8vh, 5rem)" }}>
+    <section className="monday2" data-tone="sky">
       <div className="wrap">
-        <div className="center-head">
-          <h2 className="t-h2">{title}</h2>
-          <p className="t-lead ink-2" style={{ marginTop: "1rem" }}>{line}</p>
-        </div>
+        <Reveal className="center-head">
+          <h2 className="t-h2 on-sky">{title}</h2>
+          <p className="t-lead on-sky-small" style={{ marginTop: "0.75rem" }}>{line}</p>
+        </Reveal>
         <div className="monday-list">
           {ideas.map((idea, i) => (
-            <Reveal key={idea.id} delay={i * 0.12} style={{ display: "flex" }}><IdeaCard idea={idea} index={i} /></Reveal>
+            <Reveal key={idea.id} delay={i * 0.1} style={{ display: "flex" }}><IdeaCard idea={idea} index={i} /></Reveal>
           ))}
         </div>
-        <p className="t-meta ink-2" style={{ marginTop: "1.5rem", textAlign: "center" }}>
+        <p className="t-meta on-sky-small" style={{ marginTop: "1.25rem", textAlign: "center" }}>
           A sample list with private details removed. Time figures are estimates from other users&rsquo; runs.
         </p>
       </div>

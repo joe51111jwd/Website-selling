@@ -16,9 +16,9 @@ const links = [
 ];
 
 // Pages that open on a sky plate, so the header is right before the first scroll is read.
-const skyTop = ["/", "/agents", "/pricing"];
+const skyTop = ["/", "/agents", "/pricing", "/faq"];
 const nightTop = ["/zack", "/how-it-works"];
-const washTop = ["/faq"];
+const washTop: string[] = [];
 
 // No header button on /start/*, /signin and /app/* (spec A.3). Unlisted pages keep their
 // own exclusion through navFor(path) in the live header; merge this file into that one.
@@ -89,7 +89,7 @@ export function SiteHeader() {
             onClick={() => {
               const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
               document.documentElement.dataset.theme = next;
-              try { localStorage.setItem("roger.theme", next); } catch {}
+              try { localStorage.setItem("roger.theme2", next); } catch {}
             }}
           >
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">

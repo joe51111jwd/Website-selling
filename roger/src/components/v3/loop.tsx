@@ -38,23 +38,23 @@ const scenes: Record<SceneKey, ReactNode> = {
   ),
 };
 
-/** The weekly loop as three equal steps. A sky panel, a small piece of the product on it, and little text. */
+/** The weekly loop as three equal paper cards on the sky: a small piece of the product, then a few words. */
 export function Loop({ title, steps, note }: { title: string; steps: Step[]; note?: ReactNode }) {
   return (
-    <section id="how" className="chapter ground-2" data-tone="ground">
+    <section id="how" className="loop2" data-tone="sky">
       <div className="wrap">
-        <Reveal><h2 className="t-h2" style={{ maxWidth: "36rem" }}>{title}</h2></Reveal>
+        <Reveal><h2 className="t-h2 on-sky">{title}</h2></Reveal>
         <ol className="loop-grid">
           {steps.map((s, i) => (
-            <Reveal as="li" className="step" key={s.title} delay={i * 0.12}>
+            <Reveal as="li" className="step paper" key={s.title} delay={i * 0.1}>
               <div className="step-plate" aria-hidden="true">{scenes[s.scene]}</div>
               <p className="step-num">0{i + 1} · {s.when}</p>
               <h3 className="t-title">{s.title}</h3>
-              <p className="t-small ink-2">{s.body}</p>
+              <p className="t-small">{s.body}</p>
             </Reveal>
           ))}
         </ol>
-        {note && <p className="ink-2" style={{ marginTop: "clamp(2rem, 5vh, 3rem)" }}>{note}</p>}
+        {note && <p className="loop-note">{note}</p>}
       </div>
     </section>
   );
