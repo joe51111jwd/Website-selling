@@ -352,7 +352,7 @@ def folds_for(sp, side_sign, rng):
     # sleeve-head compression just outside the armhole seam
     for k in range(2):
         p0 = S + (0.018 + 0.02 * k, -0.035 - 0.05 * k)
-        F.append(dict(pts=[m(p0), m(p0 + (0.025, -0.02)), m(p0 + (0.05, -0.03))], a=-0.0030 * j(), w=0.004, sharp=True, taper=(0.2, 0.4)))
+        F.append(dict(pts=[m(p0), m(p0 + (0.025, -0.02)), m(p0 + (0.05, -0.03))], a=-0.0022 * j(), w=0.010, taper=(0.3, 0.5)))
     # lower body drape: long soft vertical waves towards the hem
     for x0, a in ((0.20, 0.0055), (0.12, -0.0045), (0.05, 0.004)):
         F.append(dict(pts=[m((x0 + rng.normal(0, 0.01), -0.05)), m((x0 + 0.01, -0.22)), m((x0 + 0.02 + rng.normal(0, 0.01), -0.38))],
@@ -757,7 +757,7 @@ def garment_material(slug, g):
         st = b.math("MAXIMUM", st, b.math("MULTIPLY", stitch(lay[0], lay[1], 0.018), b.math("GREATER_THAN", lay[0], 0)))
     # hem fold ridges / grooves (height)
     hem_fold = b.math("MULTIPLY", b.lt(hem[0], 0.029 if not sp.get("waistband") else 0.0, 0.002), 0.00018)
-    groove = b.math("MULTIPLY", b.band(arm[0], -0.0016, 0.0016, 0.0015), -0.00035)
+    groove = b.math("MULTIPLY", b.lt(arm[0], 0.0028, 0.003), -0.00012)
     height = b.math("ADD", rib_h, hem_fold)
     height = b.math("ADD", height, groove)
     height = b.math("ADD", height, b.math("MULTIPLY", st, -0.00010))
