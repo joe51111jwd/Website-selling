@@ -433,6 +433,7 @@ export function openPlaylist() {
   const fns: (() => void)[] = [];
   const body = el(`<div class="apl">
     <ol class="apl__rows" role="listbox" aria-multiselectable="true" tabindex="0" aria-label="Playlist"></ol>
+    <div class="apl__vis" aria-hidden="true"><canvas></canvas><p class="apl__idle">PRESS PLAY</p></div>
     <div class="apl__bar">
       <span class="apl__menus">
         <button type="button" class="abtn" data-m="add" aria-haspopup="menu">ADD</button><button type="button" class="abtn" data-m="rem" aria-haspopup="menu">REM</button><button type="button" class="abtn" data-m="sel" aria-haspopup="menu">SEL</button><button type="button" class="abtn" data-m="misc" aria-haspopup="menu">MISC</button>
@@ -568,6 +569,25 @@ export function openPlaylist() {
     if (t.textContent !== s) t.textContent = s;
   }, 200);
   fns.push(() => clearInterval(iv));
+  // phones: the room the list doesn't need shows the classic analyzer (hidden on desktop, where Visuals is its own window)
+  const vis = body.querySelector<HTMLElement>(".apl__vis")!;
+  const vc = vis.querySelector("canvas")!;
+  const vg = vc.getContext("2d", { alpha: false })!;
+  const idle = vis.querySelector<HTMLElement>(".apl__idle")!;
+  let vraf = 0;
+  const vframe = () => {
+    vraf = requestAnimationFrame(vframe);
+    if (document.hidden || !vis.offsetParent) return;
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    const W = Math.round(vc.clientWidth * dpr), H = Math.round(vc.clientHeight * dpr);
+    if (W < 40 || H < 40) return;
+    if (vc.width !== W || vc.height !== H) ((vc.width = W), (vc.height = H));
+    classic(vg, W, H, dpr, radio.playing);
+  };
+  vraf = requestAnimationFrame(vframe);
+  const idleSync = () => (idle.hidden = radio.playing);
+  idleSync();
+  fns.push(radio.on(idleSync), () => cancelAnimationFrame(vraf));
   openWindow({ id: "playlist", title: "WLZR.TV PLAYLIST", theme: "music", head: "music", body, width: WIN_W.music(), resizable: true, minH: 160, tabs: MUSIC_TABS(), shade: musicShade(fns) });
   lifetime("playlist", body, fns);
 }
