@@ -16,7 +16,6 @@ const ICONS: { id: HeadId; label: string; key: string; lw: number }[] = [
 ];
 const pix = (src: string, cls = "") => `<img${cls && ` class="${cls}"`} src="brand/${src}.svg" alt="" draggable="false">`;
 
-const phone = () => innerWidth < 760;
 type Section = HeadId | "stack" | null;
 
 const app = document.getElementById("app")!;
@@ -43,7 +42,7 @@ const isHead = (s: string): s is HeadId => (ALL as string[]).includes(s);
 
 /** Phones: which edge each section's control band docks to. */
 function dockFor(id: HeadId) {
-  if (!phone()) return "left" as const; // short and wide: a phone on its side
+  if (innerWidth > innerHeight) return "left" as const; // a phone on its side: control left, content right
 
   return id === "music" || id === "video" ? ("bottom" as const) : ("top" as const);
 }
@@ -147,10 +146,9 @@ setSectionOpener((id) => enter(id, iconFor(id)?.getBoundingClientRect()));
 /** A desktop icon (or its number key): open the section, or close it if it is already in front. */
 function toggleSection(id: HeadId) {
   if (compact()) return current === id ? leaveAll() : enter(id);
-  if (!isOpen(id)) return enter(id, iconFor(id)?.getBoundingClientRect());
-  const front = openHeads().sort((a, c) => Number(headEl(c)?.style.zIndex) - Number(headEl(a)?.style.zIndex))[0];
-  if (front === id) leave(id);
-  else enter(id);
+  // one click opens a section, the next click on its icon puts it away (even when another player is in front)
+  if (isOpen(id)) return leave(id);
+  enter(id, iconFor(id)?.getBoundingClientRect());
 }
 
 const icons = [...app.querySelectorAll<HTMLElement>(".icon")];

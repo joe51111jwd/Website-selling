@@ -16,6 +16,7 @@ import { hotAction, mountScreen } from "./screens";
 import { deskArea } from "./ui";
 import { closeWindowsOf, compact, headMoved, headRaised, onWindow, redock, setHeadGeometry, type HeadKey } from "./win";
 import { raise } from "./z";
+import { mountSpeakers } from "./speakers";
 
 export type HeadId = HeadKey;
 // Opening order for "all heads": music first so it sits behind the others, as in the deck.
@@ -137,6 +138,7 @@ class Head {
     this.screens();
     this.hotspots();
     this.leds();
+    if (id === "music") this.cleanups.push(mountSpeakers(this.el.querySelector(".head__over")!, this.img, this.d.aspect));
     this.setDock(dock);
     if (!dock) this.spawn(from ?? null);
     raise(el);

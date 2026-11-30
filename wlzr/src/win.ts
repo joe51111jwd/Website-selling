@@ -71,7 +71,9 @@ const hooks = new Set<(id: string, open: boolean) => void>();
 let headRect: (h: HeadKey) => DOMRect | null = () => null;
 let headZ: (h: HeadKey) => number = () => 0;
 
-export const compact = () => innerWidth < 760 || innerHeight < 520;
+/** Phones (either way up) and portrait tablets: one section at a time, its control band docked to an edge
+ *  and its window as a full-screen sheet. Wide screens get the free-floating desktop. */
+export const compact = () => innerWidth < 760 || innerHeight < 520 || (innerWidth < 1100 && innerHeight > innerWidth * 1.15);
 
 export function setHeadGeometry(rect: (h: HeadKey) => DOMRect | null, z: (h: HeadKey) => number) {
   headRect = rect;
