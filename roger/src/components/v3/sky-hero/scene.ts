@@ -65,12 +65,12 @@ uniform float uRefract;
 uniform float uMagnify;
 uniform float uFrost;
 uniform float uSplit;
+uniform float uSat;
 uniform vec2 uLight;
 uniform vec2 uHot;
 uniform float uHotAmt;
 uniform vec3 uTint;
 uniform float uTintAmt;
-uniform float uLift;
 uniform float uFade;
 varying vec2 vUv;
 
@@ -89,20 +89,20 @@ void main() {
   float alpha = clamp(0.5 - d / aa, 0.0, 1.0);
   if (alpha <= 0.0) discard;
 
-  // outward normal of the outline, in the pane's plane
+  // outward normal of the nearest edge
   vec2 e = vec2(0.6, 0.0);
   vec2 n = vec2(sdBox(p + e.xy, hb, uRadius) - sdBox(p - e.xy, hb, uRadius),
                 sdBox(p + e.yx, hb, uRadius) - sdBox(p - e.yx, hb, uRadius));
   n /= max(length(n), 1e-4);
-
   float inside = max(-d, 0.0);
-  float t = clamp(1.0 - inside / uBevel, 0.0, 1.0);     // 0 on the flat, 1 at the very edge
-  float rim = 1.0 - pow(max(1.0 - pow(t, 4.0), 0.0), 0.25); // squircle: flat for longer, then steep
 
-  // where to look, in the pane's own pixels: the rim reaches outward, the flat magnifies a touch
-  vec2 off = n * (uRefract * rim) - p * uMagnify;
+  // a convex bezel: steep at the rim, flat by uBevel px in. Light is always pulled inward,
+  // so the glass only ever shows what is behind it, never what is beside it.
+  float s = clamp(inside / uBevel, 0.0, 1.0);
+  float bend = pow(1.0 - s, 2.4) * clamp(inside * 0.8, 0.0, 1.0);
+  vec2 off = -n * (uRefract * bend) - p * uMagnify;
 
-  // pane pixels to screen pixels (handles the pane's tilt and depth)
+  // pane pixels to screen pixels (handles tilt and depth)
   vec2 jx = dFdx(p), jy = dFdy(p);
   float det = jx.x * jy.y - jy.x * jx.y;
   vec2 offS = vec2(jy.y * off.x - jy.x * off.y, -jx.y * off.x + jx.x * off.y) / det;
@@ -110,39 +110,42 @@ void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
   vec2 o = offS / uRes;
   vec2 fr = vec2(uFrost) / uRes;
-  float split = uSplit * rim;
-
   vec3 col = vec3(0.0);
-  vec2 taps[12];
-  taps[0] = vec2(-0.326, -0.406); taps[1] = vec2(-0.840, -0.074); taps[2] = vec2(-0.696, 0.457);
-  taps[3] = vec2(-0.203, 0.621);  taps[4] = vec2(0.962, -0.195);  taps[5] = vec2(0.473, -0.480);
-  taps[6] = vec2(0.519, 0.767);   taps[7] = vec2(0.185, -0.893);  taps[8] = vec2(0.507, 0.064);
-  taps[9] = vec2(0.896, 0.412);   taps[10] = vec2(-0.322, -0.933); taps[11] = vec2(-0.792, -0.598);
-  for (int i = 0; i < 12; i++) {
-    vec2 q = uv + o + taps[i] * fr;
-    col.r += scene(q + o * split).r;
-    col.g += scene(q).g;
-    col.b += scene(q - o * split).b;
+  vec2 taps[8];
+  taps[0] = vec2(-0.613, 0.617); taps[1] = vec2(0.170, -0.040); taps[2] = vec2(-0.299, 0.791); taps[3] = vec2(0.645, 0.493);
+  taps[4] = vec2(-0.651, 0.717); taps[5] = vec2(0.421, 0.027); taps[6] = vec2(-0.817, -0.271); taps[7] = vec2(-0.705, -0.668);
+  for (int i = 0; i < 8; i++) {
+    vec2 q = uv + taps[i] * fr;
+    col.r += scene(q + o * (1.0 + uSplit)).r;
+    col.g += scene(q + o).g;
+    col.b += scene(q + o * (1.0 - uSplit)).b;
   }
-  col /= 12.0;
+  col /= 8.0;
 
-  // body of the glass
-  col = mix(col, uTint, uTintAmt) * uLift;
+  // saturate what comes through, then the faintest tint
+  float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  col = max(mix(vec3(l), col, uSat), 0.0);
+  col = mix(col, uTint, uTintAmt);
 
-  // light: the curved edge is shaded like a lens (lighter toward the light, darker away), with one
-  // thin highlight where it faces the light and a faint one on the far side. No white border.
-  float facing = dot(n, uLight);
-  float edge = smoothstep(0.55, 1.0, t);                       // the outermost part of the rim
-  float shade = rim * facing * 0.10;
-  float spec = pow(max(facing, 0.0), 8.0) * pow(edge, 3.0) * 0.55;
-  float back = pow(max(-facing, 0.0), 8.0) * pow(edge, 4.0) * 0.1;
-  float line = (1.0 - smoothstep(0.0, 1.2 * aa, inside)) * pow(max(facing, 0.0), 3.0) * 0.3;
+  // the rim: one crisp pixel, bright toward the light and on the opposite corner, clear between
+  float px = 1.0 - smoothstep(0.0, 1.25 * aa, inside);
+  float diag = clamp(dot(normalize(p + 1e-4), uLight) * 0.5 + 0.5, 0.0, 1.0);   // 1 toward the light, 0 away
+  float rimA = diag > 0.5 ? mix(0.0, 0.9, smoothstep(0.62, 1.0, diag)) : mix(0.0, 0.62, smoothstep(0.38, 0.0, diag));
+  // an inner top highlight and a faint glow just inside the edge
+  float top = (1.0 - smoothstep(0.0, 2.0 * aa, inside)) * max(dot(n, uLight), 0.0) * 0.35;
+  float glow = exp(-inside / 7.0) * 0.022;
+  // faint colour at the very edge, as a lens splits light
+  float fringe = exp(-inside / 2.2) * 0.22;
+  vec3 tintEdge = vec3(0.0);
+  tintEdge += vec3(1.0, 0.43, 0.67) * max(-n.x, 0.0);
+  tintEdge += vec3(0.31, 0.67, 1.0) * max(n.x, 0.0);
+  tintEdge += vec3(1.0, 0.93, 0.67) * max(n.y, 0.0) * 0.8;
+  tintEdge += vec3(0.47, 1.0, 0.86) * max(-n.y, 0.0) * 0.6;
+  col = mix(col, tintEdge, fringe * 0.5);
   float sigma = min(uSize.x, uSize.y) * 0.7;
   vec2 hp = p - uHot;
-  float sheen = uHotAmt * exp(-dot(hp, hp) / (2.0 * sigma * sigma)) * 0.05;
-  col *= 1.0 + shade;
-  col *= 1.0 - pow(max(-facing, 0.0), 1.5) * rim * 0.14;
-  col += vec3(1.0, 0.985, 0.96) * (spec + back + line + sheen);
+  float sheen = uHotAmt * exp(-dot(hp, hp) / (2.0 * sigma * sigma)) * 0.06;
+  col += vec3(1.0) * (px * rimA + top + glow + sheen);
 
   gl_FragColor = vec4(col, alpha * uFade);
   #include <colorspace_fragment>
@@ -420,17 +423,17 @@ export function createHeroScene(opts: SceneOptions) {
         uRes: { value: res },
         uSize: { value: new THREE.Vector2(w, h) },
         uRadius: { value: radius },
-        uBevel: { value: Math.min(38, h * 0.4) },
-        uRefract: { value: 64 },
-        uMagnify: { value: 0.06 },
-        uFrost: { value: 3.2 * renderer.getPixelRatio() },
-        uSplit: { value: 0.35 },
+        uBevel: { value: Math.max(10, Math.min(40, Math.min(w, h) * 0.3)) },
+        uRefract: { value: 0.45 * 1.25 * Math.max(10, Math.min(40, Math.min(w, h) * 0.3)) },
+        uMagnify: { value: 0.03 },
+        uFrost: { value: 1.6 * renderer.getPixelRatio() },
+        uSplit: { value: 0.04 },
+        uSat: { value: 1.5 },
         uLight: { value: new THREE.Vector2(-0.7, 0.7) },
         uHot: { value: new THREE.Vector2(0, 0) },
         uHotAmt: { value: 0 },
-        uTint: { value: new THREE.Color(input.tone === "dark" ? 0xf4f1ea : 0x15306e) },
-        uTintAmt: { value: input.tone === "dark" ? 0.2 : 0.1 },
-        uLift: { value: input.tone === "dark" ? 1.04 : 1.0 },
+        uTint: { value: new THREE.Color(input.tone === "dark" ? 0xffffff : 0x14285e) },
+        uTintAmt: { value: input.tone === "dark" ? 0.1 : 0.16 },
         uFade: { value: 0 },
       },
       vertexShader: glassVert,
@@ -447,8 +450,8 @@ export function createHeroScene(opts: SceneOptions) {
           uSize: { value: new THREE.Vector2(w + 140, h + 140) },
           uBox: { value: new THREE.Vector2(w - 10, h - 10) },
           uRadius: { value: radius },
-          uSoft: { value: 46 },
-          uAmt: { value: opts.dark ? 0.26 : 0.08 },
+          uSoft: { value: 30 },
+          uAmt: { value: opts.dark ? 0.3 : 0.16 },
           uColor: { value: new THREE.Color(opts.dark ? 0x000814 : 0x14285a) },
           uFade: { value: 0 },
         },
@@ -460,7 +463,7 @@ export function createHeroScene(opts: SceneOptions) {
     const g = new THREE.Group();
     g.add(halo);
     g.add(mesh);
-    halo.position.set(10, -16, -6);
+    halo.position.set(0, -12, -6);
     glass.add(g);
     items.push({
       kind: "pane",
