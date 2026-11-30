@@ -43,7 +43,10 @@ export type Video = {
   title: string;
   /** Length in seconds from the manifest (the player reads the real one once the file loads). */
   seconds: number | null;
+  /** H.264 mp4 path or URL. */
   src: string | null;
+  /** VP9 webm next to the mp4 (tried first: every browser, headless Chromium included, plays it). */
+  webm: string | null;
   poster: string | null;
   /** YouTube video id: plays in an embedded YouTube player instead of a file. */
   youtube: string | null;
@@ -79,6 +82,7 @@ export const VIDEOS: Video[] = [
     title: r.title || r.slug,
     seconds: typeof r.seconds === "number" ? r.seconds : null,
     src: `video/${r.slug}.mp4`,
+    webm: `video/${r.slug}.webm`,
     poster: `video/${r.slug}.webp`,
     youtube: null,
     shelf: r.shelf === "archive" ? "archive" : "current",
@@ -88,6 +92,7 @@ export const VIDEOS: Video[] = [
     title: y.title,
     seconds: null,
     src: null,
+    webm: null,
     poster: `https://i.ytimg.com/vi/${y.youtube}/hqdefault.jpg`,
     youtube: y.youtube,
     shelf: y.shelf ?? "archive",

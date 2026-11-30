@@ -21,7 +21,20 @@ export const ICON = {
   vol: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9h4l5-4v14l-5-4h-4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
 };
 
-export const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/**
+ * Desktop layout area for automatic placement: below the page top, above the SHOCK footer bar and left
+ * of the desktop icon column (both from the page shell, brand.css). Users may still drag things anywhere.
+ */
+export function deskArea() {
+  const vw = innerWidth, vh = innerHeight;
+  const foot = document.querySelector<HTMLElement>(".shock")?.getBoundingClientRect();
+  const icons = document.querySelector<HTMLElement>(".icons")?.getBoundingClientRect();
+  const r = icons && icons.width && icons.left > vw * 0.5 ? icons.left - 16 : vw - 8;
+  const b = foot && foot.height && foot.top > vh * 0.4 ? foot.top - 8 : vh - 8;
+  return { l: 8, t: 8, r, b, vw, vh };
+}
+
+export const reduced =() => matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 export const pad2 = (n: number) => String(n).padStart(2, "0");
 

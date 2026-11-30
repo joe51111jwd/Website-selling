@@ -66,7 +66,7 @@ export const tv = {
       if (tv.autoNext && VIDEOS.length > 1) tv.load(tv.cur + 1, true);
     });
     v.addEventListener("error", () => {
-      if (tv.cur >= 0 && v.getAttribute("src")) {
+      if (tv.cur >= 0 && (v.getAttribute("src") || v.networkState === HTMLMediaElement.NETWORK_NO_SOURCE)) {
         tv.failed.add(tv.cur);
         poke();
       }
@@ -98,12 +98,34 @@ export const tv = {
     tv.shelf = item.shelf;
     if (item.youtube) {
       v.pause();
+      v.replaceChildren();
       v.removeAttribute("src");
+      v.dataset.slug = "";
       v.load();
-    } else if (item.src) {
-      if (!v.src.endsWith(item.src)) {
-        v.src = item.src;
+    } else if (item.src || item.webm) {
+      if (v.dataset.slug !== item.slug) {
+        // <source> list: the VP9 webm first, then the H.264 mp4. The browser takes the first it can
+        // play; when the last one errors too there is nothing to show, and the screen says NO SIGNAL.
+        v.dataset.slug = item.slug;
+        v.removeAttribute("src");
+        tv.failed.delete(k);
+        const srcs = [
+          item.webm ? { src: item.webm, type: "video/webm" } : null,
+          item.src ? { src: item.src, type: "video/mp4" } : null,
+        ].filter((s): s is { src: string; type: string } => !!s);
+        v.replaceChildren(
+          ...srcs.map((s) => Object.assign(document.createElement("source"), { src: s.src, type: s.type })),
+        );
+        const last = v.lastElementChild as HTMLSourceElement | null;
+        last?.addEventListener("error", () => {
+          if (v.dataset.slug === item.slug) {
+            tv.failed.add(k);
+            tv.emit();
+          }
+        });
         if (item.poster) v.poster = item.poster;
+        else v.removeAttribute("poster");
+        v.load();
       }
       v.loop = tv.loop && !tv.autoNext;
       if (play) void v.play().catch(() => tv.emit());

@@ -472,6 +472,7 @@ function merchShow(ui: HTMLElement, ctx: Ctx) {
     const p = merch.product();
     const key = p ? p.slug : `none:${merch.cat}`;
     ui.classList.toggle("is-empty", !p);
+    ui.classList.toggle("is-single", list.length <= 1);
     art.setAttribute("aria-label", p ? `Open ${p.title}` : `${merch.cat}: coming soon`);
     if (key !== shown) {
       shown = key;
