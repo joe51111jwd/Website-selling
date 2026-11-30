@@ -14,8 +14,9 @@ PYTHONDONTWRITEBYTECODE=1 /tmp/claude-0/bpyenv/bin/python wlzr/tools/blender/app
 PYTHONDONTWRITEBYTECODE=1 /tmp/claude-0/bpyenv/bin/python wlzr/tools/blender/apparel.py shock-tee-black --preview      # 560px look-dev render only
 ```
 
-Slugs: `camo-globe-longsleeve`, `shock-tee-black`, `wlzr-tee-white` (rendered and shipped); `shock-hoodie` is an
-experimental spec (hood roll, kangaroo pocket, rib waistband, drawcords) that has not been look-developed or rendered yet. Output:
+Slugs: `camo-globe-longsleeve`, `shock-tee-black`, `wlzr-tee-white`, `shock-hoodie` (hood resting behind the neck,
+kangaroo pocket, rib cuffs/waistband, flat drawcords with metal aglets; rendered without the Subdivision modifier on a
+denser base mesh because OpenSubdiv runs out of memory on the hood-mound topology). Output:
 `wlzr/public/merch/<slug>.webp` (1600x1600, alpha) and `<slug>-sm.webp` (480x480). The manifest
 fragment is `wlzr/public/merch/manifest.soft.json` (edited by hand).
 
@@ -41,13 +42,14 @@ auto-framing, a small shader-node builder, WebP export).
 Hard goods (transparent 1600px PNG, then WebP via PIL; same floating-product studio look as the apparel set):
 
 ```sh
-cd /tmp/claude-0/blender-cache/hg   # scratch dir for intermediates (globe mask, maps, PNG renders)
-pdftocairo -png -r 450 -f 3 -l 3 -gray "wlzr/_feedback/originals/LOGOS/Copy of MAJOR_LAZER+GLOBES_Updated.pdf" globes3
-#   crop the clean (left) globe to a square white-on-black mask -> globe_clean_mask.png
-/tmp/claude-0/bpyenv/bin/python wlzr/tools/blender/embroidery_maps.py globe_clean_mask.png emb 2048
-/tmp/claude-0/bpyenv/bin/python wlzr/tools/blender/hardgoods.py hat 1600 128 hat.png        # globe-dad-hat
-/tmp/claude-0/bpyenv/bin/python wlzr/tools/blender/hardgoods.py vinyl 1600 110 vinyl.png    # shock-vinyl
-/tmp/claude-0/bpyenv/bin/python wlzr/tools/blender/hardgoods.py cassette 1600 96 cas.png    # wlzr-cassette
+H=/tmp/claude-0/blender-cache/hg   # intermediates (globe mask, embroidery maps, PNG renders); run from the repo root
+pdftocairo -png -r 450 -f 3 -l 3 -gray "wlzr/_feedback/originals/LOGOS/Copy of MAJOR_LAZER+GLOBES_Updated.pdf" $H/globes3
+#   crop the clean (left) globe to a square white-on-black mask -> $H/globe_clean_mask.png
+/tmp/claude-0/bpyenv/bin/python wlzr/tools/blender/embroidery_maps.py $H/globe_clean_mask.png $H/emb 2048
+/tmp/claude-0/bpyenv/bin/python wlzr/tools/blender/hardgoods.py hat 1600 128 $H/hat.png        # globe-dad-hat
+/tmp/claude-0/bpyenv/bin/python wlzr/tools/blender/hardgoods.py vinyl 1600 110 $H/vinyl.png    # shock-vinyl
+/tmp/claude-0/bpyenv/bin/python wlzr/tools/blender/hardgoods.py cassette 1600 96 $H/cas.png    # wlzr-cassette
+#   then WebP export (q88, alpha) to wlzr/public/merch/<slug>.webp + <slug>-sm.webp (480px): common.save_webp
 ```
 
 - Hat: the six-panel crown is a parametric surface (superellipse dome, centre-back drift, collapsed
@@ -69,18 +71,23 @@ Video loops (1280x720, 24 fps, every motion periodic in the loop length so the M
 
 ```sh
 /tmp/claude-0/bpyenv/bin/python wlzr/tools/blender/video.py wlzr-ident still 45 16 test.png 50   # look-dev frame
-/tmp/claude-0/bpyenv/bin/python wlzr/tools/blender/video.py wlzr-ident anim 1 96 16 /tmp/claude-0/blender-cache/vid/ident_frames
+SCALE=75 /tmp/claude-0/bpyenv/bin/python wlzr/tools/blender/video.py wlzr-ident anim 1 96 12 /tmp/claude-0/blender-cache/vid/ident_v2_frames
 SCALE=75 /tmp/claude-0/bpyenv/bin/python wlzr/tools/blender/video.py shock-visualizer anim 1 96 12 /tmp/claude-0/blender-cache/vid/shock_frames
-wlzr/tools/blender/encode_video.sh /tmp/claude-0/blender-cache/vid/ident_frames wlzr-ident 48
-wlzr/tools/blender/encode_video.sh /tmp/claude-0/blender-cache/vid/shock_frames shock-visualizer 13
+wlzr/tools/blender/encode_video.sh /tmp/claude-0/blender-cache/vid/ident_v2_frames wlzr-ident 48 18
+wlzr/tools/blender/encode_video.sh /tmp/claude-0/blender-cache/vid/shock_frames shock-visualizer 3 18
+# -> public/video/<slug>.mp4 (H.264 yuv420p, +faststart), <slug>.webm (VP9 crf 33), <slug>.webp poster
 ```
 
-- `wlzr-ident`: the clean globe from `globes_p3.svg`, extruded and bevelled as dark chrome, swaying on a
-  sine; green and blue laser fans (emissive beams with length falloff) from two sources; the red
-  WLZR.TV mark flickers on and fades out inside the loop; CPU compositor fog glow, lens dispersion,
-  vignette; grain is added by ffmpeg.
+- `wlzr-ident` (v2, `IDENT_V=2`, the default; `IDENT_V=1` is the first black-void cut): the clean globe from
+  `globes_p3.svg`, extruded and bevelled as dark chrome, swaying on a sine; a hidden "chrome card" behind the
+  camera (horizon band + two verticals) and a red rim give it moving highlight streaks; green and blue laser
+  fans (thin emissive cores + soft centre-weighted halo sleeves that fake haze scattering) rise from two
+  sources on a wet black floor that reflects beams, globe and mark; the red WLZR.TV mark flickers on and is
+  fully dark again before the loop wraps; CPU compositor fog glow, lens dispersion, vignette; grain is added
+  by ffmpeg. Rendered at 75% (960x540), 12 spp, upscaled to 1280x720 in the encode.
 - `shock-visualizer`: the Shock The System lockup (`shock_p-04_1_white.png`) as a displaced relief sign
   (white satin letters on a gloss black plate) in front of an acid-green LED bar wall, 120 bpm strobes,
   slow orbiting camera, glossy floor. Rendered at 75% (960x540) for CPU time and upscaled to 1280x720
-  in the encode.
+  in the encode. The lockup is used as a raster relief (displaced plate) because the SVG export's clipped
+  distress paths do not extrude cleanly.
 - Note: Blender 5.x needs `scene.render.compositor_device = "CPU"` here (no GPU / EGL in this box).

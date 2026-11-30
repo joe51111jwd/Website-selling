@@ -319,7 +319,36 @@ def build_ident(sc):
     g.parent = pivot
     V2 = os.environ.get("IDENT_V", "2") == "2"
     # v2: the chrome reflects only the brightest softboxes of a studio HDRI -> crisp streaks
-    wmap = dark_world(sc, 1.2, thresh=4.0) if V2 else dark_world(sc, 0.0)
+    wmap = dark_world(sc, 0.0)
+    if V2:
+        # chrome-logo card behind the camera: dark field with a hot horizon band and two soft verticals,
+        # so the flat faces pick up moving highlight streaks as the globe sways
+        bpy.ops.mesh.primitive_plane_add(size=1, location=(0, -14.0, 0.6), rotation=(math.radians(90), 0, 0))
+        card = bpy.context.active_object
+        card.name = "ChromeCard"
+        card.scale = (34, 14, 1)
+        cm = bpy.data.materials.new("ChromeCard")
+        nbc = C.NB(cm)
+        tcc = nbc.n("ShaderNodeTexCoord")
+        spc = nbc.n("ShaderNodeSeparateXYZ")
+        nbc.link(tcc.outputs["Generated"], spc.inputs["Vector"])
+        yb = nbc.math("SUBTRACT", spc.outputs["Y"], 0.50)
+        band = nbc.math("EXPONENT", nbc.math("MULTIPLY", nbc.math("MULTIPLY", yb, yb), -900.0))
+        glow = nbc.math("EXPONENT", nbc.math("MULTIPLY", nbc.math("MULTIPLY", yb, yb), -40.0))
+        xa = nbc.math("SUBTRACT", spc.outputs["X"], 0.30)
+        xb = nbc.math("SUBTRACT", spc.outputs["X"], 0.74)
+        v1 = nbc.math("EXPONENT", nbc.math("MULTIPLY", nbc.math("MULTIPLY", xa, xa), -2500.0))
+        v2 = nbc.math("EXPONENT", nbc.math("MULTIPLY", nbc.math("MULTIPLY", xb, xb), -1500.0))
+        tot = nbc.math("ADD", nbc.math("ADD", nbc.math("MULTIPLY", band, 14.0), nbc.math("MULTIPLY", glow, 0.15)),
+                       nbc.math("MULTIPLY", nbc.math("ADD", v1, v2), 3.0))
+        emc = nbc.n("ShaderNodeEmission")
+        emc.inputs["Color"].default_value = (0.85, 0.9, 1.0, 1)
+        nbc.link(tot, emc.inputs["Strength"])
+        nbc.output(emc.outputs[0])
+        card.data.materials.append(cm)
+        card.visible_camera = False
+        card.visible_diffuse = False
+        card.visible_shadow = False
 
     # red WLZR.TV mark, neon-like emissive cut-out
     img = bpy.data.images.load(f"{FB}/mockup_extracts/wlzr_tv_logo_red.png", check_existing=True)
@@ -336,7 +365,9 @@ def build_ident(sc):
     nb.link(nb.math("MULTIPLY", tex.outputs["Alpha"], strength_node.outputs[0]), e.inputs["Strength"])
     tr = nb.n("ShaderNodeBsdfTransparent")
     mix = nb.n("ShaderNodeMixShader")
-    nb.link(tex.outputs["Alpha"], mix.inputs["Fac"])
+    # fully transparent while the sign is off (no dark ghost letters over the lit floor)
+    on = nb.math("MINIMUM", nb.math("MULTIPLY", strength_node.outputs[0], 2.0), 1.0)
+    nb.link(nb.math("MULTIPLY", tex.outputs["Alpha"], on), mix.inputs["Fac"])
     nb.link(tr.outputs[0], mix.inputs[1])
     nb.link(e.outputs[0], mix.inputs[2])
     nb.output(mix.outputs[0])
@@ -349,12 +380,12 @@ def build_ident(sc):
     beams = []
     for side, mat in ((-1, green), (1, blue)):
         src = (side * 3.3, 2.5, -1.86 if V2 else -2.3)
-        hm = halo_mat(f"Halo{side}", (0.08, 1.0, 0.12) if side < 0 else (0.15, 0.25, 1.0), 0.9)
+        hm = halo_mat(f"Halo{side}", (0.08, 1.0, 0.12) if side < 0 else (0.15, 0.25, 1.0), 0.35)
         for i in range(5):
             b = make_beam(f"beam{side}{i}", src, mat, radius=0.0032)
             beams.append((b, side, i))
             if V2:
-                h = make_beam(f"halo{side}{i}", src, hm, radius=0.07, length=18.0)
+                h = make_beam(f"halo{side}{i}", src, hm, radius=0.05, length=18.0)
                 h.visible_glossy = False
                 beams.append((h, side, i))
         bpy.ops.mesh.primitive_uv_sphere_add(radius=0.035, location=src)
@@ -426,7 +457,7 @@ def build_ident(sc):
         flm, _ = emission_mat("FloorGlow", (0.12, 0.18, 0.6), 0.25)
         fl.data.materials.append(flm)
         fl.visible_camera = False
-    C.area_light("RimRed", (-3.5, 1.5, -1.2), (0, 0, 0), 1.5, 350, color=(1.0, 0.1, 0.08))
+    C.area_light("RimRed", (-4.0, 0.8, 0.6) if V2 else (-3.5, 1.5, -1.2), (0, 0, 0), 1.5, 350, color=(1.0, 0.1, 0.08))
     cam = C.camera("Cam", (0, -7.2, 0.35), (0, 0, -0.05), 42)
 
     def update(f):
@@ -455,7 +486,7 @@ def build_ident(sc):
         strength_node.outputs[0].default_value = 9.0 * s
 
     if V2:
-        compositor(sc, glow=0.8, streak=0.06, threshold=0.5, size=0.9)
+        compositor(sc, glow=0.8, streak=0.0, threshold=0.5, size=0.9)
     else:
         compositor(sc, glow=0.6, streak=0.0, threshold=0.6, size=0.9)
     return update

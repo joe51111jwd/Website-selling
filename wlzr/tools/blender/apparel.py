@@ -138,7 +138,7 @@ def spec_for(slug):
                     sleeve_in=[(0.342, -0.12), (0.316, 0.01)],
                     A=(0.287, 0.105), side=[(0.287, 0.105), (0.284, -0.12), (0.286, -0.318), (0.272, -0.352), (0.270, -0.400)],
                     hem=[(0.270, -0.400), (0.13, -0.403), (0.0, -0.404)],
-                    depthB=0.19, waistband=0.062, band_w=0.026,
+                    depthB=0.19, waistband=0.062, band_w=0.026, mesh_h=0.0040,
                     pocket=dict(top=-0.045, top_hw=0.120, open_bot=(0.205, -0.190), bot=-0.338))
     raise SystemExit("unknown slug " + slug)
 
@@ -405,7 +405,7 @@ def build_garment(slug, seed=3):
     sp = spec_for(slug)
     outline, flab = build_outline(sp, rng)
     neck = front_neckline(sp)
-    V, F = triangulate(outline, flab, neck)
+    V, F = triangulate(outline, flab, neck, h=sp.get("mesh_h", 0.0055))
     # classify boundary vertices
     A_, B_ = outline, np.roll(outline, -1, 0)
     seg_lab = np.maximum(flab, np.roll(flab, -1))  # segment open only if both ends open
@@ -470,6 +470,11 @@ def build_garment(slug, seed=3):
     verts = np.vstack([Vf, Vb])
     Ff = F[~in_neck]
     Fb = back_index[F][:, ::-1]
+    # triangles whose three corners all sit on seams would become a front/back face pair on the
+    # same vertices (a zero-volume pocket that breaks OpenSubdiv); drop both copies
+    allfix = fixed[F].all(1)
+    Fb = Fb[~allfix]
+    Ff = Ff[~allfix[~in_neck]]
     faces = np.vstack([Ff, Fb])
     used = np.zeros(len(verts), bool); used[faces.ravel()] = True
     remap = -np.ones(len(verts), int); remap[used] = np.arange(used.sum())
@@ -548,9 +553,10 @@ def make_mesh_object(name, g):
     sol.thickness = 0.0016
     sol.offset = -1.0
     sol.use_even_offset = True
-    sub = ob.modifiers.new("subd", "SUBSURF")
-    sub.levels = 1
-    sub.render_levels = 1
+    if not g["spec"].get("hoodie"):  # OpenSubdiv refuses the hood-mound topology; hoodie uses a denser base mesh
+        sub = ob.modifiers.new("subd", "SUBSURF")
+        sub.levels = 1
+        sub.render_levels = 1
     return ob
 
 
@@ -849,6 +855,11 @@ def garment_material(slug, g):
         col = b.mix(b.math("MULTIPLY", ink_a, b.math("MULTIPLY_ADD", grain.outputs["Fac"], 0.25, -0.08)), col, (0.0, 0.0, 0.0, 1))
 
     # ---- BSDF
+    if slug == "shock-hoodie":
+        # faint lift for the hood lining seen through the V opening (no light reaches it otherwise)
+        geo2 = b.n("ShaderNodeNewGeometry")
+        bsdf.inputs["Emission Color"].default_value = (0.012, 0.012, 0.013, 1)
+        b.l(geo2.outputs["Backfacing"], bsdf.inputs["Emission Strength"])
     if isinstance(col, tuple):
         bsdf.inputs["Base Color"].default_value = col
     else:
