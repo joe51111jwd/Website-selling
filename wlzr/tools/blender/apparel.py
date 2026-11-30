@@ -858,7 +858,7 @@ def garment_material(slug, g):
     if slug == "shock-hoodie":
         # faint lift for the hood lining seen through the V opening (no light reaches it otherwise)
         geo2 = b.n("ShaderNodeNewGeometry")
-        bsdf.inputs["Emission Color"].default_value = (0.012, 0.012, 0.013, 1)
+        bsdf.inputs["Emission Color"].default_value = (0.045, 0.045, 0.048, 1)
         b.l(geo2.outputs["Backfacing"], bsdf.inputs["Emission Strength"])
     if isinstance(col, tuple):
         bsdf.inputs["Base Color"].default_value = col
