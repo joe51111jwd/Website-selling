@@ -1,9 +1,10 @@
 import "./style.css";
 import "./brand.css";
-import { openMerch, openPlaylist, openTour, openVideo, setSectionOpener } from "./apps";
+import { openJump, openMerch, openPlaylist, openTour, openVideo, setSectionOpener } from "./apps";
 import { ALL, closeHead, headEl, initDrag, isOpen, onHeads, openHead, openHeads, prefetchHead, relayout, type HeadId } from "./heads";
 import { radio } from "./radio";
-import { closeEveryWindow, closeWindow, closeWindowsOf, compact, onWindow, openWindowIds, relayoutWindows, topWindow } from "./win";
+import { tv } from "./tv";
+import { closeEveryWindow, closeWindow, closeWindowsOf, compact, isWindowOpen, onWindow, openWindowIds, relayoutWindows, topWindow } from "./win";
 
 // Desktop icons: pixel art recovered from the deck. Icons sit on a 32 x 36 pixel canvas; lw is the
 // width of the label art in pixels (see public/brand and brand.css).
@@ -275,7 +276,9 @@ addEventListener("hashchange", () => {
 
 addEventListener("keydown", (e) => {
   const t = e.target as HTMLElement;
-  if (e.metaKey || e.ctrlKey || e.altKey || t.closest("input, textarea, select, [role=slider], [role=listbox]")) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || t.closest("input, textarea, select, [contenteditable]")) return;
+  // sliders, lists and menus keep their own arrow / space / home / end keys
+  if (t.closest("[role=slider], [role=listbox], [role=menu]") && (e.key.startsWith("Arrow") || [" ", "Home", "End", "Enter", "Delete", "Backspace"].includes(e.key))) return;
   const hit = ICONS.find((x) => x.key === e.key);
   if (hit) toggleSection(hit.id);
   if (e.key === "a" || e.key === "A") globeBtn ? globeBtn.click() : allHeads();
@@ -292,7 +295,49 @@ addEventListener("keydown", (e) => {
       if (front) leave(front);
     }
   }
+  playerKeys(e, t);
 });
+
+/**
+ * Classic player hotkeys: Z prev, X play, C pause, V stop, B next, Up / Down volume, Left / Right seek 5 s,
+ * J jump to file. They drive the Video Player when it is the front window, otherwise the music player
+ * while its head is out.
+ */
+function playerKeys(e: KeyboardEvent, t: HTMLElement) {
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (!["z", "x", "c", "v", "b", "j", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(k)) return;
+  const video = isWindowOpen("video") && topWindow() === "video";
+  if (!video && !isOpen("music")) return;
+  // arrows stay with whatever has focus inside the other windows (merch, tour, menus)
+  const inWin = t.closest<HTMLElement>(".win, .pmenu");
+  if (k.startsWith("Arrow") && inWin && !inWin.matches(".win--music, .win--id-video")) return;
+  if (k.startsWith("Arrow") && t.closest(".icons")) return;
+  e.preventDefault();
+  if (video) {
+    const v = tv.video();
+    if (k === "z") tv.load(tv.cur - 1, true);
+    if (k === "x") tv.cur === tv.sel && tv.cur >= 0 ? void v.play().catch(() => {}) : tv.load(tv.sel, true);
+    if (k === "c") v.pause();
+    if (k === "v") tv.stop();
+    if (k === "b") tv.load(tv.cur + 1, true);
+    if (k === "ArrowUp") v.volume = Math.min(1, v.volume + 0.05);
+    if (k === "ArrowDown") v.volume = Math.max(0, v.volume - 0.05);
+    if (k === "ArrowRight") tv.nudge(5);
+    if (k === "ArrowLeft") tv.nudge(-5);
+    if (k === "j") openJump("video");
+    return;
+  }
+  if (k === "z") radio.prev();
+  if (k === "x") radio.time > 0 && !radio.playing ? radio.play() : radio.playing ? radio.seekTo(0) : radio.play();
+  if (k === "c") radio.playing ? radio.pause() : radio.time > 0 && radio.play();
+  if (k === "v") radio.stop();
+  if (k === "b") radio.next();
+  if (k === "ArrowUp") radio.setVolume(radio.volume + 0.05);
+  if (k === "ArrowDown") radio.setVolume(radio.volume - 0.05);
+  if (k === "ArrowRight") radio.seekTo(radio.time + 5);
+  if (k === "ArrowLeft") radio.seekTo(radio.time - 5);
+  if (k === "j") openJump("music");
+}
 
 initDrag();
 

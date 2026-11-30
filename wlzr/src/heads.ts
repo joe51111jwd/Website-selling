@@ -8,6 +8,7 @@ import "@fontsource/barlow-semi-condensed/latin-600.css";
 import "@fontsource/barlow-semi-condensed/latin-700.css";
 import "@fontsource/pixelify-sans/latin-500.css";
 import "@fontsource/pixelify-sans/latin-600.css";
+import "@fontsource/silkscreen/latin-400.css";
 import "./players.css";
 import HEADS from "../public/heads/heads.json";
 import { WIN_W } from "./apps";

@@ -1,12 +1,12 @@
 // The windows each head drives: Video Player (+ video options), Playlist, Equalizer, Visuals, Options,
 // the product window and the tour window. They read and write the same state as the heads' screens.
 
-import { PRODUCTS, RECORD, SHOWS, STORE_URL, TRACKS, type Product } from "./data";
+import { PRODUCTS, SHOWS, STORE_URL, TRACKS, VIDEOS, type Product } from "./data";
 import { EQ_BANDS, EQ_LABELS, EQ_PRESETS, EQ_Q, radio } from "./radio";
 import { merch, tour } from "./state";
 import { clock, tv, type Shelf } from "./tv";
 import { ICON, esc, pad2, scrub } from "./ui";
-import { compact, focusWindow, isWindowOpen, onWindow, openWindow, windowEl } from "./win";
+import { closeWindow, compact, focusWindow, isWindowOpen, onWindow, openWindow, windowEl } from "./win";
 
 const el = (html: string) => {
   const d = document.createElement("div");
@@ -44,7 +44,7 @@ function lifetime(id: string, body: HTMLElement, fns: (() => void)[]) {
 }
 
 /** Accessible slider: horizontal or vertical, pointer + keyboard. value in [min, max]. */
-function slider(opts: { label: string; min: number; max: number; step: number; value: number; vertical?: boolean; cls?: string; text?: (v: number) => string; onInput: (v: number) => void }) {
+function slider(opts: { label: string; min: number; max: number; step: number; value: number; vertical?: boolean; cls?: string; text?: (v: number) => string; color?: (v: number) => string; onInput: (v: number) => void }) {
   const s = el(`<div class="sl${opts.vertical ? " sl--v" : ""} ${opts.cls ?? ""}" role="slider" tabindex="0" aria-label="${opts.label}" aria-orientation="${opts.vertical ? "vertical" : "horizontal"}" aria-valuemin="${opts.min}" aria-valuemax="${opts.max}"><i class="sl__fill"></i><b class="sl__knob"></b></div>`);
   let v = opts.value;
   const paint = () => {
@@ -52,6 +52,7 @@ function slider(opts: { label: string; min: number; max: number; step: number; v
     s.style.setProperty("--f", String(f));
     s.setAttribute("aria-valuenow", String(v));
     s.setAttribute("aria-valuetext", opts.text ? opts.text(v) : String(v));
+    if (opts.color) s.style.setProperty("--knob", opts.color(v));
   };
   const set = (nv: number, fire = true) => {
     nv = Math.max(opts.min, Math.min(opts.max, Math.round(nv / opts.step) * opts.step));
@@ -108,6 +109,99 @@ const MUSIC_TABS = () => [
   { id: "visuals", label: "VISUALS", open: openVisuals },
   { id: "options", label: "OPTIONS", open: openOptions },
 ];
+
+export type MenuItem = { label: string; act: () => void; checked?: boolean; disabled?: boolean } | "-";
+
+/** A small popup menu (player style) above or below its button. Closes on pick, outside press or Escape. */
+export function popMenu(anchor: HTMLElement, items: MenuItem[], label: string) {
+  document.querySelector(".pmenu")?.remove();
+  const m = el(`<div class="pmenu" role="menu" aria-label="${esc(label)}"></div>`);
+  for (const it of items) {
+    if (it === "-") {
+      m.append(el(`<hr role="separator">`));
+      continue;
+    }
+    const b = el(`<button type="button" role="${it.checked === undefined ? "menuitem" : "menuitemcheckbox"}"${
+      it.checked !== undefined ? ` aria-checked="${it.checked}"` : ""
+    }${it.disabled ? " disabled" : ""}><i aria-hidden="true">${it.checked ? "✓" : ""}</i>${esc(it.label)}</button>`);
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      close();
+      it.act();
+      anchor.focus({ preventScroll: true });
+    });
+    m.append(b);
+  }
+  const host = anchor.closest(".win") ?? document.body;
+  host.append(m);
+  const a = anchor.getBoundingClientRect();
+  const h = host.getBoundingClientRect();
+  const mw = m.offsetWidth;
+  let mh = m.offsetHeight;
+  // open towards the side with more room; scroll inside when the list is taller than the viewport allows
+  const below = innerHeight - a.bottom - 6, above = a.top - 6;
+  const down = below >= mh || below >= above;
+  const room = down ? below : above;
+  if (mh > room) {
+    m.style.maxHeight = `${Math.max(120, room)}px`;
+    m.style.overflowY = "auto";
+    mh = Math.max(120, room);
+  }
+  const top = down ? a.bottom - h.top + 2 : a.top - h.top - mh - 2;
+  m.style.left = `${Math.max(0, Math.min(h.width - mw, a.left - h.left))}px`;
+  m.style.top = `${top}px`;
+  anchor.setAttribute("aria-expanded", "true");
+  const outside = (e: Event) => {
+    if (!m.contains(e.target as Node) && e.target !== anchor) close();
+  };
+  const key = (e: KeyboardEvent) => {
+    const btns = [...m.querySelectorAll<HTMLButtonElement>("button:not([disabled])")];
+    const at = btns.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === "Escape") (e.preventDefault(), e.stopPropagation(), close(), anchor.focus());
+    if (e.key === "ArrowDown") (e.preventDefault(), e.stopPropagation(), btns[(at + 1) % btns.length]?.focus());
+    if (e.key === "ArrowUp") (e.preventDefault(), e.stopPropagation(), btns[(at - 1 + btns.length) % btns.length]?.focus());
+  };
+  const close = () => {
+    m.remove();
+    anchor.setAttribute("aria-expanded", "false");
+    document.removeEventListener("pointerdown", outside, true);
+    m.removeEventListener("keydown", key);
+  };
+  setTimeout(() => document.addEventListener("pointerdown", outside, true));
+  m.addEventListener("keydown", key);
+  m.querySelector<HTMLButtonElement>("button:not([disabled])")?.focus({ preventScroll: true });
+  return close;
+}
+
+/** The shaded music window bar: elapsed time and a mini transport. */
+function musicShade(fns: (() => void)[]) {
+  const s = el(`<span class="ash"><time class="ash__t">0:00</time><span class="ash__ctl">
+    <button type="button" data-a="prev" aria-label="Previous">${ICON.prev}</button><button type="button" data-a="play" aria-label="Play">${ICON.play}</button><button type="button" data-a="pause" aria-label="Pause">${ICON.pause}</button><button type="button" data-a="stop" aria-label="Stop">${ICON.stop}</button><button type="button" data-a="next" aria-label="Next">${ICON.next}</button></span></span>`);
+  s.addEventListener("click", (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLElement>("button")?.dataset.a;
+    if (!a) return;
+    e.stopPropagation();
+    if (a === "prev") radio.prev();
+    if (a === "play") radio.play();
+    if (a === "pause") radio.pause();
+    if (a === "stop") radio.stop();
+    if (a === "next") radio.next();
+  });
+  s.addEventListener("dblclick", (e) => e.stopPropagation());
+  const t = s.querySelector<HTMLElement>(".ash__t")!;
+  const iv = window.setInterval(() => {
+    const x = (radio.playing || radio.time > 0 ? "" : "") + clock(radio.time, false);
+    if (t.textContent !== x) t.textContent = x;
+  }, 250);
+  fns.push(() => clearInterval(iv));
+  return s;
+}
+
+/** Green-to-yellow-to-red, by value (the classic EQ / volume bar colours). */
+export const levelColor = (v: number, min = -12, max = 12) => {
+  const f = Math.max(0, Math.min(1, (v - min) / (max - min)));
+  return `hsl(${Math.round(120 - 120 * f)} 95% ${f > 0.45 && f < 0.6 ? 52 : 46}%)`;
+};
 
 // ================================================================== VIDEO PLAYER (deck p3)
 
@@ -333,72 +427,149 @@ export function openVideoOptions() {
   openWindow({ id: "vopt", title: "Video Options", theme: "video", head: "video", body, width: 300 });
 }
 
-// ================================================================== PLAYLIST
+// ================================================================== PLAYLIST EDITOR
 
 export function openPlaylist() {
-  const body = el(`<div class="pl">
-    <div class="pl__head"><b>${esc(RECORD.title.toUpperCase())}</b><span>${esc(RECORD.artist)}</span></div>
-    <ol class="pl__rows" role="listbox" tabindex="0" aria-label="Playlist"></ol>
-    <div class="pl__foot"><span class="pl__sum"></span><span class="pl__mini">
-      <button type="button" data-a="prev" aria-label="Previous">${ICON.prev}</button><button type="button" data-a="play" aria-label="Play">${ICON.play}</button><button type="button" data-a="pause" aria-label="Pause">${ICON.pause}</button><button type="button" data-a="stop" aria-label="Stop">${ICON.stop}</button><button type="button" data-a="next" aria-label="Next">${ICON.next}</button></span><time class="pl__t">0:00</time></div>
+  const fns: (() => void)[] = [];
+  const body = el(`<div class="apl">
+    <ol class="apl__rows" role="listbox" aria-multiselectable="true" tabindex="0" aria-label="Playlist"></ol>
+    <div class="apl__bar">
+      <span class="apl__menus">
+        <button type="button" class="abtn" data-m="add" aria-haspopup="menu">ADD</button><button type="button" class="abtn" data-m="rem" aria-haspopup="menu">REM</button><button type="button" class="abtn" data-m="sel" aria-haspopup="menu">SEL</button><button type="button" class="abtn" data-m="misc" aria-haspopup="menu">MISC</button>
+      </span>
+      <span class="apl__info">
+        <time class="apl__t">0:00/0:00</time>
+        <span class="apl__ctl"><button type="button" data-a="prev" aria-label="Previous">${ICON.prev}</button><button type="button" data-a="play" aria-label="Play">${ICON.play}</button><button type="button" data-a="pause" aria-label="Pause">${ICON.pause}</button><button type="button" data-a="stop" aria-label="Stop">${ICON.stop}</button><button type="button" data-a="next" aria-label="Next">${ICON.next}</button></span>
+      </span>
+      <button type="button" class="abtn apl__opts" data-m="opts" aria-haspopup="menu">LIST OPTS</button>
+    </div>
   </div>`);
-  const rows = body.querySelector<HTMLOListElement>(".pl__rows")!;
-  const t = body.querySelector<HTMLElement>(".pl__t")!;
-  let sel = radio.index;
-  const total = TRACKS.reduce((a, _, i) => a + radio.length(i), 0);
-  body.querySelector(".pl__sum")!.textContent = `${TRACKS.length} tracks / ${clock(total, false)}`;
-  rows.innerHTML = TRACKS.map(
-    (x, i) => `<li role="option" id="pl-row-${i}" data-i="${i}"><b>${i + 1}.</b><span>${esc(x.title)}</span><time>${clock(radio.length(i), false)}</time></li>`,
-  ).join("");
-  // update in place (re-rendering between the two clicks would swallow the double-click)
+  const rows = body.querySelector<HTMLOListElement>(".apl__rows")!;
+  const t = body.querySelector<HTMLElement>(".apl__t")!;
+  const selected = new Set<number>([radio.index]);
+  let cursor = radio.index;
+  let anchor = radio.index;
+  let drawn = "";
   const paint = () => {
-    rows.querySelectorAll<HTMLElement>("li").forEach((li, i) => {
+    const key = radio.queue.join();
+    if (key !== drawn) {
+      drawn = key;
+      rows.innerHTML = radio.queue.length
+        ? radio.queue
+            .map((i, k) => `<li role="option" id="apl-${i}" data-i="${i}"><b>${k + 1}.</b><span>${esc(TRACKS[i].artist)} - ${esc(TRACKS[i].title)}</span><time>${clock(radio.length(i), false)}</time></li>`)
+            .join("")
+        : `<li class="apl__empty">Playlist is empty. ADD brings the tracks back.</li>`;
+    }
+    rows.querySelectorAll<HTMLElement>("li[data-i]").forEach((li) => {
+      const i = Number(li.dataset.i);
       li.classList.toggle("cur", i === radio.index);
-      li.classList.toggle("sel", i === sel);
-      li.setAttribute("aria-selected", String(i === sel));
+      li.classList.toggle("sel", selected.has(i));
+      li.classList.toggle("cursor", i === cursor);
+      li.setAttribute("aria-selected", String(selected.has(i)));
     });
-    rows.setAttribute("aria-activedescendant", `pl-row-${sel}`);
+    rows.setAttribute("aria-activedescendant", radio.queue.includes(cursor) ? `apl-${cursor}` : "");
     body.classList.toggle("is-on", radio.playing);
   };
   paint();
-  const off = radio.on(paint);
-  rows.addEventListener("click", (e) => {
-    const li = (e.target as HTMLElement).closest<HTMLElement>("li");
-    if (!li) return;
-    sel = Number(li.dataset.i);
-    // phones and pens: a single tap plays; mouse: click selects, double-click plays (Winamp)
-    if ((e as PointerEvent).pointerType && (e as PointerEvent).pointerType !== "mouse") radio.select(sel, true);
+  fns.push(radio.on(paint));
+
+  const pick = (i: number, e: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }) => {
+    if (e.shiftKey) {
+      const a = radio.queue.indexOf(anchor), b = radio.queue.indexOf(i);
+      selected.clear();
+      for (let k = Math.min(a, b); k <= Math.max(a, b); k++) if (k >= 0) selected.add(radio.queue[k]);
+    } else if (e.ctrlKey || e.metaKey) {
+      selected.has(i) ? selected.delete(i) : selected.add(i);
+      anchor = i;
+    } else {
+      selected.clear();
+      selected.add(i);
+      anchor = i;
+    }
+    cursor = i;
     paint();
+  };
+  rows.addEventListener("click", (e) => {
+    const li = (e.target as HTMLElement).closest<HTMLElement>("li[data-i]");
+    if (!li) return;
+    const i = Number(li.dataset.i);
+    // touch: a tap plays; mouse: click selects (shift / ctrl extend), double-click plays
+    if ((e as PointerEvent).pointerType && (e as PointerEvent).pointerType !== "mouse") {
+      pick(i, { shiftKey: false, ctrlKey: false, metaKey: false });
+      radio.select(i, true);
+      return;
+    }
+    pick(i, e);
   });
   rows.addEventListener("dblclick", (e) => {
-    const li = (e.target as HTMLElement).closest<HTMLElement>("li");
+    const li = (e.target as HTMLElement).closest<HTMLElement>("li[data-i]");
     if (li) radio.select(Number(li.dataset.i), true);
   });
   rows.addEventListener("keydown", (e) => {
+    const q = radio.queue;
+    const at = Math.max(0, q.indexOf(cursor));
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      sel = (sel + (e.key === "ArrowDown" ? 1 : -1) + TRACKS.length) % TRACKS.length;
-      paint();
+      const nx = q[Math.max(0, Math.min(q.length - 1, at + (e.key === "ArrowDown" ? 1 : -1)))];
+      if (nx !== undefined) pick(nx, { shiftKey: e.shiftKey, ctrlKey: false, metaKey: false });
+      rows.querySelector(`[data-i="${cursor}"]`)?.scrollIntoView({ block: "nearest" });
     }
-    if (e.key === "Enter") radio.select(sel, true);
+    if (e.key === "Enter" && q.length) radio.select(cursor, true);
+    if (e.key === "Delete" || e.key === "Backspace") (e.preventDefault(), removeSel());
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") (e.preventDefault(), selectAll());
   });
-  body.querySelector(".pl__mini")!.addEventListener("click", (e) => {
-    const a = (e.target as HTMLElement).closest<HTMLElement>("button")?.dataset.a;
+
+  const all = () => TRACKS.map((_, i) => i);
+  const selectAll = () => (radio.queue.forEach((i) => selected.add(i)), paint());
+  const removeSel = () => radio.setQueue(radio.queue.filter((i) => !selected.has(i)));
+  const menus: Record<string, () => MenuItem[]> = {
+    add: () => {
+      const missing = all().filter((i) => !radio.queue.includes(i));
+      return [
+        { label: "Add all tracks", act: () => radio.setQueue([...radio.queue, ...missing]), disabled: !missing.length },
+        ...missing.map((i) => ({ label: `Add "${TRACKS[i].title}"`, act: () => radio.setQueue([...radio.queue, i]) })),
+      ];
+    },
+    rem: () => [
+      { label: "Remove selected", act: removeSel, disabled: !selected.size },
+      { label: "Crop (keep selected)", act: () => radio.setQueue(radio.queue.filter((i) => selected.has(i))), disabled: !selected.size },
+      { label: "Clear playlist", act: () => radio.setQueue([]) },
+    ],
+    sel: () => [
+      { label: "Select all", act: selectAll },
+      { label: "Select none", act: () => (selected.clear(), paint()) },
+      { label: "Invert selection", act: () => (radio.queue.forEach((i) => (selected.has(i) ? selected.delete(i) : selected.add(i))), paint()) },
+    ],
+    misc: () => [
+      { label: "Sort by title", act: () => radio.setQueue([...radio.queue].sort((a, b) => TRACKS[a].title.localeCompare(TRACKS[b].title))) },
+      { label: "Reverse list", act: () => radio.setQueue([...radio.queue].reverse()) },
+      { label: "Randomize list", act: () => radio.setQueue([...radio.queue].sort(() => Math.random() - 0.5)) },
+    ],
+    opts: () => [
+      { label: "Reset playlist", act: () => radio.setQueue(all()) },
+      "-",
+      { label: "Repeat", act: () => radio.setRepeat(!radio.repeat), checked: radio.repeat },
+      { label: "Shuffle", act: () => radio.setShuffle(!radio.shuffle), checked: radio.shuffle },
+    ],
+  };
+  body.querySelector(".apl__bar")!.addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("button");
+    if (!b) return;
+    if (b.dataset.m) popMenu(b, menus[b.dataset.m](), `${b.textContent} menu`);
+    const a = b.dataset.a;
     if (a === "play") radio.play();
     if (a === "pause") radio.pause();
     if (a === "stop") radio.stop();
     if (a === "prev") radio.prev();
     if (a === "next") radio.next();
   });
-  let raf = 0;
-  const tick = () => {
-    raf = requestAnimationFrame(tick);
-    const s = clock(radio.time, false);
+  const iv = window.setInterval(() => {
+    const s = `${clock(radio.time, false)}/${clock(radio.total, false)}`;
     if (t.textContent !== s) t.textContent = s;
-  };
-  tick();
-  openWindow({ id: "playlist", title: "Playlist Editor", theme: "music", head: "music", body, width: WIN_W.music(), tabs: MUSIC_TABS() });
-  lifetime("playlist", body, [off, () => cancelAnimationFrame(raf)]);
+  }, 200);
+  fns.push(() => clearInterval(iv));
+  openWindow({ id: "playlist", title: "WLZR.TV PLAYLIST", theme: "music", head: "music", body, width: WIN_W.music(), resizable: true, minH: 160, tabs: MUSIC_TABS(), shade: musicShade(fns) });
+  lifetime("playlist", body, fns);
 }
 
 // ================================================================== EQUALIZER
@@ -439,37 +610,50 @@ function eqResponse(f: number, gains: number[], pre: number) {
 }
 
 export function openEq() {
-  const body = el(`<div class="eq">
-    <div class="eq__top">
-      <span class="eq__toggles"></span>
-      <canvas class="eq__curve" aria-label="Equalizer curve"></canvas>
-      <label class="eq__pre"><span class="sr">Preset</span><select aria-label="Preset"><option value="">Presets</option>${Object.keys(EQ_PRESETS).map((p) => `<option>${p}</option>`).join("")}</select></label>
+  const fns: (() => void)[] = [];
+  const body = el(`<div class="aeq">
+    <div class="aeq__top">
+      <button type="button" class="aeq__tg" data-a="on" aria-pressed="true"><i aria-hidden="true"></i>ON</button>
+      <button type="button" class="aeq__tg" data-a="auto" aria-pressed="false"><i aria-hidden="true"></i>AUTO</button>
+      <canvas class="aeq__curve" aria-label="Equalizer curve"></canvas>
+      <button type="button" class="abtn aeq__presets" data-a="presets" aria-haspopup="menu">PRESETS</button>
     </div>
-    <div class="eq__deck">
-      <div class="eq__col eq__col--pre"></div>
-      <div class="eq__scale" aria-hidden="true"><span>+12 dB</span><span>+0 dB</span><span>-12 dB</span></div>
-      <div class="eq__bands"></div>
+    <div class="aeq__deck">
+      <div class="aeq__col aeq__col--pre"></div>
+      <div class="aeq__scale" aria-hidden="true"><span>+12db</span><span>+0db</span><span>-12db</span></div>
+      <div class="aeq__bands"></div>
     </div>
   </div>`);
-  const bandsBox = body.querySelector(".eq__bands")!;
-  const preBox = body.querySelector(".eq__col--pre")!;
-  const sel = body.querySelector<HTMLSelectElement>("select")!;
-  const cv = body.querySelector<HTMLCanvasElement>(".eq__curve")!;
-  const toggles = body.querySelector(".eq__toggles")!;
-  toggles.append(toggle("ON", radio.eqOn, (on) => radio.setEqOn(on), "tg--led"));
-  const reset = el(`<button type="button" class="tg tg--plain">RESET</button>`);
-  reset.addEventListener("click", () => radio.applyPreset("Flat"));
-  toggles.append(reset);
-  const pre = slider({ label: "Preamp", min: -12, max: 12, step: 0.5, value: radio.preamp, vertical: true, text: (x) => `${x} dB`, onInput: (x) => radio.setPreamp(x) });
-  preBox.append(pre.el, el(`<span class="eq__lab">PREAMP</span>`));
+  const bandsBox = body.querySelector(".aeq__bands")!;
+  const preBox = body.querySelector(".aeq__col--pre")!;
+  const cv = body.querySelector<HTMLCanvasElement>(".aeq__curve")!;
+  const color = (v: number) => levelColor(v);
+  const pre = slider({ label: "Preamp", min: -12, max: 12, step: 0.5, value: radio.preamp, vertical: true, text: (x) => `${x} dB`, color, onInput: (x) => radio.setPreamp(x) });
+  preBox.append(pre.el, el(`<span class="aeq__lab">PREAMP</span>`));
   const bands = EQ_BANDS.map((_, i) => {
-    const s = slider({ label: `${EQ_LABELS[i]} hertz`, min: -12, max: 12, step: 0.5, value: radio.eq[i], vertical: true, text: (x) => `${x} dB`, onInput: (x) => radio.setEq(i, x) });
-    const col = el(`<div class="eq__col"></div>`);
-    col.append(s.el, el(`<span class="eq__lab">${EQ_LABELS[i]}</span>`));
+    const s = slider({ label: `${EQ_LABELS[i]} hertz`, min: -12, max: 12, step: 0.5, value: radio.eq[i], vertical: true, text: (x) => `${x} dB`, color, onInput: (x) => radio.setEq(i, x) });
+    const col = el(`<div class="aeq__col"></div>`);
+    col.append(s.el, el(`<span class="aeq__lab">${EQ_LABELS[i]}</span>`));
     bandsBox.append(col);
     return s;
   });
-  sel.addEventListener("change", () => sel.value && radio.applyPreset(sel.value));
+  body.querySelector(".aeq__top")!.addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("button");
+    if (!b) return;
+    if (b.dataset.a === "on") radio.setEqOn(!radio.eqOn);
+    if (b.dataset.a === "auto") radio.setAutoEq(!radio.autoEq);
+    if (b.dataset.a === "presets") {
+      popMenu(
+        b,
+        [
+          { label: "Reset to flat", act: () => radio.applyPreset("Flat") },
+          "-",
+          ...Object.keys(EQ_PRESETS).map((name) => ({ label: name, act: () => radio.applyPreset(name), checked: radio.preset === name })),
+        ],
+        "Presets",
+      );
+    }
+  });
   const draw = () => {
     const dpr = Math.min(3, devicePixelRatio || 1);
     const W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
@@ -477,54 +661,112 @@ export function openEq() {
     if (cv.width !== W || cv.height !== H) ((cv.width = W), (cv.height = H));
     const g = cv.getContext("2d")!;
     g.clearRect(0, 0, W, H);
-    g.strokeStyle = "rgba(255,60,40,.18)";
+    g.strokeStyle = "rgba(90,140,90,.25)";
     g.lineWidth = 1;
-    for (let k = 1; k < 4; k++) {
-      g.beginPath();
-      g.moveTo(0, (H * k) / 4);
-      g.lineTo(W, (H * k) / 4);
-      g.stroke();
-    }
-    const gains = radio.eqOn ? radio.eq : radio.eq.map(() => 0);
     g.beginPath();
-    for (let x = 0; x <= W; x += 2 * dpr) {
-      const f = 20 * Math.pow(1000, x / W);
-      const db = Math.max(-18, Math.min(18, eqResponse(f, gains, radio.eqOn ? radio.preamp : 0)));
-      const y = H / 2 - (db / 18) * (H / 2 - 2 * dpr);
+    g.moveTo(0, H / 2);
+    g.lineTo(W, H / 2);
+    g.stroke();
+    const gains = radio.eqOn ? radio.eq : radio.eq.map(() => 0);
+    // the curve, coloured by height like the classic display
+    const grad = g.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, "#ff3a1e");
+    grad.addColorStop(0.5, "#e8e020");
+    grad.addColorStop(1, "#2bd61a");
+    g.beginPath();
+    for (let x = 0; x <= W; x += dpr) {
+      const f = 30 * Math.pow(18000 / 30, x / W);
+      const db = Math.max(-14, Math.min(14, eqResponse(f, gains, 0)));
+      const y = H / 2 - (db / 14) * (H / 2 - dpr);
       if (x === 0) g.moveTo(x, y);
       else g.lineTo(x, y);
     }
-    g.strokeStyle = radio.eqOn ? "#ff3a2a" : "rgba(255,58,42,.4)";
-    g.lineWidth = 1.6 * dpr;
-    g.shadowColor = "#ff2a1a";
-    g.shadowBlur = 6 * dpr;
+    g.strokeStyle = radio.eqOn ? grad : "rgba(120,120,120,.6)";
+    g.lineWidth = 1.4 * dpr;
     g.stroke();
+    // preamp line
+    const py = H / 2 - (radio.preamp / 14) * (H / 2 - dpr);
+    g.strokeStyle = "rgba(200,200,200,.35)";
+    g.setLineDash([2 * dpr, 2 * dpr]);
+    g.beginPath();
+    g.moveTo(0, py);
+    g.lineTo(W, py);
+    g.stroke();
+    g.setLineDash([]);
   };
   const paint = () => {
     bands.forEach((b, i) => b.set(radio.eq[i]));
     pre.set(radio.preamp);
-    sel.value = radio.preset && EQ_PRESETS[radio.preset] ? radio.preset : "";
     body.classList.toggle("is-off", !radio.eqOn);
-    toggles.querySelector<HTMLElement>(".tg--led")!.setAttribute("aria-pressed", String(radio.eqOn));
+    body.querySelector('[data-a="on"]')!.setAttribute("aria-pressed", String(radio.eqOn));
+    body.querySelector('[data-a="auto"]')!.setAttribute("aria-pressed", String(radio.autoEq));
     draw();
   };
-  const off = radio.on(paint);
-  openWindow({ id: "eq", title: "Equalizer", theme: "music", head: "music", body, width: 420, tabs: MUSIC_TABS(), onResize: draw });
+  fns.push(radio.on(paint));
+  openWindow({ id: "eq", title: "WLZR.TV EQUALIZER", theme: "music", head: "music", body, width: 420, tabs: MUSIC_TABS(), onResize: draw, shade: musicShade(fns) });
   paint();
   requestAnimationFrame(draw);
-  lifetime("eq", body, [off]);
+  lifetime("eq", body, fns);
 }
 
 // ================================================================== VISUALS
 
-type Mode = "spectrum" | "scope" | "lazer";
-let visMode: Mode = "spectrum";
+type Mode = "classic" | "spectrum" | "scope" | "lazer";
+let visMode: Mode = "classic";
+
+/** The classic analyzer: 19 wide bars, green at the bottom through yellow to red, with falling peak dots. */
+const classicBins = new Uint8Array(1024);
+const classicPeaks = new Float32Array(19);
+const classicFall = new Float32Array(19);
+function classic(g: CanvasRenderingContext2D, W: number, H: number, dpr: number, on: boolean) {
+  g.fillStyle = "#000";
+  g.fillRect(0, 0, W, H);
+  // the dotted grid of the classic display
+  g.fillStyle = "rgba(60,70,60,.35)";
+  const step = 4 * dpr;
+  for (let y = step; y < H; y += step) for (let x = step; x < W; x += step * 2) g.fillRect(x, y, dpr, dpr);
+  radio.spectrum(classicBins);
+  const n = 19, gap = Math.max(1, Math.round(W / n / 8));
+  const bw = W / n;
+  const nyq = (radio.ctx?.sampleRate ?? 48000) / 2;
+  const grad = g.createLinearGradient(0, H, 0, 0);
+  grad.addColorStop(0, "#139a1a");
+  grad.addColorStop(0.35, "#3cd320");
+  grad.addColorStop(0.58, "#d8d81c");
+  grad.addColorStop(0.78, "#e88a12");
+  grad.addColorStop(1, "#e2241a");
+  const pad = 3 * dpr;
+  for (let i = 0; i < n; i++) {
+    const f0 = 45 * Math.pow(14000 / 45, i / n), f1 = 45 * Math.pow(14000 / 45, (i + 1) / n);
+    const a = Math.floor((f0 / nyq) * classicBins.length), b = Math.max(a + 1, Math.floor((f1 / nyq) * classicBins.length));
+    let m = 0;
+    for (let j = a; j < b && j < classicBins.length; j++) m = Math.max(m, classicBins[j]);
+    const v = Math.max(0, Math.min(1, ((m / 255 - 0.18) / 0.78) * (0.9 + (0.6 * i) / n)));
+    const h = v * (H - 2 * pad);
+    const x = Math.round(i * bw + gap / 2);
+    const w = Math.round(bw - gap);
+    g.fillStyle = grad;
+    g.fillRect(x, H - pad - h, w, h);
+    // peak dots fall with gravity
+    if (h >= classicPeaks[i]) {
+      classicPeaks[i] = h;
+      classicFall[i] = 0;
+    } else {
+      classicFall[i] += 0.09 * dpr;
+      classicPeaks[i] = Math.max(0, classicPeaks[i] - classicFall[i]);
+    }
+    if (on && classicPeaks[i] > 1) {
+      g.fillStyle = "#c8c8c8";
+      g.fillRect(x, H - pad - classicPeaks[i] - 2 * dpr, w, 2 * dpr);
+    }
+  }
+}
 
 export function openVisuals() {
   const body = el(`<div class="vz">
     <div class="vz__stage"><canvas></canvas><p class="vz__idle">PRESS PLAY</p></div>
     <div class="vz__bar" role="toolbar" aria-label="Visualizer">
-      <button type="button" data-m="spectrum">SPECTRUM</button><button type="button" data-m="scope">SCOPE</button><button type="button" data-m="lazer">LAZER</button>
+      <button type="button" data-m="classic">CLASSIC</button><button type="button" data-m="spectrum">SPECTRUM</button><button type="button" data-m="scope">SCOPE</button><button type="button" data-m="lazer">LAZER</button>
       <button type="button" data-a="play" class="vz__play" aria-label="Play">${ICON.play}</button>
       <button type="button" data-a="fs" class="vz__fs" aria-label="Full screen">FULL SCREEN</button>
     </div>
@@ -542,6 +784,7 @@ export function openVisuals() {
   };
   paintBar();
   const off = radio.on(paintBar);
+  const fns: (() => void)[] = [];
   body.addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>("button");
     if (!b) return;
@@ -572,7 +815,9 @@ export function openVisuals() {
     if (!W || !H) return;
     if (cv.width !== W || cv.height !== H) ((cv.width = W), (cv.height = H));
     const on = radio.playing;
-    if (visMode === "spectrum") {
+    if (visMode === "classic") {
+      classic(g, W, H, dpr, on);
+    } else if (visMode === "spectrum") {
       g.fillStyle = "#050203";
       g.fillRect(0, 0, W, H);
       radio.spectrum(spec);
@@ -660,23 +905,25 @@ export function openVisuals() {
   raf = requestAnimationFrame(frame);
   openWindow({
     id: "visuals",
-    title: "Visuals",
+    title: "WLZR.TV VISUALS",
+    shade: musicShade(fns),
     theme: "music",
     head: "music",
     body,
     width: Math.round(Math.min(520, Math.max(380, innerWidth * 0.3))),
     resizable: true,
     fullscreen: () => stage,
+    minH: 200,
     tabs: MUSIC_TABS(),
   });
-  lifetime("visuals", body, [off, () => ((alive = false), cancelAnimationFrame(raf))]);
+  lifetime("visuals", body, [off, () => ((alive = false), cancelAnimationFrame(raf)), ...fns]);
 }
 
 // ================================================================== OPTIONS
 
 export function openOptions() {
   const body = el(`<div class="op op--music"><div class="op__rows"></div>
-    <p class="op__keys"><kbd>Space</kbd> play / pause &nbsp; <kbd>Wheel</kbd> on the dome: volume</p></div>`);
+    <p class="op__keys"><kbd>Z</kbd> prev <kbd>X</kbd> play <kbd>C</kbd> pause <kbd>V</kbd> stop <kbd>B</kbd> next <kbd>J</kbd> jump to file <kbd>&uarr;&darr;</kbd> volume <kbd>&larr;&rarr;</kbd> seek 5 s</p></div>`);
   const rows = body.querySelector(".op__rows")!;
   const row = (label: string, ctl: HTMLElement) => {
     const r = el(`<div class="op__row"><span>${label}</span></div>`);
@@ -698,8 +945,70 @@ export function openOptions() {
     [radio.repeat, radio.shuffle, radio.crossfade, radio.eqOn].forEach((v, i) => tgs[i]?.setAttribute("aria-pressed", String(v)));
   };
   const off = radio.on(paint);
-  openWindow({ id: "options", title: "Options", theme: "music", head: "music", body, width: 320, tabs: MUSIC_TABS() });
-  lifetime("options", body, [off]);
+  const fns: (() => void)[] = [off];
+  openWindow({ id: "options", title: "WLZR.TV OPTIONS", theme: "music", head: "music", body, width: 320, tabs: MUSIC_TABS(), shade: musicShade(fns) });
+  lifetime("options", body, fns);
+}
+
+// ================================================================== JUMP TO FILE (J)
+
+/** Type to filter, Up / Down to choose, Enter plays. kind: the music playlist or the video list. */
+export function openJump(kind: "music" | "video") {
+  const items =
+    kind === "music"
+      ? radio.queue.map((i, k) => ({ id: i, text: `${k + 1}. ${TRACKS[i].artist} - ${TRACKS[i].title}`, time: clock(radio.length(i), false) }))
+      : VIDEOS.map((v, i) => ({ id: i, text: `${i + 1}. ${v.title}`, time: v.seconds ? clock(v.seconds, false) : "" }));
+  const body = el(`<div class="jmp">
+    <label class="jmp__q"><span>Search for:</span><input type="text" autocomplete="off" spellcheck="false" aria-controls="jmp-list" aria-label="Search for"></label>
+    <ol class="jmp__list" id="jmp-list" role="listbox" aria-label="${kind === "music" ? "Tracks" : "Videos"}"></ol>
+    <div class="jmp__btns"><button type="button" class="abtn" data-a="go">${kind === "music" ? "Play" : "Play video"}</button><button type="button" class="abtn" data-a="close">Close</button></div>
+  </div>`);
+  const input = body.querySelector("input")!;
+  const list = body.querySelector<HTMLOListElement>(".jmp__list")!;
+  let shown = items;
+  let at = 0;
+  const paint = () => {
+    const q = input.value.trim().toLowerCase();
+    shown = items.filter((x) => !q || q.split(/\s+/).every((w) => x.text.toLowerCase().includes(w)));
+    at = Math.min(at, Math.max(0, shown.length - 1));
+    list.innerHTML = shown.length
+      ? shown.map((x, k) => `<li role="option" id="jmp-${k}" data-k="${k}" aria-selected="${k === at}" class="${k === at ? "sel" : ""}"><span>${esc(x.text)}</span><time>${x.time}</time></li>`).join("")
+      : `<li class="jmp__none">No match</li>`;
+    input.setAttribute("aria-activedescendant", shown.length ? `jmp-${at}` : "");
+    list.querySelector("li.sel")?.scrollIntoView({ block: "nearest" });
+  };
+  const go = () => {
+    const x = shown[at];
+    if (!x) return;
+    if (kind === "music") radio.select(x.id, true);
+    else {
+      tv.load(x.id, true);
+      openVideo(false);
+    }
+    closeJump();
+  };
+  const closeJump = () => closeWindow("jump");
+  input.addEventListener("input", () => ((at = 0), paint()));
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") (e.preventDefault(), (at = Math.min(shown.length - 1, at + 1)), paint());
+    if (e.key === "ArrowUp") (e.preventDefault(), (at = Math.max(0, at - 1)), paint());
+    if (e.key === "Enter") (e.preventDefault(), go());
+  });
+  list.addEventListener("click", (e) => {
+    const li = (e.target as HTMLElement).closest<HTMLElement>("[data-k]");
+    if (!li) return;
+    at = Number(li.dataset.k);
+    paint();
+  });
+  list.addEventListener("dblclick", (e) => (e.target as HTMLElement).closest("[data-k]") && go());
+  body.querySelector(".jmp__btns")!.addEventListener("click", (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLElement>("button")?.dataset.a;
+    if (a === "go") go();
+    if (a === "close") closeJump();
+  });
+  paint();
+  openWindow({ id: "jump", title: kind === "music" ? "WLZR.TV JUMP TO FILE" : "Jump to video", theme: kind === "music" ? "music" : "video", head: kind, body, width: 340 });
+  requestAnimationFrame(() => input.focus({ preventScroll: true }));
 }
 
 // ================================================================== PRODUCT (deck p6)
