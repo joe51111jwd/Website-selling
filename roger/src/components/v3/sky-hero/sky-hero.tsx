@@ -15,7 +15,7 @@ type Box = { x: number; y: number; w: number; h: number };
 type Layout = { panes: Place[]; bricks: Place[]; brickSpec: Omit<BrickInput, "place">[]; mode?: "side" | "band" | "phone" };
 const sideRoom = (W: number, words: Box) => Math.min(words.x, W - words.x - words.w);
 
-const CREAM = "#efdfc2";
+const CREAM = "#eedcbd";
 const BLUE = "#5b7fca";
 
 /** Push a box sideways (or up and down) until it clears the words. */
@@ -54,7 +54,7 @@ function layoutFor(W: number, H: number, words: Box, paneSizes: { w: number; h: 
   }
   const pw = paneSizes[0]?.w ?? 280;
   const wide = W >= 1100;
-  const u = wide ? 34 : 28;
+  const u = wide ? 30 : 25;
   const brickSpec = [
     { cols: 2, rows: 2, unit: u, color: CREAM, spin: [0.09, 0.08, 0.06] as [number, number, number] },
     { cols: 2, rows: 2, unit: u * 0.8, color: BLUE, spin: [0.07, -0.06, 0.09] as [number, number, number] },

@@ -129,18 +129,20 @@ void main() {
   // body of the glass
   col = mix(col, uTint, uTintAmt) * uLift;
 
-  // light: a bright rim where the edge faces the light, a softer one opposite, a hairline all round
+  // light: the curved edge is shaded like a lens (lighter toward the light, darker away), with one
+  // thin highlight where it faces the light and a faint one on the far side. No white border.
   float facing = dot(n, uLight);
-  float band = smoothstep(0.25, 1.0, t);
-  float spec = pow(max(facing, 0.0), 2.5) * band * band * 0.5;
-  float back = pow(max(-facing, 0.0), 3.0) * band * band * band * 0.2;
-  float line = (1.0 - smoothstep(0.0, 1.4 * aa, inside)) * (0.18 + 0.5 * max(facing, 0.0));
-  float fres = pow(band, 3.0) * 0.07;
+  float edge = smoothstep(0.55, 1.0, t);                       // the outermost part of the rim
+  float shade = rim * facing * 0.10;
+  float spec = pow(max(facing, 0.0), 8.0) * pow(edge, 3.0) * 0.55;
+  float back = pow(max(-facing, 0.0), 8.0) * pow(edge, 4.0) * 0.1;
+  float line = (1.0 - smoothstep(0.0, 1.2 * aa, inside)) * pow(max(facing, 0.0), 3.0) * 0.3;
   float sigma = min(uSize.x, uSize.y) * 0.7;
   vec2 hp = p - uHot;
-  float sheen = uHotAmt * exp(-dot(hp, hp) / (2.0 * sigma * sigma)) * 0.07;
-  col *= 1.0 - pow(max(-facing, 0.0), 2.0) * band * 0.07;
-  col += vec3(1.0, 0.985, 0.96) * (spec + back + line + sheen + fres);
+  float sheen = uHotAmt * exp(-dot(hp, hp) / (2.0 * sigma * sigma)) * 0.05;
+  col *= 1.0 + shade;
+  col *= 1.0 - pow(max(-facing, 0.0), 1.5) * rim * 0.14;
+  col += vec3(1.0, 0.985, 0.96) * (spec + back + line + sheen);
 
   gl_FragColor = vec4(col, alpha * uFade);
   #include <colorspace_fragment>
@@ -215,6 +217,38 @@ function brickGeometry(cols: number, rows: number, unit: number) {
   return g;
 }
 
+const aoMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  polygonOffset: true,
+  polygonOffsetFactor: -2,
+  vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `precision highp float; varying vec2 vP; uniform float uR; uniform float uO;
+    void main(){ float d = length(vP); float a = (1.0 - smoothstep(uR, uR * 1.55, d)) * smoothstep(uR * 0.96, uR * 1.02, d) * uO;
+      gl_FragColor = vec4(0.06, 0.07, 0.12, a); }`,
+  uniforms: { uR: { value: 1 }, uO: { value: 0.5 } },
+});
+
+/** Contact darkening on the top face around each stud. */
+function studAO(cols: number, rows: number, unit: number) {
+  const r = unit * 0.3;
+  const h = unit * 1.2;
+  const group = new THREE.Group();
+  const mat = aoMat.clone();
+  mat.uniforms.uR.value = r;
+  const geo = new THREE.CircleGeometry(r * 1.6, 40);
+  for (let i = 0; i < cols; i++) {
+    for (let j = 0; j < rows; j++) {
+      const m = new THREE.Mesh(geo, mat);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set((i - (cols - 1) / 2) * unit, h / 2 + 0.05, (j - (rows - 1) / 2) * unit);
+      m.renderOrder = 1;
+      group.add(m);
+    }
+  }
+  return group;
+}
+
 type Item = {
   kind: "pane" | "brick";
   base: Place;
@@ -242,6 +276,9 @@ export function createHeroScene(opts: SceneOptions) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, W / H, 10, 20000);
@@ -256,8 +293,25 @@ export function createHeroScene(opts: SceneOptions) {
 
   // light: one sun, upper left and in front; the sky fills the shadows with blue
   const sunDir = new THREE.Vector3(-0.74, 0.62, 0.26).normalize();
-  const sun = new THREE.DirectionalLight(opts.dark ? 0xf2dcc8 : 0xffefd6, opts.dark ? 1.5 : 3.1);
-  sun.position.copy(sunDir).multiplyScalar(1000);
+  const sun = new THREE.DirectionalLight(opts.dark ? 0xf2dcc8 : 0xffeed4, opts.dark ? 1.8 : 3.6);
+  sun.position.copy(sunDir).multiplyScalar(2400);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(4096, 4096);
+  sun.shadow.radius = 3;
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.6;
+  const fitShadow = () => {
+    const c = sun.shadow.camera;
+    const e = Math.max(W, H) * 0.75;
+    c.left = -e;
+    c.right = e;
+    c.top = e;
+    c.bottom = -e;
+    c.near = 100;
+    c.far = 5200;
+    c.updateProjectionMatrix();
+  };
+  fitShadow();
   scene.add(sun);
   scene.add(sun.target);
 
@@ -272,7 +326,7 @@ export function createHeroScene(opts: SceneOptions) {
   envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 64, 32), envMat));
   const envRT = pmrem.fromScene(envScene, 0.02, 0.1, 100);
   scene.environment = envRT.texture;
-  scene.environmentIntensity = opts.dark ? 0.8 : 0.85;
+  scene.environmentIntensity = opts.dark ? 0.55 : 0.5;
   scene.fog = new THREE.Fog(opts.dark ? 0x0b1f4a : 0xb9c9ea, 1500, 7000);
 
   // the sky plate, far back, sized to cover the frustum with room to move
@@ -367,10 +421,10 @@ export function createHeroScene(opts: SceneOptions) {
         uSize: { value: new THREE.Vector2(w, h) },
         uRadius: { value: radius },
         uBevel: { value: Math.min(38, h * 0.4) },
-        uRefract: { value: 58 },
+        uRefract: { value: 64 },
         uMagnify: { value: 0.06 },
         uFrost: { value: 3.2 * renderer.getPixelRatio() },
-        uSplit: { value: 0.3 },
+        uSplit: { value: 0.35 },
         uLight: { value: new THREE.Vector2(-0.7, 0.7) },
         uHot: { value: new THREE.Vector2(0, 0) },
         uHotAmt: { value: 0 },
@@ -394,7 +448,7 @@ export function createHeroScene(opts: SceneOptions) {
           uBox: { value: new THREE.Vector2(w - 10, h - 10) },
           uRadius: { value: radius },
           uSoft: { value: 46 },
-          uAmt: { value: opts.dark ? 0.32 : 0.13 },
+          uAmt: { value: opts.dark ? 0.26 : 0.08 },
           uColor: { value: new THREE.Color(opts.dark ? 0x000814 : 0x14285a) },
           uFade: { value: 0 },
         },
@@ -428,15 +482,17 @@ export function createHeroScene(opts: SceneOptions) {
     const geo = brickGeometry(b.cols, b.rows, b.unit);
     const mat = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(b.color),
-      roughness: 0.52,
+      roughness: 0.3,
       metalness: 0,
-      ior: 1.5,
-      specularIntensity: 0.6,
+      ior: 1.46,
+      specularIntensity: 0.9,
       transparent: true,
       opacity: 0,
     });
     const mesh = new THREE.Mesh(geo, mat);
-    mesh.rotation.set(b.place.rx, b.place.ry, b.place.rz);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.add(studAO(b.cols, b.rows, b.unit));
     const g = new THREE.Group();
     g.add(mesh);
     scene.add(g);
@@ -470,6 +526,7 @@ export function createHeroScene(opts: SceneOptions) {
     sizeRT();
     fitSky();
     fitMist();
+    fitShadow();
     let pi = 0;
     let bi = 0;
     for (const it of items) {
@@ -558,6 +615,7 @@ export function createHeroScene(opts: SceneOptions) {
         const m = it.obj.children[0] as THREE.Mesh;
         const mat = m.material as THREE.MeshPhysicalMaterial;
         mat.opacity = life;
+        m.children[0]?.children.forEach((c) => (((c as THREE.Mesh).material as THREE.ShaderMaterial).uniforms.uO.value = 0.5 * life));
         const wantT = life >= 1;
         if (mat.transparent === wantT) {
           mat.transparent = !wantT;
@@ -572,6 +630,7 @@ export function createHeroScene(opts: SceneOptions) {
       }
     }
 
+    renderer.shadowMap.needsUpdate = true;
     glass.visible = false;
     renderer.setRenderTarget(rt);
     renderer.render(scene, camera);
