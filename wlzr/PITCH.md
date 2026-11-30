@@ -17,12 +17,16 @@ relative paths). `?noboot` skips the intro and `?boxes` shows the screen and hot
 | Heads match the mockups, one per band member | The crew photo players from the PSDs: Diplo = Video, America = Music, Walshy = Merch, Ape = Tour. The art is untouched. Only the glass is cut out so the screens are live. Responsive sets up to 2400px for sharp 2x displays. |
 | Scalable and interactive, controls working on mobile and desktop | Every painted button is a live hotspot, with larger touch targets on phones. The screen UIs are laid out in each picture's own pixel space, so they stay aligned at any size. |
 | Heads are more than a button: player and window work in tandem | Choosing in the head updates the window, and acting in the window updates the head. On desktop, windows dock beside their head, move with it when it's dragged, snap Winamp-style, and stay above the footer and clear of the icons. |
-| Audio: track list and play/stop on the player | The LCD dome shows the time in 7-segment digits, a scrolling title, a live spectrum, the track list and full transport. PLAYLIST / EQUALIZER / VISUALS / OPTIONS open real windows: a working 10-band EQ with presets, a visualizer with spectrum / scope / lazer modes, and options. |
+| Audio: track list and play/stop on the player | The dome is a classic media-player main window: 7-segment time, scrolling "1. Major Lazer - Rotate (1:46) ***" title, kbps/kHz and stereo readouts, live spectrum, volume and balance, track list, full transport, EQ/PL buttons. PLAYLIST opens the classic green-on-black playlist editor (ADD / REM / SEL / MISC / LIST OPTS). EQUALIZER opens the 10-band EQ with preamp, ON/AUTO and the classic presets, all on the real WebAudio chain. VISUALS has classic / spectrum / scope / lazer modes. Double-click a title bar to window-shade it. |
 | Video: list on the player, video in its own window (plus an archive) | The visor shows the list, a live mirror of the picture, progress and time; the D-pad and FILES / VIEW / OPTIONS work. The deck p3 Video Player window has Current / Archive shelves. YouTube ids are supported. |
 | Merch: categories and cycling thumbnails on the player, full pictures in the window | Left lens: categories. Right lens: cycling product thumbnails. The deck p6 product window has a big photo, details, sizes and Shop (the "Pleasure portal" link). |
 | Tour: dates on the player, links to tickets and add-on merch | The visor lists the deck's four dates with TICKETS. The tour window has the details, Tickets and Add-on merch. |
 | Mobile: the control part stays on screen, the face is cropped, content goes full screen | Each section docks only the head's control band, full width, and the content gets the rest. Video is full-bleed, as on deck p10. Merch photos and the tour list are large. Works in portrait and landscape, with safe areas respected. |
 | Creative details like the desktop icons | Win98 selection and focus states, a CRT flicker on hover, arrow-key navigation, rubber-band selection on the empty desktop. |
+
+## Keyboard
+
+1 to 4 open the sections, A opens every head, Esc closes the front window. While a player is open: Z previous, X play, C pause, V stop, B next, Up/Down volume, Left/Right seek, J jump to a track or video (they drive the Video Player when it is the front window).
 
 ## Sample content (labeled "SAMPLE" on the site) and what &SONS still needs to send
 
