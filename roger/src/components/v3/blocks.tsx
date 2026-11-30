@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { StartPath } from "@/data/config";
 import { clearedTestimonials, ctaLong, faqs, libraryBand, trialLine, type FaqAudience } from "@/data/v3-copy";
-import { BrickStack } from "./bricks";
 import { PriceBlock } from "./price-block";
 import { Questions } from "./questions";
 import { Reveal } from "./reveal";
@@ -9,7 +8,7 @@ import { StartLink } from "./start-link";
 
 export function PriceChapter({ path }: { path?: StartPath }) {
   return (
-    <section className="chapter night" data-tone="night" id="price">
+    <section id="price" style={{ paddingBlock: "clamp(4rem, 12vh, 8rem) clamp(5rem, 14vh, 9rem)" }}>
       <PriceBlock path={path} />
     </section>
   );
@@ -23,7 +22,7 @@ export function QuestionsChapter({ audience }: { audience: FaqAudience }) {
           <h2 className="t-h2" style={{ marginBottom: "2.5rem" }}>Questions</h2>
           <Questions items={faqs.filter((f) => f.on.includes(audience))} />
           <p style={{ marginTop: "2rem" }}>
-            <Link href="/faq" className="link">Every question <span aria-hidden="true">›</span></Link>
+            <Link href="/faq" className="link">Every question</Link>
           </p>
         </div>
       </div>
@@ -33,14 +32,13 @@ export function QuestionsChapter({ audience }: { audience: FaqAudience }) {
 
 export function ClosingBand({ line, path }: { line: string; path?: StartPath }) {
   return (
-    <section className="chapter night closing" data-tone="night">
+    <section className="sky closing" data-tone="sky">
       <div className="wrap">
         <Reveal>
-          <h2 className="t-display" style={{ maxWidth: "52rem", marginInline: "auto" }}>{line}</h2>
+          <h2 className="t-display" style={{ maxWidth: "50rem", marginInline: "auto" }}>{line}</h2>
           <div style={{ marginTop: "2.5rem" }}><StartLink path={path}>{ctaLong}</StartLink></div>
           <p className="t-meta ink-2 trial">{trialLine}</p>
         </Reveal>
-        <div className="closing-bricks" aria-hidden="true"><BrickStack weeks={27} size={18} gap={5} /></div>
       </div>
     </section>
   );
@@ -70,7 +68,7 @@ export function Testimonials({ audience }: { audience: "re" | "agents" }) {
 /** The band that goes above the footer of the existing /library page (spec A.12). */
 export function LibraryBand() {
   return (
-    <section className="chapter night closing" data-tone="night">
+    <section className="sky closing" data-tone="sky">
       <div className="wrap">
         <h2 className="t-h2" style={{ maxWidth: "44rem", marginInline: "auto" }}>{libraryBand}</h2>
         <div style={{ marginTop: "2.25rem" }}><StartLink>{ctaLong}</StartLink></div>
@@ -78,4 +76,3 @@ export function LibraryBand() {
     </section>
   );
 }
-

@@ -116,7 +116,7 @@ export default function HowItWorksPage() {
 
             <h2 id="no-agent">If you have no AI agent yet</h2>
             <p>The startup page walks you through installing one and setting up a starter team for real estate. Most people finish in about half an hour.</p>
-            <p><Link className="link" href="/getstarted">Get started <span aria-hidden="true">›</span></Link></p>
+            <p><Link className="link" href="/getstarted">Get started</Link></p>
           </div>
         </div>
       </section>

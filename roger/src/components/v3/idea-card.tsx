@@ -20,11 +20,11 @@ export function Score({ value }: { value: number }) {
 
 export function FactorBars({ factors }: { factors: Idea["factors"] }) {
   return (
-    <div className="bars" style={{ marginTop: 0 }}>
+    <div className="bars">
       {factorOrder.map((k) => (
         <div className="bar" key={k}>
           <span>{factorLabels[k]}</span>
-          <span className="bar-track"><span className="bar-fill" style={{ "--c": `var(--color-f-${k})`, "--v": factors[k] } as CSSProperties} /></span>
+          <span className="bar-track"><span className="bar-fill" style={{ "--v": factors[k] } as CSSProperties} /></span>
           <span className="num ink-2" style={{ textAlign: "right" }}>{factors[k]}</span>
         </div>
       ))}
@@ -72,7 +72,7 @@ export function PasteBlock({ idea }: { idea: Idea }) {
     } catch {}
   };
   return (
-    <div className="paste night">
+    <div className="paste night-panel">
       <p className="t-eyebrow ink-2">Paste to install</p>
       <pre><span className="preface">{siteConfig.v3.playbookPreface}</span>{"\n\n"}{idea.paste}</pre>
       <button type="button" className="btn btn-sm btn-light" onClick={copy}>
@@ -90,7 +90,7 @@ export function IdeaCard({ idea, index }: { idea: Idea; index: number }) {
   const id = `idea-${idea.id}`;
   return (
     <>
-      <button type="button" className="idea" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
+      <button type="button" className="idea" aria-haspopup="dialog" style={{ "--n": index } as CSSProperties} onClick={() => dialog.current?.showModal()}>
         <span className="idea-top">
           <span className="t-meta ink-2">Idea {index + 1} · {idea.category}</span>
           <Score value={idea.score} />
@@ -100,7 +100,7 @@ export function IdeaCard({ idea, index }: { idea: Idea; index: number }) {
         <span className="idea-time t-meta">
           <span>{idea.timeLine}</span>
         </span>
-        <span className="open">Open the playbook <span aria-hidden="true">›</span></span>
+        <span className="open">Open the playbook</span>
       </button>
 
       <dialog ref={dialog} className="sheet" aria-labelledby={id} onClick={(e) => e.target === dialog.current && dialog.current?.close()}>
@@ -143,7 +143,7 @@ export function IdeaCard({ idea, index }: { idea: Idea; index: number }) {
             <div className="t-small ink-2" style={{ paddingBottom: "1rem", display: "grid", gap: "1rem" }}>
               {idea.math.map((m) => (
                 <div key={m.head}>
-                  <p style={{ fontWeight: 620, color: "var(--color-ink)" }}>{m.head}</p>
+                  <p style={{ fontWeight: 620, color: "var(--ink)" }}>{m.head}</p>
                   <ul>{m.lines.map((l) => <li key={l}>{l}</li>)}</ul>
                 </div>
               ))}

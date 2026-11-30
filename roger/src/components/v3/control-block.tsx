@@ -34,12 +34,12 @@ export function ControlBlock() {
             ))}
           </ul>
           <p style={{ marginTop: "2rem" }}>
-            <Link href="/how-it-works#zack" className="link">{control.link} <span aria-hidden="true">›</span></Link>
+            <Link href="/how-it-works#zack" className="link">{control.link}</Link>
           </p>
         </Reveal>
 
-        <Reveal className="zack-demo" delay={0.1}>
-          <div className="monday-bar">
+        <Reveal className="zack-demo paper" delay={0.1}>
+          <div className="panel-bar">
             <span style={{ fontWeight: 620 }}>What leaves your account</span>
             <span className="t-meta ink-2" style={{ marginLeft: "auto" }}>Zack&rsquo;s weekly report</span>
           </div>
@@ -71,7 +71,7 @@ export function ControlBlock() {
               </button>
             ))}
           </div>
-          <p className="t-meta ink-2" style={{ padding: "0.9rem 1.5rem", borderTop: "1px solid var(--color-rule)" }}>
+          <p className="t-meta ink-2" style={{ padding: "0.9rem 1.5rem", borderTop: "1px solid var(--rule)" }}>
             An illustration. The real controls are in your dashboard.
           </p>
         </Reveal>

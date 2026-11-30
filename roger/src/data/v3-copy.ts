@@ -11,35 +11,30 @@ export const ctaShort = "Start free";
 export const home = {
   headline: "Your AI agents, smarter every Monday.",
   sub: "Roger makes your AI agents smarter every week, with ideas that worked for other real estate users.",
-  loop: [
-    { when: "Sunday", what: "Zack reviews your week" },
-    { when: "Overnight", what: "Cora reads what worked for everyone" },
-    { when: "Monday 7:00 AM", what: "Three ideas arrive" },
-  ],
   problem: [
     "Everyone in real estate is being told to use AI. Almost nobody is told what to use it for.",
     "The people getting real work out of AI agents rarely post how. It involves their clients and their business.",
     "So each person works out the same things alone, a few months apart.",
   ],
-  howTitle: "How it works",
+  howTitle: "One loop, every week.",
   steps: [
     {
-      title: "Set up your AI agents",
-      body: "If you don't have any, our starter team takes about half an hour to install.",
-    },
-    {
+      when: "Sunday",
       title: "Zack reviews your week",
       body: "Each Sunday, an AI agent called Zack reviews your week and writes up what worked, with client details removed.",
     },
     {
+      when: "Monday",
       title: "Cora picks your three ideas",
       body: "Early Monday, Cora reads what worked for everyone and picks the three ideas that fit you best.",
     },
     {
+      when: "Any day",
       title: "Paste to install",
       body: "Open one, press copy, paste it into your AI agent. It sets itself up and asks you what it needs to know.",
     },
   ],
+  setupNote: "No AI agents yet? Our starter team takes about half an hour to install.",
   mondayTitle: "What arrives on Monday",
   mondayLine: "This is one Monday list, as it arrives. Open an idea.",
   compoundsTitle: "It compounds",
@@ -61,14 +56,17 @@ export const agents = {
   ],
   steps: [
     {
+      when: "Sunday",
       title: "Add Zack",
       body: "Add Zack to your agent. He reviews your past seven days and writes up your best plays, with identities removed.",
     },
     {
+      when: "Monday",
       title: "Cora picks your three",
       body: "Cora scores every play in the pool on hours saved, reach, ease to copy, proof and surprise, then picks the three that fit your work and that you don't already run.",
     },
     {
+      when: "Any day",
       title: "Paste to install",
       body: "Each idea comes with a full playbook. Paste it into your agent and it adapts itself to your setup.",
     },

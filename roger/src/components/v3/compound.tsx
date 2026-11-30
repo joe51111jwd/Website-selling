@@ -1,66 +1,84 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Brick } from "./bricks";
+import { useEffect, useRef, useState } from "react";
 
 /**
- * It compounds. A nine by nine wall: three bricks to start, three more every Monday.
- * Scroll walks weeks 1 to 3 one at a time, then runs to week 26 (78 to 81).
- * Under reduced motion the same two states are shown side by side, still.
+ * It compounds. Real bricks, rendered: three to start, three more every Monday.
+ * Scroll walks weeks 1 to 3 one at a time, holds on week 3 (9 to 12), then runs to
+ * week 26 (78 to 81). The frames are a rendered sequence played on a canvas.
+ * Under reduced motion the same two states are shown as stills.
  */
-const WEEKS = 26;
-const COLS = 9;
-const levelOfRow = (row: number) => Math.min(5, 1 + Math.floor(row / 2));
+const FRAMES = 93;
+const HOLD = 34; // week 3 has landed and settled
+/** The run from week 4 on was rendered one frame per week. */
+const has = (f: number) => f <= 36 || f % 2 === 0;
+const src = (f: number) => `/bricks/f${String(f).padStart(3, "0")}.webp`;
 
-function weekAt(p: number) {
-  if (p < 0.08) return 0;
-  if (p < 0.18) return 1;
-  if (p < 0.28) return 2;
-  if (p < 0.46) return 3;
-  if (p >= 0.86) return WEEKS;
-  return Math.min(WEEKS, 4 + Math.floor(((p - 0.46) / 0.4) * (WEEKS - 3)));
+/** Which frame a scroll position shows. */
+function frameAt(p: number) {
+  if (p < 0.05) return 0;
+  if (p < 0.38) return ((p - 0.05) / 0.33) * HOLD;
+  if (p < 0.5) return HOLD;
+  if (p < 0.9) return HOLD + ((p - 0.5) / 0.4) * (FRAMES - 1 - HOLD);
+  return FRAMES - 1;
 }
-
-function Wall({ week, style }: { week: number; style?: CSSProperties }) {
-  const built = (week + 1) * 3;
-  return (
-    <div className="wall" style={style}>
-      {Array.from({ length: 81 }, (_, cell) => {
-        // The grid paints top to bottom; the wall builds bottom to top, left to right.
-        const row = COLS - 1 - Math.floor(cell / COLS);
-        const col = cell % COLS;
-        const i = row * COLS + col;
-        const on = i < built;
-        return (
-          <span key={cell} className={`cell${on ? " on" : ""}${on && i >= built - 3 ? " new" : ""}`}>
-            <Brick level={levelOfRow(row)} style={{ "--k": i % 3 } as CSSProperties} />
-          </span>
-        );
-      })}
-    </div>
-  );
+/** Which week has landed by a frame. Matches the timing the sequence was rendered with. */
+function weekAt(f: number) {
+  if (f < 10) return 0;
+  if (f < 19) return 1;
+  if (f < 28) return 2;
+  if (f < 41) return 3;
+  return Math.min(26, 4 + Math.floor((f - 41) / 2));
 }
-
 const sum = (w: number) => (w === 0 ? "3 bricks to start" : `${w * 3} → ${w * 3 + 3} bricks`);
 
 export function Compound({ title, line }: { title: string; line: string }) {
   const track = useRef<HTMLDivElement>(null);
-  const wall = useRef<HTMLDivElement>(null);
-  const [week, setWeek] = useState(WEEKS);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [week, setWeek] = useState(26);
 
   useEffect(() => {
     const el = track.current;
-    if (!el) return;
+    const cv = canvas.current;
+    if (!el || !cv || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ctx = cv.getContext("2d");
+    const imgs: (HTMLImageElement | undefined)[] = [];
+    let want = 0;
+    let shown = -1;
     let raf = 0;
+    let loading = false;
+
+    const draw = () => {
+      // nearest frame that has arrived, looking back first so the stack never jumps ahead
+      let f = want;
+      while (f > 0 && !imgs[f]?.complete) f--;
+      const im = imgs[f];
+      if (!ctx || !im?.complete || !im.naturalWidth || f === shown) return;
+      if (cv.width !== im.naturalWidth) { cv.width = im.naturalWidth; cv.height = im.naturalHeight; }
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(im, 0, 0);
+      shown = f;
+    };
+    const load = () => {
+      if (loading) return;
+      loading = true;
+      for (let i = 0; i < FRAMES; i++) {
+        if (!has(i)) continue;
+        const im = new Image();
+        im.decoding = "async";
+        im.onload = () => { if (Math.abs(i - want) < 3) { shown = -1; draw(); } };
+        im.src = src(i);
+        imgs[i] = im;
+      }
+    };
     const read = () => {
       raf = 0;
       const r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight * 2.5 && r.bottom > -window.innerHeight) load();
       const p = Math.min(1, Math.max(0, -r.top / (r.height - window.innerHeight)));
-      setWeek(weekAt(p));
-      // Start close on the first bricks, then pull back to the whole wall.
-      const z = 1 - Math.min(1, p / 0.4);
-      const scale = 1 + 1.5 * z * z;
-      if (wall.current) wall.current.style.transform = `scale(${scale.toFixed(4)})`;
+      want = Math.round(frameAt(p));
+      setWeek(weekAt(want));
+      draw();
     };
     const on = () => (raf ||= requestAnimationFrame(read));
     read();
@@ -73,41 +91,42 @@ export function Compound({ title, line }: { title: string; line: string }) {
   }, []);
 
   return (
-    <section className="ground-2" data-tone="ground" aria-labelledby="compounds">
+    <section aria-labelledby="compounds">
       <div className="compound-track" ref={track}>
         <div className="compound-pin">
           <div className="wrap compound-grid">
             <div className="compound-copy">
               <h2 id="compounds" className="t-h2">{title}</h2>
-              <p className="t-lead ink-2" style={{ marginTop: "1rem", maxWidth: "26rem" }}>{line}</p>
+              <p className="t-lead ink-2" style={{ marginTop: "1rem", maxWidth: "24rem" }}>{line}</p>
               <div aria-hidden="true" style={{ marginTop: "clamp(1rem, 5vh, 3rem)" }}>
                 <p className="week-count">{week === 0 ? "Start" : `Week ${week}`}</p>
-                <p className="week-sum"><span className="marker" />{sum(week)}</p>
+                <p className="week-sum">{sum(week)}</p>
               </div>
               <p className="sr-only">Three bricks to start. Week 3: 9 to 12 bricks. Week 26: 78 to 81 bricks.</p>
             </div>
-            <div className="wall-box" aria-hidden="true">
-              <div ref={wall} style={{ position: "absolute", inset: 0, transformOrigin: "0% 100%" }}>
-                <Wall week={week} />
-              </div>
+            <div className="bricks-stage" aria-hidden="true">
+              <canvas ref={canvas} width={960} height={768} />
             </div>
           </div>
         </div>
       </div>
 
-      <div className="compound-static chapter">
+      <div className="compound-static" style={{ paddingBlock: "clamp(4rem, 12vh, 8rem)" }}>
         <div className="wrap">
           <div className="center-head">
             <h2 className="t-h2">{title}</h2>
             <p className="t-lead ink-2" style={{ marginTop: "1rem" }}>{line}</p>
           </div>
           <div className="static-pair">
-            {[3, WEEKS].map((w) => (
+            {[[3, HOLD], [26, FRAMES - 1]].map(([w, f]) => (
               <figure key={w}>
-                <div className="wall-box" role="img" aria-label={`Week ${w}: ${w * 3 + 3} bricks set up`}><Wall week={w} /></div>
-                <figcaption style={{ marginTop: "1rem" }}>
+                <div className="bricks-still" role="img" aria-label={`Week ${w}: ${w * 3 + 3} bricks set up`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src(f)} alt="" loading="lazy" />
+                </div>
+                <figcaption style={{ textAlign: "center" }}>
                   <span className="t-h3">Week {w}</span>
-                  <span className="week-sum" style={{ fontSize: "1.125rem", marginTop: "0.25rem" }}><span className="marker" />{sum(w)}</span>
+                  <span className="week-sum" style={{ display: "block", fontSize: "1.125rem", marginTop: "0.25rem" }}>{sum(w)}</span>
                 </figcaption>
               </figure>
             ))}

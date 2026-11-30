@@ -22,7 +22,7 @@ const noButton = (p: string) => p.startsWith("/start") || p.startsWith("/signin"
 export function SiteHeader() {
   const pathname = usePathname();
   const ref = useRef<HTMLElement>(null);
-  const [tone, setTone] = useState<"ground" | "night">("ground");
+  const [tone, setTone] = useState<"ground" | "sky" | "wash">("ground");
   const [open, setOpen] = useState(false);
 
   // The header takes the tone of the chapter underneath it.
@@ -31,10 +31,10 @@ export function SiteHeader() {
     const read = () => {
       raf = 0;
       const y = (ref.current?.offsetHeight ?? 60) / 2;
-      let t: "ground" | "night" = "ground";
+      let t: "ground" | "sky" | "wash" = "ground";
       for (const el of document.querySelectorAll<HTMLElement>("[data-tone]")) {
         const r = el.getBoundingClientRect();
-        if (r.top <= y && r.bottom > y) t = el.dataset.tone === "night" ? "night" : "ground";
+        if (r.top <= y && r.bottom > y) t = el.dataset.tone === "sky" ? "sky" : el.dataset.tone === "wash" ? "wash" : "ground";
       }
       setTone(t);
     };
@@ -77,7 +77,22 @@ export function SiteHeader() {
           )}
           <button
             type="button"
-            className="menu-btn"
+            className="icon-btn"
+            aria-label="Switch between light and dark"
+            onClick={() => {
+              const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+              document.documentElement.dataset.theme = next;
+              try { localStorage.setItem("roger.theme", next); } catch {}
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+              <circle cx="9" cy="9" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              <path d="M9 2.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="icon-btn menu-btn"
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? "Close menu" : "Open menu"}

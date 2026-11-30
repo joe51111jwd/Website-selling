@@ -13,11 +13,27 @@ npm run build
 Next is pinned to 16.4.6, not the 16.4.1 the spec names: 16.4.1 has a published security advisory
 and refuses to start a dev server until it is upgraded. Peter's repo should take the same patch.
 
+## The look
+
+Grainy daylight sky, ivory UI, wash and stack. Light mode is ivory under a day sky. Dark mode is
+the same sky at night. It follows the visitor's system and can be switched from the header.
+
+- **Sky.** One real sky photograph (Poly Haven `kloofendal_48d_partly_cloudy_puresky`, CC0),
+  cropped and graded twice: day toward Day Sky `#3D67D7`, night toward Night Navy `#061B41` with
+  Cloud Gold on the cloud tops. Film grain is baked in. Plates are in `public/sky/`.
+- **Bricks.** Rendered in Blender (Cycles): ivory, stone and sky-glazed bricks with bevelled
+  edges, lit by the same sky and one large soft key, on a shadow catcher. 66 frames with alpha in
+  `public/bricks/`, played on a canvas as you scroll.
+- **Copper `#9A5226` is on start buttons only.** Every other button is ink. Links take a Day Sky
+  tint. The mark takes the colour of the text beside it.
+- **8px corners** on cards, inputs, buttons and tiles. Mona Sans throughout.
+- Tokens are at the top of `src/app/v3.css`.
+
 ## What is here
 
 | Route | What |
 | --- | --- |
-| `/` | The scroll story for people in real estate: hero loop, the problem, four steps, a Monday list, the brick wall, Zack controls, Peter's letter, price, questions, close |
+| `/` | Hero on the sky, the problem, the weekly loop in three steps, then the wash: a Monday list, the bricks, the price. Then Zack controls, Peter's letter, questions, close |
 | `/agents` | The same blocks for people who already run agents. Start buttons carry `path=agents` |
 | `/pricing`, `/how-it-works`, `/faq`, `/about` | As specified in A.7 to A.10 |
 | `/zack`, `/zack/[agent]` | The free Zack run: pick an agent, email, run-once prompt, paste the report back, hand off with `zack={token}` |
@@ -35,29 +51,31 @@ and refuses to start a dev server until it is upgraded. Peter's repo should take
 
 ## The scroll story
 
-1. **Hero.** One headline, one button. The loop plays beside it: Sunday, Zack reads the week;
-   overnight, Cora reads the pool; Monday 7:00 AM, three bricks land.
+1. **Hero.** The sky holds the page. One headline in the open blue, one copper button, and a
+   Monday list of three cards resting on the clouds.
 2. **The problem.** Three statements that take their ink as you scroll through them.
-3. **How it works.** Four steps on the left, one stage on the right that changes with each, and a
-   three-slot stack that goes from empty to picked to set up.
-4. **What arrives on Monday.** Three idea cards. Each opens a pull-out sheet: description, four
-   tiles, paste to install, Cora's five scores, the playbook, and how the time was worked out.
-5. **It compounds.** A nine by nine wall. Three bricks to start, three more each week, one week at
-   a time to week 3 (9 to 12), then a run to week 26 (78 to 81). Under reduced motion the two
-   states sit side by side, still.
-6. **You decide what Zack shares.** The three points, beside a working illustration of the controls.
-7. Letter, price, questions, close.
+3. **One loop, every week.** Three equal steps, numbered: Sunday, Monday, install. Each has a
+   sky panel with a small piece of the product on it.
+4. **The wash.** A Sky Wash `#6DAFEE` flood rises up the screen and three idea cards rise out of
+   it. Each opens a pull-out sheet: description, four tiles, paste to install, Cora's five scores,
+   the playbook, and how the time was worked out.
+5. **It compounds.** Three bricks to start, three more each week, one week at a time to week 3
+   (9 to 12), then a run to week 26 (78 to 81). The camera pulls back as the wall grows.
+6. **Price.** Three quiet cards settle on the wash: the two free lists, monthly (marked), one
+   list at a time. One copper button underneath.
+7. Zack controls, letter, questions, and a close back on the sky.
 
-Nothing moves under `prefers-reduced-motion`. The sheet is a native dialog: it traps focus, closes
-on Escape and returns focus to the card. Toggles are buttons with `aria-pressed`; the accordion
-exposes `aria-expanded`.
+Nothing moves under `prefers-reduced-motion`: the wash is already full and the bricks are two
+stills. The sheet is a native dialog: it traps focus, closes on Escape and returns focus to the
+card. Toggles are buttons with `aria-pressed`; the accordion exposes `aria-expanded`.
 
 ## Porting into `MeetRogerAI/roger`
 
 1. Copy `src/components/v3/`, `src/app/v3.css`, `src/data/v3-copy.ts`, `src/data/sample-ideas.ts`,
    `src/data/legal.ts` and the page folders. Import `v3.css` from `globals.css`.
-2. `src/app/globals.css` here is a copy of the live tokens. Do not port it. The only shared-file
-   change is the data palette at the top of `v3.css` (spec 0.7), with lifted values for night.
+2. This design replaces the live site's night and ground tokens with the sky system at the top
+   of `v3.css`. That is a change to the shared `globals.css` and needs Peter's agreement. Copy
+   `public/sky/` and `public/bricks/` too.
 3. Merge `src/data/config.ts` and `src/data/zack.ts` into the existing files; they are stand-ins.
 4. Put the header and footer behind `siteConfig.flags.v3Mode`, and keep `navFor(path)` for the
    unlisted pages.
@@ -72,24 +90,28 @@ exposes `aria-expanded`.
 
 ## Decisions taken in the design, for Peter to confirm
 
-- **The Monday block shows three ideas, not one.** The spec asks for one admin-chosen play. Three
-  cards read as a real Monday; each still opens to the full sheet. If only one play is chosen the
-  block works with one.
+- **The design system changed.** The v3 spec says to keep the live tokens (near-black night
+  chapters, copper on links). This build follows the Roger style guide instead: sky, ivory, wash,
+  copper on start buttons only. The spec's data palette (five bar colours, level colours) is not
+  used; score bars are one Day Sky tint and bricks are ivory, stone and sky glaze.
+- **Three steps, not four.** The loop is Sunday, Monday, install. "Set up your AI agents" became
+  one line under the loop with a link to the startup page.
+- **Start action.** The style guide describes "a short form plus a setup call". The spec sends
+  every start button to `/start`, so that is what the buttons do.
+- **Prices are written the spec's way** (US$200 / month USD, CA$280 / month CAD, card and charge
+  date stated), not the shorter "$200 a month or $100 a run".
+- **The Monday block shows three ideas, not one.** The spec asks for one admin-chosen play. If
+  only one play is chosen the block works with one.
 - **Sample data.** Ideas 1 and 3 use the prototype's own scores, tiles, playbook and time working,
   reworded for real estate. Idea 2 ("Who's waiting on me?") had no prototype play behind it, so its
   playbook and five scores are placeholders; its 38 minutes is from the anonymized note. The "why
   it fits you" lines on all three are written for the sample.
-- **The mark is a placeholder**, not a logo: a magnifying glass over one brick, on the copper
-  square. Replace `src/components/v3/mark.tsx` and `src/app/icon.svg` when a mark is signed off.
-- **The wall is nine by nine** (81 bricks at week 26), coloured by level from the bottom row up.
-- **Footer link** reads "For people who run AI agents", not "agents", so the footer passes the
-  vocabulary rule on every page.
-- **The playbook preface** says "my agent system". It is the fixed `v3.playbookPreface` setting and
-  is shown word for word, so it is the one place outside `/agents` and `/zack` where "agent"
-  appears without "AI".
+- **The mark is a placeholder**, not a logo: a magnifying glass over one brick.
+- **Footer link** reads "For people who run AI agents", so the footer passes the vocabulary rule.
+- **The playbook preface** says "my agent system". It is the fixed `v3.playbookPreface` setting,
+  shown word for word.
 - **Wednesday on `/how-it-works`** does not mention the stats email, which is B2. Turn on
-  `flags.statsEmail` when it ships. The group session line on `/pricing` is behind
-  `flags.groupSession`.
+  `flags.statsEmail` when it ships. The group session line is behind `flags.groupSession`.
 
 ## Still needed from Peter
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PriceBlock } from "@/components/v3/price-block";
 import { Reveal } from "@/components/v3/reveal";
+import { Wash } from "@/components/v3/wash";
 import { StartLink } from "@/components/v3/start-link";
 import { siteConfig } from "@/data/config";
 import { cardLine, ctaLong, pricing } from "@/data/v3-copy";
@@ -14,9 +15,11 @@ export default function PricingPage() {
   const included = siteConfig.flags.groupSession ? [...pricing.included, pricing.includedSession] : pricing.included;
   return (
     <>
-      <section className="night page-top" data-tone="night" style={{ paddingBottom: "clamp(4rem, 10vh, 7rem)" }}>
-        <PriceBlock heading={pricing.title} as="h1" />
-      </section>
+      <Wash flood={false}>
+        <section className="page-top" style={{ paddingBottom: "clamp(4rem, 10vh, 7rem)" }}>
+          <PriceBlock heading={pricing.title} as="h1" />
+        </section>
+      </Wash>
 
       <section className="chapter ground" data-tone="ground">
         <div className="wrap" style={{ display: "grid", gap: "clamp(4rem, 10vh, 6.5rem)" }}>
@@ -24,7 +27,7 @@ export default function PricingPage() {
             <h2 className="t-h3">What is included</h2>
             <ul style={{ marginTop: "1.5rem" }}>
               {included.map((line) => (
-                <li key={line} className="t-lead" style={{ padding: "1rem 0", borderTop: "1px solid var(--color-rule)" }}>{line}</li>
+                <li key={line} className="t-lead" style={{ padding: "1rem 0", borderTop: "1px solid var(--rule)" }}>{line}</li>
               ))}
             </ul>
           </Reveal>

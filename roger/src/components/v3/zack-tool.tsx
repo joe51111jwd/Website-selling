@@ -53,7 +53,7 @@ export function ZackTool({ agent }: { agent: { slug: string; name: string; liste
         {result.plays.length ? (
           <ol style={{ display: "grid", gap: 0 }}>
             {result.plays.map((p, i) => (
-              <li key={i} className="t-lead" style={{ padding: "0.9rem 0", borderTop: "1px solid var(--color-rule)", display: "flex", gap: "1rem" }}>
+              <li key={i} className="t-lead" style={{ padding: "0.9rem 0", borderTop: "1px solid var(--rule)", display: "flex", gap: "1rem" }}>
                 <span className="num ink-2">{i + 1}</span>{p}
               </li>
             ))}
@@ -85,7 +85,7 @@ export function ZackTool({ agent }: { agent: { slug: string; name: string; liste
             <input id="zack-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!emailErr} aria-describedby={emailErr ? "zack-email-err" : undefined} />
             {emailErr && <p className="err" id="zack-email-err">{emailErr}</p>}
           </div>
-          <button type="submit" className="btn" style={{ marginBottom: emailErr ? "1.7rem" : 0 }}>{unlocked ? "Saved" : "Continue"}</button>
+          <button type="submit" className="btn btn-ink" style={{ marginBottom: emailErr ? "1.7rem" : 0 }}>{unlocked ? "Saved" : "Continue"}</button>
         </form>
       </section>
 
@@ -101,9 +101,9 @@ export function ZackTool({ agent }: { agent: { slug: string; name: string; liste
             <p className="t-h3">{agent.listed ? agent.name : "Hark"}</p>
             <p className="t-meta ink-2">Version {zackVersion}</p>
           </div>
-          <a className="btn" href={file} download>Download</a>
+          <a className="btn btn-ink" href={file} download>Download</a>
         </div>
-        <div className="code night" style={{ marginTop: "0.75rem" }}>
+        <div className="code night-panel" style={{ marginTop: "0.75rem" }}>
           <code>{prompt}</code>
           <CopyButton text={prompt} label="Copy prompt" />
         </div>
@@ -125,7 +125,7 @@ export function ZackTool({ agent }: { agent: { slug: string; name: string; liste
             {err("report") && <p className="err" id="zack-report-err">{err("report")}</p>}
             {(err("email") || err("form")) && <p className="err">{err("email") || err("form")}</p>}
           </div>
-          <div><button type="submit" className="btn" disabled={pending}>{pending ? "Reading" : "See my top plays"}</button></div>
+          <div><button type="submit" className="btn btn-ink" disabled={pending}>{pending ? "Reading" : "See my top plays"}</button></div>
         </form>
       </section>
 

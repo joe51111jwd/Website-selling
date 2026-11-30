@@ -27,7 +27,7 @@ export function Letter({ lead, more }: { lead?: string; more?: boolean }) {
       <p className="t-meta ink-2" style={{ marginTop: "1rem", fontSize: "0.8125rem", lineHeight: 1.5 }}>{letter.byline}</p>
       {more && (
         <p style={{ marginTop: "2rem", fontSize: "1.0625rem" }}>
-          <Link href="/about" className="link">About Roger <span aria-hidden="true">›</span></Link>
+          <Link href="/about" className="link">About Roger</Link>
         </p>
       )}
     </div>

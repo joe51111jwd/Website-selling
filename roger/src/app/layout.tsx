@@ -16,7 +16,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Light is the default. Dark follows the visitor's system, or their own choice from the header. */}
+        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("roger.theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch(e){}` }} />
+        <link rel="preload" as="image" href="/sky/sky-hero-day.webp" media="(prefers-color-scheme: light)" />
+      </head>
       <body>
         <a href="#main" className="skip">
           Skip to content
