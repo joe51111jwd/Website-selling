@@ -22,10 +22,13 @@ the same sky at night. It follows the visitor's system and can be switched from 
   cropped and graded twice: day toward Day Sky `#3D67D7`, night toward Night Navy `#061B41` with
   Cloud Gold on the cloud tops. Film grain is baked in. Plates are in `public/sky/`.
 - **Bricks.** Rendered in Blender (Cycles): ivory, stone and sky-glazed bricks with bevelled
-  edges, lit by the same sky and one large soft key, on a shadow catcher. 66 frames with alpha in
-  `public/bricks/`, played on a canvas as you scroll.
-- **Copper `#9A5226` is on start buttons only.** Every other button is ink. Links take a Day Sky
-  tint. The mark takes the colour of the text beside it.
+  edges. A low warm sun from the side, the sky filling the shade, a soft bounce from the front,
+  and a ground that catches the shadow. 65 frames with alpha in `public/bricks/`, played on a
+  canvas as you scroll, plus seven single bricks in `public/bricks/sprite/` that drift in the hero.
+  In dark mode the canvas cools and dims them.
+- **Buttons** are deep navy on ivory and on the wash, and snow white on the sky. There is no
+  copper. Quiet buttons are paper with a hairline. Links take a Day Sky tint.
+- **One change of pace.** The privacy section is charcoal with a single sheet of paper on it.
 - **8px corners** on cards, inputs, buttons and tiles. Mona Sans throughout.
 - Tokens are at the top of `src/app/v3.css`.
 
@@ -37,7 +40,7 @@ the same sky at night. It follows the visitor's system and can be switched from 
 | `/agents` | The same blocks for people who already run agents. Start buttons carry `path=agents` |
 | `/pricing`, `/how-it-works`, `/faq`, `/about` | As specified in A.7 to A.10 |
 | `/zack`, `/zack/[agent]` | The free Zack run: pick an agent, email, run-once prompt, paste the report back, hand off with `zack={token}` |
-| `/library` | Only the new band. The library itself already exists on the live site |
+| `/library` | The library layout with a filter, filled with a snapshot of 27 rows from the live public library, and the new band |
 | `/privacy`, `/terms` | Drafts covering every point in A.13 |
 | `sitemap.xml`, `robots.txt`, social card, icon | v3 versions. Anything that is not production is noindex |
 
@@ -51,9 +54,10 @@ the same sky at night. It follows the visitor's system and can be switched from 
 
 ## The scroll story
 
-1. **Hero.** The sky holds the page. One headline in the open blue, one copper button, and a
-   Monday list of three cards resting on the clouds.
-2. **The problem.** Three statements that take their ink as you scroll through them.
+1. **Hero.** The headline is centred in the open blue with one button. Three Monday idea cards,
+   a line from Zack's report and six loose bricks drift around it, slowly and all the time, and
+   the sky itself moves. On a phone they gather under the button.
+2. **The problem.** Two centred lines that take their ink as you scroll.
 3. **One loop, every week.** Three equal steps, numbered: Sunday, Monday, install. Each has a
    sky panel with a small piece of the product on it.
 4. **The wash.** A Sky Wash `#6DAFEE` flood rises up the screen and three idea cards rise out of
@@ -62,12 +66,16 @@ the same sky at night. It follows the visitor's system and can be switched from 
 5. **It compounds.** Three bricks to start, three more each week, one week at a time to week 3
    (9 to 12), then a run to week 26 (78 to 81). The camera pulls back as the wall grows.
 6. **Price.** Three quiet cards settle on the wash: the two free lists, monthly (marked), one
-   list at a time. One copper button underneath.
-7. Zack controls, letter, questions, and a close back on the sky.
+   list at a time. One button underneath.
+7. **Privacy.** Charcoal. One sheet of paper with a sample report on it; a line crosses the sheet
+   as you scroll and every name, address and amount it passes becomes a placeholder.
+8. **The letter.** Peter's letter on paper beside his portrait, on stone.
+9. Questions, a close back on the sky, and a footer whose wordmark is cut from the sky.
 
-Nothing moves under `prefers-reduced-motion`: the wash is already full and the bricks are two
-stills. The sheet is a native dialog: it traps focus, closes on Escape and returns focus to the
-card. Toggles are buttons with `aria-pressed`; the accordion exposes `aria-expanded`.
+Nothing moves under `prefers-reduced-motion`: the hero is still, the wash is already full, the
+bricks are two stills and the report shows placeholders only. The sheet is a native dialog: it
+traps focus, closes on Escape and returns focus to the card. Toggles are buttons with
+`aria-pressed`; the accordion exposes `aria-expanded`.
 
 ## Porting into `MeetRogerAI/roger`
 
@@ -91,9 +99,17 @@ card. Toggles are buttons with `aria-pressed`; the accordion exposes `aria-expan
 ## Decisions taken in the design, for Peter to confirm
 
 - **The design system changed.** The v3 spec says to keep the live tokens (near-black night
-  chapters, copper on links). This build follows the Roger style guide instead: sky, ivory, wash,
-  copper on start buttons only. The spec's data palette (five bar colours, level colours) is not
+  chapters, copper on links and buttons). This build follows the Roger style guide instead: sky,
+  ivory, wash. Copper is gone; buttons are navy or snow white. The spec's data palette (five bar colours, level colours) is not
   used; score bars are one Day Sky tint and bricks are ivory, stone and sky glaze.
+- **The copy was cut.** Most lines in `src/data/v3-copy.ts` are shorter than the spec's draft copy
+  (A.14). The two headlines, the trial line, the card line, the button labels, the letter and
+  every question and answer are unchanged.
+- **The privacy section has no switches.** It shows the placeholders happening on a sample report
+  (the names, address and amount in it are invented) and keeps the spec's three points.
+- **The library rows are a snapshot.** `src/data/library-sample.ts` holds 27 rows copied from the
+  live public library so the preview page has content. Do not port that file; the live page
+  reads `use_cases` and its count from the database.
 - **Three steps, not four.** The loop is Sunday, Monday, install. "Set up your AI agents" became
   one line under the loop with a link to the startup page.
 - **Start action.** The style guide describes "a short form plus a setup call". The spec sends

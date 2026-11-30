@@ -47,6 +47,13 @@ export function Compound({ title, line }: { title: string; line: string }) {
     let shown = -1;
     let raf = 0;
     let loading = false;
+    let dark = document.documentElement.dataset.theme === "dark";
+    const themeWatch = new MutationObserver(() => {
+      dark = document.documentElement.dataset.theme === "dark";
+      shown = -1;
+      draw();
+    });
+    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
     const draw = () => {
       // nearest frame that has arrived, looking back first so the stack never jumps ahead
@@ -57,6 +64,15 @@ export function Compound({ title, line }: { title: string; line: string }) {
       if (cv.width !== im.naturalWidth) { cv.width = im.naturalWidth; cv.height = im.naturalHeight; }
       ctx.clearRect(0, 0, cv.width, cv.height);
       ctx.drawImage(im, 0, 0);
+      if (dark) {
+        // day for night: cool and dim the bricks, then cut the result back to their own shape
+        ctx.globalCompositeOperation = "multiply";
+        ctx.fillStyle = "#8ea4d6";
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        ctx.globalCompositeOperation = "destination-in";
+        ctx.drawImage(im, 0, 0);
+        ctx.globalCompositeOperation = "source-over";
+      }
       shown = f;
     };
     const load = () => {
@@ -85,6 +101,7 @@ export function Compound({ title, line }: { title: string; line: string }) {
     window.addEventListener("scroll", on, { passive: true });
     window.addEventListener("resize", on);
     return () => {
+      themeWatch.disconnect();
       window.removeEventListener("scroll", on);
       window.removeEventListener("resize", on);
     };

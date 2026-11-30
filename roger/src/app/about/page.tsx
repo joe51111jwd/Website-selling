@@ -8,13 +8,8 @@ export const metadata: Metadata = { title: "About", description: "Roger is run b
 export default function AboutPage() {
   return (
     <>
-      <section className="ground page-top" data-tone="ground" style={{ paddingBottom: "clamp(5rem, 12vh, 9rem)" }}>
-        <div className="wrap">
-          <div className="narrow" style={{ marginInline: "auto" }}>
-            <h1 className="t-display" style={{ marginBottom: "3.5rem" }}>{home.letterLead}</h1>
-          </div>
-          <Letter />
-        </div>
+      <section className="ground-2 page-top" data-tone="ground" style={{ paddingBottom: "clamp(5rem, 12vh, 9rem)" }}>
+        <div className="wrap"><Letter lead={home.letterLead} as="h1" /></div>
       </section>
       <ClosingBand line={home.closing} />
     </>

@@ -52,15 +52,18 @@ export default function HowItWorksPage() {
   const idea = sampleIdeas[0];
   return (
     <>
-      <section className="ground page-top" data-tone="ground" style={{ paddingBottom: "clamp(5rem, 12vh, 9rem)" }}>
+      <section className="sky sky-fade page-top page-sky" data-tone="sky">
+        <div className="wrap">
+          <h1 className="t-display">How it works</h1>
+          <p className="t-lead" style={{ marginTop: "1.25rem", maxWidth: "32rem" }}>
+            One loop, every week. Zack writes up what worked for you. Cora sends you what worked for everyone else.
+          </p>
+        </div>
+      </section>
+      <section className="ground" data-tone="ground" style={{ paddingBlock: "clamp(1rem, 4vh, 3rem) clamp(5rem, 12vh, 9rem)" }}>
         <div className="wrap">
           <div className="narrow prose" style={{ marginInline: "auto", maxWidth: "44rem" }}>
-            <h1 className="t-display">How it works</h1>
-            <p className="t-lead ink-2" style={{ marginTop: "1.5rem" }}>
-              One loop, every week. Zack writes up what worked for you. Cora sends you what worked for everyone else.
-            </p>
-
-            <h2 id="week">The week</h2>
+            <h2 id="week" style={{ marginTop: 0 }}>The week</h2>
             <div style={{ marginTop: "1.5rem" }}>
               {week.map((d) => (
                 <div className="day-row" key={d.day}>

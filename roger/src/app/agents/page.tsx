@@ -18,22 +18,19 @@ const scenes = ["zack", "cora", "paste"] as const;
 export default function AgentsPage() {
   return (
     <>
-      <Hero headline={agents.headline} sub={agents.sub} path="agents" noun="plays" secondary={{ href: "/zack", label: "Run Zack on yourself first" }}>
-        <div style={{ marginTop: "clamp(2.5rem, 7vh, 4rem)", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "1.25rem 2.5rem" }}>
-          <div>
-            <h2 className="t-title">{agents.stripTitle}</h2>
-            <p className="t-small strip-line" style={{ marginTop: "0.3rem", maxWidth: "30rem" }}>{agents.stripLine}</p>
-          </div>
-          <div className="agent-strip" style={{ marginLeft: "auto" }}>
+      <Hero headline={agents.headline} sub={agents.sub} path="agents" secondary={{ href: "/zack", label: "Run Zack on yourself first" }}>
+        <div className="rise" style={{ marginTop: "2.5rem", display: "grid", justifyItems: "center", gap: "0.75rem", "--d": "0.85s" } as React.CSSProperties}>
+          <div className="agent-strip">
             {zackAgents.map((a) => <span key={a.slug}>{a.name}</span>)}
           </div>
+          <p className="t-meta strip-line" style={{ maxWidth: "30rem" }}><strong style={{ fontWeight: 600 }}>{agents.stripTitle}.</strong> {agents.stripLine}</p>
         </div>
       </Hero>
       <Statement lines={agents.problem} />
       <Loop title="One loop, every week." steps={agents.steps.map((s, i) => ({ ...s, scene: scenes[i] }))} />
       <Wash>
-        <Monday title="What arrives on Monday" line="This is one Monday list, as it arrives. Open a play." />
-        <Compound title={home.compoundsTitle} line="Three plays a week. Each one you install stays installed. Six months in, your agents do things you would not have thought to ask for." />
+        <Monday title="What arrives on Monday" line={agents.mondayLine} />
+        <Compound title={home.compoundsTitle} line={agents.compounds} />
         <PriceChapter path="agents" />
       </Wash>
       <ControlBlock />

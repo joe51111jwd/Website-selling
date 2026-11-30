@@ -15,6 +15,9 @@ const links = [
   { href: "/about", label: "About" },
 ];
 
+// Pages that open on a sky plate, so the header is right before the first scroll is read.
+const skyTop = ["/", "/agents", "/zack", "/pricing", "/faq", "/how-it-works"];
+
 // No header button on /start/*, /signin and /app/* (spec A.3). Unlisted pages keep their
 // own exclusion through navFor(path) in the live header; merge this file into that one.
 const noButton = (p: string) => p.startsWith("/start") || p.startsWith("/signin") || p.startsWith("/app");
@@ -22,8 +25,9 @@ const noButton = (p: string) => p.startsWith("/start") || p.startsWith("/signin"
 export function SiteHeader() {
   const pathname = usePathname();
   const ref = useRef<HTMLElement>(null);
-  const [tone, setTone] = useState<"ground" | "sky" | "wash">("ground");
+  const [tone, setTone] = useState<"ground" | "sky" | "wash" | "vault">(skyTop.includes(pathname) ? "sky" : "ground");
   const [open, setOpen] = useState(false);
+  const [top, setTop] = useState(true);
 
   // The header takes the tone of the chapter underneath it.
   useEffect(() => {
@@ -31,12 +35,13 @@ export function SiteHeader() {
     const read = () => {
       raf = 0;
       const y = (ref.current?.offsetHeight ?? 60) / 2;
-      let t: "ground" | "sky" | "wash" = "ground";
+      let t: "ground" | "sky" | "wash" | "vault" = "ground";
       for (const el of document.querySelectorAll<HTMLElement>("[data-tone]")) {
         const r = el.getBoundingClientRect();
-        if (r.top <= y && r.bottom > y) t = el.dataset.tone === "sky" ? "sky" : el.dataset.tone === "wash" ? "wash" : "ground";
+        if (r.top <= y && r.bottom > y) t = el.dataset.tone === "sky" ? "sky" : el.dataset.tone === "wash" ? "wash" : el.dataset.tone === "vault" ? "vault" : "ground";
       }
       setTone(t);
+      setTop(window.scrollY < 12);
     };
     const on = () => (raf ||= requestAnimationFrame(read));
     read();
@@ -51,7 +56,7 @@ export function SiteHeader() {
   useEffect(() => setOpen(false), [pathname]);
 
   return (
-    <header ref={ref} className="site-header" data-tone={open ? "ground" : tone}>
+    <header ref={ref} className="site-header" data-tone={open ? "ground" : tone} data-top={top}>
       <div className="wrap bar">
         <Link href="/" className="brand" aria-label="Roger, home">
           <Mark />

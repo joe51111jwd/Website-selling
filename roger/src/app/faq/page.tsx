@@ -1,23 +1,38 @@
 import type { Metadata } from "next";
 import { ClosingBand } from "@/components/v3/blocks";
 import { Questions } from "@/components/v3/questions";
-import { faqGroups, faqs, home } from "@/data/v3-copy";
+import { siteConfig } from "@/data/config";
+import { faqGroups, faqIntro, faqs, home } from "@/data/v3-copy";
 
 export const metadata: Metadata = { title: "Questions", description: "Getting started, Zack and privacy, Cora and the ideas, price and billing." };
+
+const slug = (g: string) => g.toLowerCase().replace(/[^a-z]+/g, "-");
 
 export default function FaqPage() {
   return (
     <>
-      <section className="ground page-top" data-tone="ground" style={{ paddingBottom: "clamp(5rem, 12vh, 9rem)" }}>
+      <section className="sky sky-fade page-top page-sky" data-tone="sky">
         <div className="wrap">
-          <div style={{ maxWidth: "46rem", marginInline: "auto" }}>
-            <h1 className="t-display">Questions</h1>
+          <h1 className="t-display">Questions</h1>
+          <p className="t-lead" style={{ marginTop: "1.25rem", maxWidth: "32rem" }}>{faqIntro}</p>
+        </div>
+      </section>
+      <section className="ground" data-tone="ground" style={{ paddingBlock: "clamp(2rem, 6vh, 4rem) clamp(5rem, 12vh, 9rem)" }}>
+        <div className="wrap faq-grid">
+          <nav className="faq-nav" aria-label="Question groups">
+            {faqGroups.map((g) => <a key={g} href={`#${slug(g)}`}>{g}</a>)}
+          </nav>
+          <div>
             {faqGroups.map((g) => (
-              <section key={g} style={{ marginTop: "4rem" }}>
-                <h2 className="t-eyebrow ink-2" style={{ marginBottom: "1rem" }}>{g}</h2>
+              <section key={g} id={slug(g)} className="faq-group paper">
+                <h2 className="t-h3" style={{ marginBottom: "0.5rem" }}>{g}</h2>
                 <Questions items={faqs.filter((f) => f.group === g)} />
               </section>
             ))}
+            <div className="faq-group card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "1rem", flexWrap: "wrap" }}>
+              <p className="t-title">Something we did not answer?</p>
+              <a className="btn btn-ink" href={`mailto:${siteConfig.contactEmail}`}>{siteConfig.contactEmail}</a>
+            </div>
           </div>
         </div>
       </section>

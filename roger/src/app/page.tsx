@@ -29,7 +29,7 @@ export default function HomePage() {
       </Wash>
       <Testimonials audience="re" />
       <ControlBlock />
-      <section className="chapter ground" data-tone="ground" style={{ paddingTop: 0 }}>
+      <section className="chapter ground-2" data-tone="ground">
         <div className="wrap"><Letter lead={home.letterLead} more /></div>
       </section>
       <QuestionsChapter audience="home" />

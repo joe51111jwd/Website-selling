@@ -10,85 +10,85 @@ export const ctaShort = "Start free";
 
 export const home = {
   headline: "Your AI agents, smarter every Monday.",
-  sub: "Roger makes your AI agents smarter every week, with ideas that worked for other real estate users.",
-  problem: [
-    "Everyone in real estate is being told to use AI. Almost nobody is told what to use it for.",
-    "The people getting real work out of AI agents rarely post how. It involves their clients and their business.",
-    "So each person works out the same things alone, a few months apart.",
-  ],
+  sub: "Three ideas a week that worked for other people in real estate, ready to paste in.",
+  problem: ["Everyone in real estate is told to use AI.", "Almost nobody says what for."],
   howTitle: "One loop, every week.",
   steps: [
     {
       when: "Sunday",
       title: "Zack reviews your week",
-      body: "Each Sunday, an AI agent called Zack reviews your week and writes up what worked, with client details removed.",
-    },
-    {
-      when: "Monday",
-      title: "Cora picks your three ideas",
-      body: "Early Monday, Cora reads what worked for everyone and picks the three ideas that fit you best.",
-    },
-    {
-      when: "Any day",
-      title: "Paste to install",
-      body: "Open one, press copy, paste it into your AI agent. It sets itself up and asks you what it needs to know.",
-    },
-  ],
-  setupNote: "No AI agents yet? Our starter team takes about half an hour to install.",
-  mondayTitle: "What arrives on Monday",
-  mondayLine: "This is one Monday list, as it arrives. Open an idea.",
-  compoundsTitle: "It compounds",
-  compounds:
-    "Three ideas a week. Each one you set up stays set up. Six months in, your AI agents do things you would not have thought to ask for.",
-  letterLead: "Roger is run by Peter Kuperman.",
-  closing: "See what your first two Mondays bring.",
-};
-
-export const agents = {
-  headline: "Stop figuring out AI agents alone.",
-  sub: "Every Monday, Roger sends you the three plays most worth installing, drawn from what other heavy users ran last week.",
-  stripTitle: "Works with every agent",
-  stripLine: "Zack files for Claude, Duet, Grok Bot and Hark. Any other agent adapts one with a single prompt.",
-  problem: [
-    "The most useful things people do with agents never get posted. They involve clients, money, and how the business runs.",
-    "What gets posted is the highlight reel, never the playbook.",
-    "So you work out alone what someone else solved last month.",
-  ],
-  steps: [
-    {
-      when: "Sunday",
-      title: "Add Zack",
-      body: "Add Zack to your agent. He reviews your past seven days and writes up your best plays, with identities removed.",
+      body: "An AI agent called Zack writes up what worked, with client details removed.",
     },
     {
       when: "Monday",
       title: "Cora picks your three",
-      body: "Cora scores every play in the pool on hours saved, reach, ease to copy, proof and surprise, then picks the three that fit your work and that you don't already run.",
+      body: "Cora, another AI agent, picks the three ideas that fit you best.",
     },
     {
       when: "Any day",
       title: "Paste to install",
-      body: "Each idea comes with a full playbook. Paste it into your agent and it adapts itself to your setup.",
+      body: "Press copy. Paste it into your AI agent. It sets itself up.",
     },
   ],
-  closing: "Find out what other heavy users know.",
+  setupNote: "No AI agents yet? Install a starter team in about half an hour.",
+  mondayTitle: "What arrives on Monday",
+  mondayLine: "Three ideas, as they arrive. Open one.",
+  compoundsTitle: "It compounds",
+  compounds: "Each one you set up stays set up. Next Monday, three more.",
+  letterLead: "From Peter Kuperman, who runs Roger.",
+  questionsTitle: "Fair questions",
+  closing: "Give it two Mondays.",
+};
+
+export const agents = {
+  headline: "Stop figuring out AI agents alone.",
+  sub: "Three plays every Monday, picked from what other heavy users ran last week.",
+  stripTitle: "Works with every agent",
+  stripLine: "Zack files for Claude, Duet, Grok Bot and Hark. Any other agent adapts one with a single prompt.",
+  problem: ["People post the highlight reel, never the playbook.", "So you solve alone what someone else solved last month."],
+  steps: [
+    {
+      when: "Sunday",
+      title: "Add Zack",
+      body: "He reviews your past seven days and writes up your best plays, with identities removed.",
+    },
+    {
+      when: "Monday",
+      title: "Cora picks your three",
+      body: "Scored on hours saved, reach, ease to copy, proof and surprise. Never one you already run.",
+    },
+    {
+      when: "Any day",
+      title: "Paste to install",
+      body: "Paste the playbook into your agent. It rewrites it for its own setup before installing.",
+    },
+  ],
+  mondayLine: "Three plays, as they arrive. Open one.",
+  compounds: "Each play you install stays installed. Next Monday, three more.",
+  closing: "See what other heavy users ran last week.",
 };
 
 export const control = {
-  title: "You decide what Zack shares.",
+  eyebrow: "Privacy",
+  title: "You control what leaves your account.",
   points: [
-    { lead: "Read every line.", body: "The exact instructions your Zack runs are in your dashboard." },
-    {
-      lead: "Set your own rules.",
-      body: "Skip whole subjects, block names and words, or add rules in your own words.",
-    },
-    {
-      lead: "Turn sharing off any time in your dashboard.",
-      body: "On monthly your ideas keep coming and the price becomes US$400 a month.",
-    },
+    { lead: "Read every line.", body: "Your Zack's exact instructions are in your dashboard." },
+    { lead: "Leave things out.", body: "Skip whole subjects, block names and words, or write your own rules." },
+    { lead: "Stop sharing any time.", body: "In your dashboard. Monthly ideas continue. The price becomes US$400 a month." },
   ],
+  caption: "Names, addresses and amounts become placeholders before the report leaves your account.",
   link: "How Zack works",
 };
+
+export const priceCards = {
+  heading: "Two free Monday lists. Then pick how you pay.",
+  free: "Your first two Monday lists. Card required, not charged for these.",
+  monthly: "Three ideas every Monday. Charged monthly, starting with your third list.",
+  single: "Order a list for any Monday. Charged only when you order.",
+};
+
+export const footerTagline = "Three ideas for your AI agents, every Monday.";
+export const faqIntro = "What Zack reads, what leaves your account, when your card is charged.";
 
 // The approved letter still mentions Circles. Until Peter sends the v3 edit, only the
 // paragraphs that are still true are shown (spec A.10).
@@ -102,7 +102,13 @@ export const letter = {
 };
 
 export const pricing = {
-  title: "Two free Monday lists. Then pick how you pay.",
+  title: "What Roger costs, and when you're charged.",
+  mondays: [
+    { when: "Your first Monday", what: "Three ideas arrive.", charge: "Free" },
+    { when: "Your second Monday", what: "Three more. We email you what happens next.", charge: "Free" },
+    { when: "Your third Monday", what: "On monthly, your card is charged with this list.", charge: "First charge" },
+  ],
+  includedTitle: "What you get",
   included: [
     "Three ideas every Monday, each with a full playbook",
     "Your own history of every idea you have received",
@@ -110,12 +116,26 @@ export const pricing = {
     "A compounding view of what you have set up",
   ],
   includedSession: "The weekly group session",
+  compareTitle: "Monthly or one at a time?",
+  compare: "Most weeks? Go monthly. Two single lists cost the same as a whole month.",
   monthly: "Three ideas every Monday. Charged once a month, starting with your third list.",
   single: "Order a list for any Monday you want one. You are charged only for the lists you order.",
-  same: "Two lists one at a time cost the same as a whole month.",
-  contributing:
-    "Roger works because everyone's Zack contributes. On monthly, if Zack misses a week, the first miss each month is forgiven. A second miss makes that month US$400. We email you both times, and the difference appears on your next invoice. If you switch sharing off in your dashboard, the monthly price is US$400. One-at-a-time lists need that week's Zack report.",
-  refunds: "There are no refunds. You get two free lists before any charge, and you can cancel in one click.",
+  contributingTitle: "Everyone's Zack contributes",
+  contributingLead: "Roger works because everyone's Zack contributes. Here is what happens when yours does not.",
+  contributing: [
+    "On monthly, the first week Zack misses each month is forgiven.",
+    "A second miss makes that month US$400. The difference is on your next invoice.",
+    "We email you both times.",
+    "Switch sharing off and monthly is US$400 a month.",
+    "One-at-a-time lists need that week's Zack report.",
+  ],
+  refundsTitle: "No refunds",
+  refunds: "You get two free lists before any charge. Cancel in one click.",
+};
+
+export const library = {
+  title: "The use-case library",
+  intro: "Real things people's AI agents did, in our words, each linked to the person's own post. Read from public posts every morning. None of them are Roger clients.",
 };
 
 export const libraryBand = "This is what people post in public. Roger sends you what works in private.";

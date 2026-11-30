@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { StartPath } from "@/data/config";
-import { clearedTestimonials, ctaLong, faqs, libraryBand, trialLine, type FaqAudience } from "@/data/v3-copy";
+import { clearedTestimonials, ctaLong, faqs, home, libraryBand, trialLine, type FaqAudience } from "@/data/v3-copy";
 import { PriceBlock } from "./price-block";
 import { Questions } from "./questions";
 import { Reveal } from "./reveal";
@@ -19,7 +19,7 @@ export function QuestionsChapter({ audience }: { audience: FaqAudience }) {
     <section className="chapter ground" data-tone="ground" id="questions">
       <div className="wrap">
         <div className="narrow" style={{ marginInline: "auto", maxWidth: "46rem" }}>
-          <h2 className="t-h2" style={{ marginBottom: "2.5rem" }}>Questions</h2>
+          <h2 className="t-h2" style={{ marginBottom: "2.5rem" }}>{home.questionsTitle}</h2>
           <Questions items={faqs.filter((f) => f.on.includes(audience))} />
           <p style={{ marginTop: "2rem" }}>
             <Link href="/faq" className="link">Every question</Link>
