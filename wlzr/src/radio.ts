@@ -119,7 +119,7 @@ function arrange(beat: Beat, b: number) {
   const outro = b >= n - 2;
   const drop = b >= B0 + 2 && !brk;
   return {
-    kick: !intro && !brk && b !== B0 + 1 && !(outro && b === n - 1),
+    kick: (!intro || b === 1) && !brk && b !== B0 + 1 && !(outro && b === n - 1),
     snare: !intro && !brk,
     roll: build,
     rollBar: b - B0,
@@ -127,13 +127,15 @@ function arrange(beat: Beat, b: number) {
     bass: !intro && !build && !brk,
     stab: true,
     lead: drop && (b - B0) % 4 === 3,
-    open: intro ? 0.35 + b * 0.2 : build ? 0.6 + (b - B0) * 0.2 : brk ? 0.35 : outro ? 0.55 : drop ? 1 : 0.8,
+    open: intro ? 0.55 + b * 0.2 : build ? 0.6 + (b - B0) * 0.2 : brk ? 0.5 : outro ? 0.55 : drop ? 1 : 0.8,
     horn: b === B0 + 2 || b === k0 + 4,
   };
 }
 
 const beatSeconds = (beat: Beat) => (beat.bars * 16 * 60) / beat.bpm / 4;
 const mtof = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
+/** Keep bass notes between C2 and B2 (the sub sits an octave lower). */
+const wrapBass = (m: number) => 36 + ((((m - 36) % 12) + 12) % 12);
 
 // ------------------------------------------------------------------ engine
 
@@ -607,7 +609,7 @@ class Radio {
     if (f.hat && at(beat.hat)) this.hat(t, beat.hat[s] === "o", dry);
     if (f.hat && s % 4 === 2 && beat.hat[s] === ".") this.hat(t, false, dry, 0.12);
     const b = beat.bass[s];
-    if (f.bass && b !== null && b !== undefined) this.bass(t, beat.root - 12 + chord[0] + b, (60 / beat.bpm / 4) * 1.6, dry);
+    if (f.bass && b !== null && b !== undefined) this.bass(t, wrapBass(beat.root + chord[0]) + b, (60 / beat.bpm / 4) * 1.6, dry);
     if (f.stab && at(beat.stab)) this.stab(t, chord.map((c) => beat.root + 12 + c), f.open, dry, verb);
     if (f.lead && (s === 8 || s === 11 || s === 14)) this.lazer(t, s === 14 ? 0.12 : 0.08, dry, delay);
     if (f.horn && s === 0) this.horn(t, 60 / beat.bpm / 4, beat.root + 24, dry, verb);
@@ -684,7 +686,7 @@ class Radio {
     const f = mtof(midi);
     const sub = ctx.createOscillator();
     sub.type = "sine";
-    sub.frequency.value = f;
+    sub.frequency.value = f / 2; // the sub an octave under the growl, so small speakers still hear the line
     const saw = ctx.createOscillator();
     saw.type = "sawtooth";
     saw.frequency.value = f;
