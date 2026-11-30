@@ -12,7 +12,8 @@ const distFor = (h: number) => h / 2 / Math.tan(((FOV / 2) * Math.PI) / 180);
 const deg = (d: number) => (d * Math.PI) / 180;
 
 type Box = { x: number; y: number; w: number; h: number };
-type Layout = { panes: Place[]; bricks: Place[]; brickSpec: Omit<BrickInput, "place">[] };
+type Layout = { panes: Place[]; bricks: Place[]; brickSpec: Omit<BrickInput, "place">[]; mode?: "side" | "band" | "phone" };
+const sideRoom = (W: number, words: Box) => Math.min(words.x, W - words.x - words.w);
 
 const CREAM = "#efdfc2";
 const BLUE = "#5b7fca";
@@ -49,24 +50,11 @@ function layoutFor(W: number, H: number, words: Box, paneSizes: { w: number; h: 
       { cols: 2, rows: 2, unit: 18, color: BLUE, spin: [0.08, -0.07, 0.1] as [number, number, number] },
       { cols: 2, rows: 1, unit: 22, color: CREAM, spin: [0.09, 0.1, 0.06] as [number, number, number] },
     ];
-    return { panes, bricks, brickSpec };
+    return { panes, bricks, brickSpec, mode: "phone" };
   }
+  const pw = paneSizes[0]?.w ?? 280;
   const wide = W >= 1100;
-  const panes = [
-    P(W * (wide ? 0.16 : 0.2), H * 0.235, 70, deg(-3), deg(9), deg(3)),
-    P(W * (wide ? 0.845 : 0.8), H * 0.265, 30, deg(-2), deg(-9), deg(-2.5)),
-    P(W * (wide ? 0.2 : 0.24), H * 0.8, 110, deg(3), deg(8), deg(-2)),
-    P(W * (wide ? 0.8 : 0.76), H * 0.78, 50, deg(2.5), deg(-8), deg(2.5)),
-  ].map((p, i) => clear(p, paneSizes[i]?.w ?? 280, paneSizes[i]?.h ?? 110, words, W, H, top, "x"));
   const u = wide ? 34 : 28;
-  const bricks = [
-    clear(P(W * 0.33, H * 0.14, 140, deg(16), 0, deg(-8)), u * 2.4, u * 2.4, words, W, H, top, "y"),
-    clear(P(W * 0.655, H * 0.16, -380, deg(12), 0, deg(10)), u * 1.8, u * 1.8, words, W, H, top, "y"),
-    clear(P(W * 0.055, H * 0.52, 180, deg(18), 0, deg(9)), u * 4, u * 2.6, words, W, H, top, "x"),
-    clear(P(W * 0.95, H * 0.53, 80, deg(15), 0, deg(-11)), u * 2.4, u * 2.4, words, W, H, top, "x"),
-    clear(P(W * 0.43, H * 0.91, -320, deg(10), 0, deg(14)), u * 1.6, u * 1.6, words, W, H, top, "y"),
-    clear(P(W * 0.6, H * 0.875, 200, deg(14), 0, deg(-6)), u * 2.4, u * 2.4, words, W, H, top, "y"),
-  ];
   const brickSpec = [
     { cols: 2, rows: 2, unit: u, color: CREAM, spin: [0.09, 0.08, 0.06] as [number, number, number] },
     { cols: 2, rows: 2, unit: u * 0.8, color: BLUE, spin: [0.07, -0.06, 0.09] as [number, number, number] },
@@ -75,7 +63,41 @@ function layoutFor(W: number, H: number, words: Box, paneSizes: { w: number; h: 
     { cols: 2, rows: 1, unit: u * 0.8, color: BLUE, spin: [0.08, 0.09, 0.07] as [number, number, number] },
     { cols: 2, rows: 2, unit: u, color: CREAM, spin: [0.07, -0.08, 0.1] as [number, number, number] },
   ];
-  return { panes, bricks, brickSpec };
+  if (sideRoom(W, words) < pw + 40) {
+    // not enough room beside the words: two panes in a band above them, two in a band below
+    const tb = (top + words.y) / 2;
+    const bb = (words.y + words.h + H) / 2 - 8;
+    const panes = [
+      P(W * 0.27, tb, 60, deg(-3), deg(8), deg(2.5)),
+      P(W * 0.73, tb + 12, 20, deg(-2), deg(-8), deg(-2)),
+      P(W * 0.27, bb, 90, deg(3), deg(8), deg(-2)),
+      P(W * 0.73, bb + 10, 40, deg(2.5), deg(-8), deg(2.5)),
+    ];
+    const bricks = [
+      P(W * 0.5, tb - 18, 120, deg(14), 0, deg(-8)),
+      P(W * 0.955, top + 18, -340, deg(12), 0, deg(10)),
+      P(W * 0.03, H * 0.5, 170, deg(18), 0, deg(9)),
+      P(W * 0.97, H * 0.53, 90, deg(15), 0, deg(-11)),
+      P(W * 0.045, top + 22, -300, deg(10), 0, deg(14)),
+      P(W * 0.5, bb + 28, 190, deg(14), 0, deg(-6)),
+    ];
+    return { panes, bricks, brickSpec, mode: "band" };
+  }
+  const panes = [
+    P(W * (wide ? 0.16 : 0.2), H * 0.235, 70, deg(-3), deg(9), deg(3)),
+    P(W * (wide ? 0.845 : 0.8), H * 0.265, 30, deg(-2), deg(-9), deg(-2.5)),
+    P(W * (wide ? 0.2 : 0.24), H * 0.8, 110, deg(3), deg(8), deg(-2)),
+    P(W * (wide ? 0.8 : 0.76), H * 0.78, 50, deg(2.5), deg(-8), deg(2.5)),
+  ].map((p, i) => clear(p, paneSizes[i]?.w ?? 280, paneSizes[i]?.h ?? 110, words, W, H, top, "x"));
+  const bricks = [
+    clear(P(W * 0.33, H * 0.14, 140, deg(16), 0, deg(-8)), u * 2.4, u * 2.4, words, W, H, top, "y"),
+    clear(P(W * 0.655, H * 0.16, -380, deg(12), 0, deg(10)), u * 1.8, u * 1.8, words, W, H, top, "y"),
+    clear(P(W * 0.055, H * 0.52, 180, deg(18), 0, deg(9)), u * 4, u * 2.6, words, W, H, top, "x"),
+    clear(P(W * 0.95, H * 0.53, 80, deg(15), 0, deg(-11)), u * 2.4, u * 2.4, words, W, H, top, "x"),
+    clear(P(W * 0.43, H * 0.91, -320, deg(10), 0, deg(14)), u * 1.6, u * 1.6, words, W, H, top, "y"),
+    clear(P(W * 0.6, H * 0.875, 200, deg(14), 0, deg(-6)), u * 2.4, u * 2.4, words, W, H, top, "y"),
+  ];
+  return { panes, bricks, brickSpec, mode: "side" };
 }
 
 /** Light text over blue sky, dark text over bright cloud: read from the plate itself. */
@@ -174,7 +196,19 @@ export function SkyHero({ headline, sub, secondary }: { headline: string; sub: s
     const img = new Image();
     let imgReady: HTMLImageElement | null = null;
 
+    // band layout needs taller padding; set the mode first, let it apply, then measure for real
+    const settle = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null))));
+    const pickMode = async () => {
+      const m0 = measure();
+      const first = layoutFor(m0.W, m0.H, m0.words, m0.sizes);
+      if (sec.dataset.layout !== first.mode) {
+        sec.dataset.layout = first.mode;
+        await settle();
+      }
+    };
+
     (async () => {
+      await pickMode();
       const { W, H, words, sizes } = measure();
       lastW = W;
       lastH = H;
@@ -230,7 +264,9 @@ export function SkyHero({ headline, sub, secondary }: { headline: string; sub: s
         else scene.stop();
       });
       io.observe(sec);
-      ro = new ResizeObserver(() => {
+      ro = new ResizeObserver(async () => {
+        if (!scene) return;
+        await pickMode();
         if (!scene) return;
         const m = measure();
         if (Math.abs(m.W - lastW) < 2 && Math.abs(m.H - lastH) < 2) return;
