@@ -125,6 +125,28 @@ def beam_mat(name, color, strength):
     return m
 
 
+def halo_mat(name, color, strength):
+    """Soft glow sleeve around a beam: fakes light scattering in haze (centre-weighted, length falloff)."""
+    m = bpy.data.materials.new(name)
+    nb = C.NB(m)
+    tc = nb.n("ShaderNodeTexCoord")
+    sep = nb.n("ShaderNodeSeparateXYZ")
+    nb.link(tc.outputs["Generated"], sep.inputs["Vector"])
+    fade = nb.math("POWER", nb.math("SUBTRACT", 1.0, sep.outputs["Z"]), 2.0)
+    lw = nb.n("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.5
+    core = nb.math("POWER", nb.math("SUBTRACT", 1.0, lw.outputs["Facing"]), 3.0)
+    e = nb.n("ShaderNodeEmission")
+    e.inputs["Color"].default_value = (*color, 1)
+    nb.link(nb.math("MULTIPLY", nb.math("MULTIPLY", fade, core), strength), e.inputs["Strength"])
+    tr = nb.n("ShaderNodeBsdfTransparent")
+    add = nb.n("ShaderNodeAddShader")
+    nb.link(e.outputs[0], add.inputs[0])
+    nb.link(tr.outputs[0], add.inputs[1])
+    nb.output(add.outputs[0])
+    return m
+
+
 def make_beam(name, origin, mat, radius=0.006, length=18.0):
     bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=radius, depth=length)
     b = bpy.context.active_object
@@ -139,7 +161,7 @@ def make_beam(name, origin, mat, radius=0.006, length=18.0):
     return b
 
 
-def dark_world(sc, hdri_strength=0.35, rot=0.0):
+def dark_world(sc, hdri_strength=0.35, rot=0.0, thresh=0.6):
     """Camera sees near-black; reflections see a dim studio HDRI."""
     w = bpy.data.worlds.new("World")
     sc.world = w
@@ -163,7 +185,7 @@ def dark_world(sc, hdri_strength=0.35, rot=0.0):
     # keep only the bright softboxes of the studio HDRI: contrasty chrome reflections
     sub = nt.nodes.new("ShaderNodeVectorMath")
     sub.operation = "SUBTRACT"
-    sub.inputs[1].default_value = (0.6, 0.6, 0.6)
+    sub.inputs[1].default_value = (thresh, thresh, thresh)
     mx0 = nt.nodes.new("ShaderNodeVectorMath")
     mx0.operation = "MAXIMUM"
     mx0.inputs[1].default_value = (0, 0, 0)
@@ -295,7 +317,9 @@ def build_ident(sc):
     sc.collection.objects.link(pivot)
     pivot.location = (0, 0, 0.25)
     g.parent = pivot
-    wmap = dark_world(sc, 0.0)
+    V2 = os.environ.get("IDENT_V", "2") == "2"
+    # v2: the chrome reflects only the brightest softboxes of a studio HDRI -> crisp streaks
+    wmap = dark_world(sc, 1.2, thresh=4.0) if V2 else dark_world(sc, 0.0)
 
     # red WLZR.TV mark, neon-like emissive cut-out
     img = bpy.data.images.load(f"{FB}/mockup_extracts/wlzr_tv_logo_red.png", check_existing=True)
@@ -324,10 +348,15 @@ def build_ident(sc):
     blue = beam_mat("LaserB", (0.15, 0.25, 1.0), 60.0)
     beams = []
     for side, mat in ((-1, green), (1, blue)):
-        src = (side * 3.3, 2.5, -2.3)
+        src = (side * 3.3, 2.5, -1.86 if V2 else -2.3)
+        hm = halo_mat(f"Halo{side}", (0.08, 1.0, 0.12) if side < 0 else (0.15, 0.25, 1.0), 0.9)
         for i in range(5):
             b = make_beam(f"beam{side}{i}", src, mat, radius=0.0032)
             beams.append((b, side, i))
+            if V2:
+                h = make_beam(f"halo{side}{i}", src, hm, radius=0.07, length=18.0)
+                h.visible_glossy = False
+                beams.append((h, side, i))
         bpy.ops.mesh.primitive_uv_sphere_add(radius=0.035, location=src)
         dot = bpy.context.active_object
         dm, _ = emission_mat(f"Src{side}", (0.6, 1.0, 0.6) if side < 0 else (0.6, 0.7, 1.0), 400.0)
@@ -363,14 +392,40 @@ def build_ident(sc):
         st.data.materials.append(stm)
         st.visible_camera = False
         strips.append(st)
-    # dim blue gradient floor far below: bottom bevels pick up a cool horizon
-    bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 0, -4.0))
-    fl = bpy.context.active_object
-    fl.name = "FloorGlow"
-    fl.scale = (30, 30, 1)
-    flm, _ = emission_mat("FloorGlow", (0.12, 0.18, 0.6), 0.25)
-    fl.data.materials.append(flm)
-    fl.visible_camera = False
+    if V2:
+        # wet black floor: catches the beams, sources, globe and mark
+        bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 4.0, -1.9))
+        fl = bpy.context.active_object
+        fl.name = "WetFloor"
+        fl.scale = (40, 30, 1)
+        fm = bpy.data.materials.new("WetFloor")
+        nbf = C.NB(fm)
+        tcf = nbf.n("ShaderNodeTexCoord")
+        nzf = nbf.n("ShaderNodeTexNoise")
+        nzf.inputs["Scale"].default_value = 0.9
+        nzf.inputs["Detail"].default_value = 6
+        nbf.link(tcf.outputs["Object"], nzf.inputs["Vector"])
+        nz2 = nbf.n("ShaderNodeTexNoise")
+        nz2.inputs["Scale"].default_value = 40
+        nbf.link(tcf.outputs["Object"], nz2.inputs["Vector"])
+        bmp = nbf.n("ShaderNodeBump")
+        bmp.inputs["Strength"].default_value = 0.04
+        nbf.link(nz2.outputs["Fac"], bmp.inputs["Height"])
+        pf = nbf.principled(**{"Base Color": (0.004, 0.004, 0.005, 1),
+                               "Roughness": nbf.maprange(nzf.outputs["Fac"], 0.42, 0.6, 0.02, 0.22),
+                               "Specular IOR Level": 0.6})
+        nbf.link(bmp.outputs["Normal"], pf.inputs["Normal"])
+        nbf.output(pf.outputs["BSDF"])
+        fl.data.materials.append(fm)
+    else:
+        # dim blue gradient floor far below: bottom bevels pick up a cool horizon
+        bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 0, -4.0))
+        fl = bpy.context.active_object
+        fl.name = "FloorGlow"
+        fl.scale = (30, 30, 1)
+        flm, _ = emission_mat("FloorGlow", (0.12, 0.18, 0.6), 0.25)
+        fl.data.materials.append(flm)
+        fl.visible_camera = False
     C.area_light("RimRed", (-3.5, 1.5, -1.2), (0, 0, 0), 1.5, 350, color=(1.0, 0.1, 0.08))
     cam = C.camera("Cam", (0, -7.2, 0.35), (0, 0, -0.05), 42)
 
@@ -396,10 +451,13 @@ def build_ident(sc):
         elif t < T - 0.6:
             s = 1.0 + 0.04 * math.sin(t * 37)
         else:
-            s = max(0.0, (T - t) / 0.6)
+            s = max(0.0, (T - 0.12 - t) / 0.48) ** 2  # fully dark before the loop wraps
         strength_node.outputs[0].default_value = 9.0 * s
 
-    compositor(sc, glow=0.6, streak=0.0, threshold=0.6, size=0.9)
+    if V2:
+        compositor(sc, glow=0.8, streak=0.06, threshold=0.5, size=0.9)
+    else:
+        compositor(sc, glow=0.6, streak=0.0, threshold=0.6, size=0.9)
     return update
 
 

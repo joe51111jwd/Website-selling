@@ -30,6 +30,7 @@ OUTDIR = os.path.join(WLZR, "public", "merch")
 CACHE = "/tmp/claude-0/blender-cache"
 ART = os.path.join(CACHE, "apparel")
 TMP = os.path.join(CACHE, "apparel", "renders")
+DARK = ("shock-tee-black", "shock-hoodie")
 
 
 # ----------------------------------------------------------------------------- 2D helpers
@@ -111,10 +112,10 @@ def spec_for(slug):
     """Right-half key points in metres (x right, z up). Garment centred at origin."""
     if slug == "camo-globe-longsleeve":
         return dict(kind="long", hps=0.375, neck_hw=0.088, back_neck=0.352, front_neck=0.272,
-                    S=(0.238, 0.330), cap=[(0.296, 0.314), (0.343, 0.279), (0.374, 0.215)],
-                    sleeve_out=[(0.398, 0.09), (0.432, -0.12), (0.452, -0.300)],
-                    cuff_out=(0.452, -0.300), cuff_end_out=(0.452, -0.375), cuff_end_in=(0.372, -0.381), cuff_in=(0.366, -0.305),
-                    sleeve_in=[(0.335, -0.12), (0.300, 0.02)],
+                    S=(0.238, 0.330), cap=[(0.296, 0.314), (0.341, 0.280), (0.368, 0.218)],
+                    sleeve_out=[(0.390, 0.09), (0.414, -0.12), (0.428, -0.300)],
+                    cuff_out=(0.428, -0.300), cuff_end_out=(0.426, -0.375), cuff_end_in=(0.366, -0.381), cuff_in=(0.362, -0.305),
+                    sleeve_in=[(0.328, -0.12), (0.298, 0.02)],
                     A=(0.262, 0.118), side=[(0.262, 0.118), (0.258, -0.10), (0.266, -0.385)],
                     hem=[(0.266, -0.385), (0.13, -0.388), (0.0, -0.389)],
                     depthB=0.175, layer=((0.392, 0.155), (0.282, 0.075)))
@@ -132,12 +133,12 @@ def spec_for(slug):
                     mound=[(0.0, 0.448), (0.075, 0.438), (0.135, 0.410), (0.180, 0.372), (0.205, 0.350)],
                     neck_loop=[(0.0, 0.212), (0.045, 0.245), (0.080, 0.300), (0.093, 0.352), (0.075, 0.392), (0.0, 0.404)],
                     S=(0.262, 0.318), cap=[(0.318, 0.298), (0.362, 0.258), (0.392, 0.192)],
-                    sleeve_out=[(0.414, 0.07), (0.442, -0.13), (0.462, -0.300)],
-                    cuff_out=(0.462, -0.300), cuff_end_out=(0.458, -0.378), cuff_end_in=(0.376, -0.384), cuff_in=(0.372, -0.305),
-                    sleeve_in=[(0.345, -0.12), (0.318, 0.01)],
+                    sleeve_out=[(0.410, 0.07), (0.432, -0.13), (0.446, -0.300)],
+                    cuff_out=(0.446, -0.300), cuff_end_out=(0.442, -0.378), cuff_end_in=(0.372, -0.384), cuff_in=(0.368, -0.305),
+                    sleeve_in=[(0.342, -0.12), (0.316, 0.01)],
                     A=(0.287, 0.105), side=[(0.287, 0.105), (0.284, -0.12), (0.286, -0.318), (0.272, -0.352), (0.270, -0.400)],
                     hem=[(0.270, -0.400), (0.13, -0.403), (0.0, -0.404)],
-                    depthB=0.19, waistband=0.062,
+                    depthB=0.19, waistband=0.062, band_w=0.026,
                     pocket=dict(top=-0.045, top_hw=0.120, open_bot=(0.205, -0.190), bot=-0.338))
     raise SystemExit("unknown slug " + slug)
 
@@ -191,7 +192,7 @@ def build_outline(sp, rng):
     s = np.linspace(0, 2 * np.pi, n, endpoint=False)
     wob = sum(rng.uniform(0.4, 1.0) * np.sin(k * s + rng.uniform(0, 6.28)) for k in (7, 13, 23, 37)) * 0.0011
     slv = np.clip((np.abs(full[:, 0]) - 0.29) / 0.04, 0, 1)
-    wob2 = np.sin(full[:, 1] * 2 * np.pi / 0.13 + rng.uniform(0, 6.28) + np.sign(full[:, 0])) * 0.0022 * slv
+    wob2 = np.sin(full[:, 1] * 2 * np.pi / 0.13 + rng.uniform(0, 6.28) + np.sign(full[:, 0])) * 0.0009 * slv
     full = full + nrm * ((wob + wob2) * (flab == 0))[:, None]
     # outline goes clockwise (right side downwards first) -> make CCW for the CDT
     area = 0.5 * np.sum(full[:, 0] * np.roll(full[:, 1], -1) - np.roll(full[:, 0], -1) * full[:, 1])
@@ -349,10 +350,6 @@ def folds_for(sp, side_sign, rng):
         x0 += rng.normal(0, 0.008); x1 += rng.normal(0, 0.01)
         F.append(dict(pts=[m((x0, sp["hps"] - 0.07)), m(((x0 + x1) / 2 + rng.normal(0, 0.006), 0.0)), m((x1, -0.40))],
                       a=a * j(), w=w, sharp=sh, taper=(0.35, 0.08)))
-    # sleeve-head compression just outside the armhole seam
-    for k in range(2):
-        p0 = S + (0.018 + 0.02 * k, -0.035 - 0.05 * k)
-        F.append(dict(pts=[m(p0), m(p0 + (0.025, -0.02)), m(p0 + (0.05, -0.03))], a=-0.0022 * j(), w=0.010, taper=(0.3, 0.5)))
     # lower body drape: long soft vertical waves towards the hem
     for x0, a in ((0.20, 0.0055), (0.12, -0.0045), (0.05, 0.004)):
         F.append(dict(pts=[m((x0 + rng.normal(0, 0.01), -0.05)), m((x0 + 0.01, -0.22)), m((x0 + 0.02 + rng.normal(0, 0.01), -0.38))],
@@ -366,25 +363,25 @@ def folds_for(sp, side_sign, rng):
     else:
         F.append(dict(pts=[m((sp["neck_hw"] * 0.9, sp["front_neck"] + 0.04)), m((sp["neck_hw"] + 0.03, 0.20)), m((0.15, 0.13))], a=-0.0022 * j(), w=0.010, taper=(0.1, 0.8)))
     if sp["kind"] == "long":
-        # sleeve: crisp creases (sharp valleys, broad soft ridges) crossing the whole sleeve
+        # sleeve: a few soft diagonal elbow creases + light bunching above the rib cuff
         top = np.array(sp["cuff_out"]); bot = np.array(sp["cuff_in"])
-        u = 0.0
-        for k in range(3):  # stacking just above the rib cuff
-            u += rng.uniform(0.024, 0.05)
-            tilt = rng.choice([-1, 1]) * rng.uniform(0.006, 0.018)
-            o = top + (0.03, u + tilt); i = bot + (-0.03, u - tilt)
-            mid = (o + i) / 2 + (0, rng.normal(0, 0.004))
-            F.append(dict(pts=[m(i), m(mid), m(o)], a=-0.0050 * rng.uniform(0.6, 1.3), w=0.0042, sharp=True, taper=(rng.uniform(0.08, 0.4), rng.uniform(0.08, 0.4))))
-            F.append(dict(pts=[m(i + (0, 0.013)), m(mid + (0, 0.013)), m(o + (0, 0.013))], a=0.0032 * j(), w=0.010, taper=(0.08, 0.08)))
-        # elbow: long diagonal creases, outer side higher
-        for zc in (0.02, -0.06, -0.13):
-            zc += rng.normal(0, 0.012)
-            tilt = rng.uniform(0.03, 0.07)
-            p0, p1, p2 = (0.27, zc - tilt), (0.37, zc - tilt * 0.15 + rng.normal(0, 0.006)), (0.49, zc + tilt)
-            F.append(dict(pts=[m(p0), m(p1), m(p2)], a=-0.0060 * j(), w=0.0055, sharp=True, taper=(0.1, 0.1)))
-            F.append(dict(pts=[m((p0[0], p0[1] + 0.02)), m((p1[0], p1[1] + 0.02)), m((p2[0], p2[1] + 0.02))], a=0.0035 * j(), w=0.014, taper=(0.1, 0.1)))
-        # under-arm sleeve fold along the sleeve
-        F.append(dict(pts=[m(A + (0.01, -0.01)), m((0.33, -0.05)), m((0.36, -0.20))], a=-0.004 * j(), w=0.006, sharp=True, taper=(0.05, 0.6)))
+        # bunching: two partial folds, one from each side, irregular height
+        for k, (z0, frm_in) in enumerate(((0.022, True), (0.048, False))):
+            z0 += rng.normal(0, 0.005)
+            i = bot + (-0.02, z0 + rng.normal(0, 0.006)); o = top + (0.02, z0 + rng.uniform(0.004, 0.016))
+            pts = [m(i), m((i + o) / 2 + (0, rng.normal(0, 0.004))), m(o)]
+            tp = (0.06, 0.45) if frm_in else (0.45, 0.06)
+            F.append(dict(pts=pts, a=-0.0034 * j(), w=0.0060, taper=tp))
+            F.append(dict(pts=[(p[0], p[1] + 0.011) for p in pts], a=0.0020 * j(), w=0.010, taper=tp))
+        # elbow: soft diagonal creases, outer side higher, not spanning the full width
+        for zc, a, tp in ((-0.05, -0.0045, (0.30, 0.15)), (-0.11, -0.0038, (0.15, 0.35)), (0.03, -0.0025, (0.35, 0.3))):
+            zc += rng.normal(0, 0.01)
+            tilt = rng.uniform(0.035, 0.06)
+            p0, p1, p2 = (0.28, zc - tilt), (0.365, zc - tilt * 0.1 + rng.normal(0, 0.005)), (0.46, zc + tilt)
+            F.append(dict(pts=[m(p0), m(p1), m(p2)], a=a * j(), w=0.0075, taper=tp))
+            F.append(dict(pts=[m((p0[0], p0[1] + 0.018)), m((p1[0], p1[1] + 0.018)), m((p2[0], p2[1] + 0.018))], a=0.0022 * j(), w=0.013, taper=tp))
+        # soft under-arm fold running down the inner sleeve
+        F.append(dict(pts=[m(A + (0.01, -0.01)), m((0.325, -0.05)), m((0.35, -0.18))], a=-0.0028 * j(), w=0.009, taper=(0.05, 0.6)))
     else:
         oo = np.array(sp["open_out"]); oi = np.array(sp["open_in"])
         mid = (oo + oi) / 2
@@ -422,6 +419,9 @@ def build_garment(slug, seed=3):
     r = np.sqrt(h)
     B = sp["depthB"]
     f = r / (1 + r / B)
+    if sp["kind"] == "long":
+        u = np.clip((np.abs(V[:, 0]) - 0.27) / 0.07, 0, 1)
+        f = f * (1 - 0.26 * u * u * (3 - 2 * u))
     # folds (front) + subtle low-frequency undulation; fade to zero at seams
     P = V
     fr = np.zeros(len(P))
@@ -435,6 +435,9 @@ def build_garment(slug, seed=3):
     fr += -0.009 * np.exp(-0.5 * ((P[:, 0] / 0.085) ** 2 + ((P[:, 1] - (fn_z - 0.06)) / 0.05) ** 2))
     fr += -0.004 * np.exp(-0.5 * ((P[:, 0] / 0.16) ** 2 + ((P[:, 1] - (fn_z - 0.13)) / 0.07) ** 2))
     ff = f + fr * fade
+    if sp.get("hoodie"):
+        dloop, _ = poly_dist_param(V, neck)
+        ff = ff + 0.0055 * np.exp(-((dloop - 0.010) / 0.012) ** 2)
     pocket = None
     if sp.get("pocket"):
         pk = sp["pocket"]
@@ -672,9 +675,9 @@ def garment_material(slug, g):
         col = b.mix(camo_m, body, camo_c)
         base_rough = 0.86
     elif slug == "shock-hoodie":
-        col = srgb("#46c42a")
+        col = srgb("#1e1e20")
         camo_m = None
-        base_rough = 0.93
+        base_rough = 0.95
     elif slug == "shock-tee-black":
         col = srgb("#202022")
         camo_m = None
@@ -705,7 +708,7 @@ def garment_material(slug, g):
     col = colv.outputs[2]
 
     # ---- construction: neck rib, hem/sleeve/cuff stitches, armhole seam
-    rib_w = 0.019
+    rib_w = sp.get("band_w", 0.019)
     neck_rib = b.lt(neck[0], rib_w, 0.0012)
     near_neck = b.lt(b.math("ABSOLUTE", px), sp["neck_hw"] + 0.03, 0.01)
     neck_rib = b.math("MULTIPLY", neck_rib, near_neck)
@@ -771,10 +774,10 @@ def garment_material(slug, g):
     if sp.get("pocket"):
         pkt = b.attr("pocket")
         gap = b.math("MULTIPLY", b.lt(pkt[1], 0.0016, 0.0012), b.band(pkt[0], -0.003, 0.004, 0.002))
-        col = b.mix(b.math("MULTIPLY", gap, 0.75), col, (0.005, 0.01, 0.004, 1))
+        col = b.mix(b.math("MULTIPLY", gap, 0.8), col, (0.002, 0.002, 0.002, 1))
     # thread colour
     if slug == "shock-hoodie":
-        thread = (0.035, 0.30, 0.02, 1)
+        thread = (0.03, 0.03, 0.032, 1)
     elif slug == "shock-tee-black":
         thread = (0.03, 0.03, 0.032, 1)
     elif slug == "wlzr-tee-white":
@@ -793,7 +796,8 @@ def garment_material(slug, g):
     b.l(tc.outputs["Object"], mp.inputs["Vector"])
     slub = b.n("ShaderNodeTexNoise", i_Scale=420.0, i_Detail=2.0, i_Roughness=0.5)
     b.l(mp.outputs[0], slub.inputs["Vector"])
-    knit = b.math("ADD", b.math("MULTIPLY", kn.outputs["Fac"], 0.00016), b.math("MULTIPLY", wv.outputs["Fac"], 0.00004))
+    fuzz = 0.00026 if slug == "shock-hoodie" else 0.00016
+    knit = b.math("ADD", b.math("MULTIPLY", kn.outputs["Fac"], fuzz), b.math("MULTIPLY", wv.outputs["Fac"], 0.00004))
     knit = b.math("ADD", knit, b.math("MULTIPLY", slub.outputs["Fac"], 0.00010))
     # seam allowance crease right next to shoulder / side seams
     seam = b.attr("seam")
@@ -806,7 +810,7 @@ def garment_material(slug, g):
         "camo-globe-longsleeve": ("globe_red.png", (0.0, 0.035), 0.335),
         "shock-tee-black": ("shock_white.png", (0.0, 0.11), 0.30),
         "wlzr-tee-white": ("wlzr_red.png", (0.0, 0.135), 0.255),
-        "shock-hoodie": ("shock_black.png", (0.0, 0.085), 0.285),
+        "shock-hoodie": ("shock_white.png", (0.0, 0.085), 0.285),
     }
     ink_a = None
     if slug in prints:
@@ -854,13 +858,13 @@ def garment_material(slug, g):
         r = b.math("MULTIPLY_ADD", ink_a, 0.50 - base_rough, base_rough)
         r = b.math("ADD", r, b.math("MULTIPLY", b.math("MULTIPLY", ink_a, grain.outputs["Fac"]), 0.12))
         b.l(r, bsdf.inputs["Roughness"])
-        b.l(b.math("MULTIPLY_ADD", ink_a, -0.55, 0.85 if slug != "shock-tee-black" else 1.0), bsdf.inputs["Sheen Weight"])
+        b.l(b.math("MULTIPLY_ADD", ink_a, -0.55, 0.85 if slug not in DARK else 1.0), bsdf.inputs["Sheen Weight"])
     else:
         bsdf.inputs["Roughness"].default_value = rough
-        bsdf.inputs["Sheen Weight"].default_value = 0.85 if slug != "shock-tee-black" else 1.0
-    bsdf.inputs["Sheen Roughness"].default_value = 0.38
-    bsdf.inputs["Sheen Tint"].default_value = (1, 1, 1, 1) if slug != "shock-tee-black" else (0.45, 0.45, 0.48, 1)
-    bsdf.inputs["Specular IOR Level"].default_value = 0.32
+        bsdf.inputs["Sheen Weight"].default_value = 0.85 if slug not in DARK else 1.0
+    bsdf.inputs["Sheen Roughness"].default_value = 0.52 if slug == "shock-hoodie" else 0.38
+    bsdf.inputs["Sheen Tint"].default_value = (1, 1, 1, 1) if slug not in DARK else ((0.5, 0.5, 0.52, 1) if slug == "shock-hoodie" else (0.45, 0.45, 0.48, 1))
+    bsdf.inputs["Specular IOR Level"].default_value = 0.22 if slug == "shock-hoodie" else 0.32
     bump = b.n("ShaderNodeBump", i_Strength=1.0)
     bump.inputs["Distance"].default_value = 1.0
     b.l(height, bump.inputs["Height"])
@@ -868,49 +872,96 @@ def garment_material(slug, g):
     return mat
 
 
-def add_drawcords(g, color=(0.012, 0.012, 0.013, 1)):
+def _tube_mesh(name, pts, side_vec, w, h, n=16, cap=True, taper=None):
+    """Sweep a rounded-rectangle (w x h) cross-section along pts; side_vec gives the width axis."""
+    pts = np.asarray(pts, float)
+    verts, faces = [], []
+    for k, p in enumerate(pts):
+        t = pts[min(k + 1, len(pts) - 1)] - pts[max(k - 1, 0)]
+        t /= np.linalg.norm(t) + 1e-12
+        sv = side_vec - t * (side_vec @ t); sv /= np.linalg.norm(sv) + 1e-12
+        nv = np.cross(t, sv)
+        sc = 1.0 if taper is None else taper[k]
+        for a in np.linspace(0, 2 * np.pi, n, endpoint=False):
+            ca, sa = math.cos(a), math.sin(a)
+            # superellipse -> flat cord with rounded edges
+            x = np.sign(ca) * abs(ca) ** 0.45 * w / 2 * sc
+            y = np.sign(sa) * abs(sa) ** 0.45 * h / 2 * sc
+            verts.append(p + sv * x + nv * y)
+    m = len(pts)
+    for k in range(m - 1):
+        for i in range(n):
+            a, b_ = k * n + i, k * n + (i + 1) % n
+            faces.append((a, b_, b_ + n, a + n))
+    if cap:
+        faces.append(tuple(range(n))[::-1]); faces.append(tuple(range((m - 1) * n, m * n)))
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(v) for v in verts], [], faces)
+    me.update()
+    for poly in me.polygons:
+        poly.use_smooth = True
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    sub = ob.modifiers.new("subd", "SUBSURF"); sub.levels = 1; sub.render_levels = 2
+    return ob
+
+
+def add_drawcords(g):
     V2, ff = g["front"]
 
     def surf_y(x, z):
-        i = int(np.argmin((V2[:, 0] - x) ** 2 + (V2[:, 1] - z) ** 2))
-        return -ff[i]
+        d2 = (V2[:, 0] - x) ** 2 + (V2[:, 1] - z) ** 2
+        idx = np.argsort(d2)[:6]
+        wts = 1.0 / (np.sqrt(d2[idx]) + 1e-4)
+        return -float((ff[idx] * wts).sum() / wts.sum())
 
-    mat = bpy.data.materials.new("cord")
-    mat.use_nodes = True
-    bs = mat.node_tree.nodes["Principled BSDF"]
-    bs.inputs["Base Color"].default_value = color
-    bs.inputs["Roughness"].default_value = 0.8
-    bs.inputs["Sheen Weight"].default_value = 0.6
-    am = bpy.data.materials.new("aglet")
-    am.use_nodes = True
-    ab = am.node_tree.nodes["Principled BSDF"]
-    ab.inputs["Base Color"].default_value = (0.01, 0.01, 0.01, 1)
-    ab.inputs["Roughness"].default_value = 0.35
+    def principled(name, colr, rough, metal=0.0, sheen=0.0):
+        mt = bpy.data.materials.new(name)
+        mt.use_nodes = True
+        bs = mt.node_tree.nodes["Principled BSDF"]
+        bs.inputs["Base Color"].default_value = colr
+        bs.inputs["Roughness"].default_value = rough
+        bs.inputs["Metallic"].default_value = metal
+        bs.inputs["Sheen Weight"].default_value = sheen
+        return mt, mt.node_tree
+
+    cord_m, nt = principled("cord", (0.022, 0.022, 0.024, 1), 0.85, sheen=0.9)
+    # woven texture along the flat cord
+    bs = nt.nodes["Principled BSDF"]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    wv = nt.nodes.new("ShaderNodeTexWave"); wv.wave_type = "BANDS"; wv.bands_direction = "DIAGONAL"
+    wv.inputs["Scale"].default_value = 180.0
+    nt.links.new(tc.outputs["Object"], wv.inputs["Vector"])
+    bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.25
+    nt.links.new(wv.outputs["Fac"], bp.inputs["Height"]); nt.links.new(bp.outputs[0], bs.inputs["Normal"])
+    metal_m, _ = principled("aglet_metal", (0.80, 0.80, 0.79, 1), 0.28, metal=1.0)
     rng = np.random.default_rng(5)
-    for sgn, z_end, sway in ((1, 0.105, 0.008), (-1, 0.125, -0.006)):
-        x0, z0 = 0.046 * sgn, 0.236
+    for sgn, z_end, sway in ((1, 0.080, 0.010), (-1, 0.098, -0.007)):
+        x0, z0 = 0.050 * sgn, 0.232
+        zs = np.linspace(z0, z_end, 24)
         pts = []
-        zs = np.linspace(z0, z_end, 14)
         for k, z in enumerate(zs):
             t = k / (len(zs) - 1)
-            x = x0 + sgn * 0.006 * t + sway * math.sin(t * math.pi * 0.9) + rng.normal(0, 0.0012) * (k > 0)
-            y = surf_y(x, z) - 0.0034 - 0.004 * (k == 0)
-            pts.append((x, y, z))
-        for name, seg, rad, m in (("cord", pts[:-1], 0.0033, mat), ("aglet", pts[-3:], 0.0038, am)):
-            cu = bpy.data.curves.new(name, "CURVE")
-            cu.dimensions = "3D"
-            cu.bevel_depth = rad
-            cu.bevel_resolution = 4
-            cu.use_fill_caps = True
-            spl = cu.splines.new("NURBS")
-            spl.points.add(len(seg) - 1)
-            for p_, c in zip(spl.points, seg):
-                p_.co = (c[0], c[1], c[2], 1.0)
-            spl.use_endpoint_u = True
-            spl.order_u = 3
-            ob = bpy.data.objects.new(name, cu)
-            bpy.context.scene.collection.objects.link(ob)
-            ob.data.materials.append(m)
+            x = x0 + sgn * 0.010 * t + sway * math.sin(t * math.pi * 0.85) + rng.normal(0, 0.0007) * (k > 0)
+            y = surf_y(x, z) - 0.0030
+            pts.append(np.array((x, y, z)))
+        pts = np.array(pts)
+        # metal grommet where the cord leaves the hood edge
+        ey = []
+        for a in np.linspace(0, 2 * np.pi, 33):
+            ey.append(pts[0] + np.array((math.cos(a) * 0.0058, -0.0012, math.sin(a) * 0.0058)))
+        ob = _tube_mesh("eyelet", ey, np.array((0, -1.0, 0)), 0.0028, 0.0018, n=10, cap=False)
+        ob.data.materials.append(metal_m)
+        # flat cord (width along the garment surface), then a metal aglet
+        L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
+        cut = L[-1] - 0.028
+        cord_pts = pts[L <= cut + 1e-6]
+        ob = _tube_mesh("cord", cord_pts, np.array((1.0, 0, 0)), 0.0085, 0.0022)
+        ob.data.materials.append(cord_m)
+        ag = pts[L >= cut - 0.004]
+        tp = np.linspace(1.0, 0.85, len(ag))
+        ob = _tube_mesh("aglet", ag, np.array((1.0, 0, 0)), 0.0058, 0.0050, taper=tp)
+        ob.data.materials.append(metal_m)
 
 
 # ----------------------------------------------------------------------------- scene
@@ -939,7 +990,7 @@ def setup_scene(preview, samples, slug=""):
     scn.render.image_settings.color_depth = "16"
     scn.view_settings.view_transform = "Khronos PBR Neutral"
     scn.view_settings.look = "None"
-    scn.view_settings.exposure = {"shock-tee-black": 0.3, "wlzr-tee-white": -0.5}.get(slug, -0.45)
+    scn.view_settings.exposure = {"shock-tee-black": 0.3, "shock-hoodie": 0.3, "wlzr-tee-white": -0.5}.get(slug, -0.45)
     # world: dim studio HDRI for soft reflections only
     w = bpy.data.worlds.new("w"); scn.world = w
     w.use_nodes = True
@@ -969,7 +1020,7 @@ def setup_scene(preview, samples, slug=""):
 
     area("key", (-3.0, -2.3, 2.3), 2.6, 520)
     area("fill", (2.6, -3.2, 0.4), 3.2, 38)
-    rim = 1.6 if slug == "shock-tee-black" else 1.0
+    rim = 1.6 if slug in DARK else 1.0
     area("rimL", (-2.0, 2.2, 1.8), 1.6, 260 * rim)
     area("rimR", (2.2, 2.0, 1.4), 1.6, 260 * rim)
     area("top", (0.0, -0.6, 3.4), 2.0, 55)
