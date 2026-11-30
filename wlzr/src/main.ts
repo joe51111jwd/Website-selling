@@ -136,17 +136,19 @@ function allHeads() {
 
 setSectionOpener((id) => enter(id, iconFor(id)?.getBoundingClientRect()));
 
+/** A desktop icon (or its number key): open the section, or close it if it is already in front. */
+function toggleSection(id: HeadId) {
+  if (compact()) return current === id ? leaveAll() : enter(id);
+  if (!isOpen(id)) return enter(id, iconFor(id)?.getBoundingClientRect());
+  const front = openHeads().sort((a, c) => Number(headEl(c)?.style.zIndex) - Number(headEl(a)?.style.zIndex))[0];
+  if (front === id) leave(id);
+  else enter(id);
+}
+
 app.querySelectorAll<HTMLElement>(".icon").forEach((b) => {
   const id = b.dataset.id ?? "";
   if (!isHead(id)) return;
-  b.addEventListener("click", () => {
-    if (compact()) return current === id ? leaveAll() : enter(id);
-    if (!isOpen(id)) return enter(id, b.getBoundingClientRect());
-    // open already: second click closes it if it is in front, otherwise brings it forward
-    const front = openHeads().sort((a, c) => Number(headEl(c)?.style.zIndex) - Number(headEl(a)?.style.zIndex))[0];
-    if (front === id) leave(id);
-    else enter(id);
-  });
+  b.addEventListener("click", () => toggleSection(id));
   b.addEventListener("pointerenter", () => prefetchHead(id));
   b.addEventListener("focus", () => prefetchHead(id));
 });
@@ -204,7 +206,7 @@ addEventListener("keydown", (e) => {
   const t = e.target as HTMLElement;
   if (e.metaKey || e.ctrlKey || e.altKey || t.closest("input, textarea, select, [role=slider], [role=listbox]")) return;
   const hit = ICONS.find((x) => x.key === e.key);
-  if (hit) iconFor(hit.id)?.click();
+  if (hit) toggleSection(hit.id);
   if (e.key === "a" || e.key === "A") globeBtn ? globeBtn.click() : allHeads();
   if (e.key === " " && isOpen("music") && !t.closest("button, a, .win--id-video")) {
     e.preventDefault();

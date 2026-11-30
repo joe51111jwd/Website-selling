@@ -389,7 +389,7 @@ export function openPlaylist() {
     if (t.textContent !== s) t.textContent = s;
   };
   tick();
-  openWindow({ id: "playlist", title: "Playlist Editor", theme: "music", head: "music", body, width: 330, tabs: MUSIC_TABS() });
+  openWindow({ id: "playlist", title: "Playlist Editor", theme: "music", head: "music", body, width: 356, tabs: MUSIC_TABS() });
   lifetime("playlist", body, [off, () => cancelAnimationFrame(raf)]);
 }
 
