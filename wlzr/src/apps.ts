@@ -1,7 +1,7 @@
 // The windows each head drives: Video Player (+ video options), Playlist, Equalizer, Visuals, Options,
 // the product window and the tour window. They read and write the same state as the heads' screens.
 
-import { RECORD, SHOWS, STORE_URL, TRACKS, type Product } from "./data";
+import { PRODUCTS, RECORD, SHOWS, STORE_URL, TRACKS, type Product } from "./data";
 import { EQ_BANDS, EQ_LABELS, EQ_PRESETS, EQ_Q, radio } from "./radio";
 import { merch, tour } from "./state";
 import { clock, tv, type Shelf } from "./tv";
@@ -339,11 +339,17 @@ export function openPlaylist() {
   let sel = radio.index;
   const total = TRACKS.reduce((a, _, i) => a + radio.length(i), 0);
   body.querySelector(".pl__sum")!.textContent = `${TRACKS.length} tracks / ${clock(total, false)}`;
+  rows.innerHTML = TRACKS.map(
+    (x, i) => `<li role="option" id="pl-row-${i}" data-i="${i}"><b>${i + 1}.</b><span>${esc(x.title)}</span><time>${clock(radio.length(i), false)}</time></li>`,
+  ).join("");
+  // update in place (re-rendering between the two clicks would swallow the double-click)
   const paint = () => {
-    rows.innerHTML = TRACKS.map(
-      (x, i) => `<li role="option" data-i="${i}" aria-selected="${i === sel}" class="${i === radio.index ? "cur" : ""} ${i === sel ? "sel" : ""}"><b>${i + 1}.</b><span>${esc(x.title)}</span><time>${clock(radio.length(i), false)}</time></li>`,
-    ).join("");
-    rows.setAttribute("aria-activedescendant", "");
+    rows.querySelectorAll<HTMLElement>("li").forEach((li, i) => {
+      li.classList.toggle("cur", i === radio.index);
+      li.classList.toggle("sel", i === sel);
+      li.setAttribute("aria-selected", String(i === sel));
+    });
+    rows.setAttribute("aria-activedescendant", `pl-row-${sel}`);
     body.classList.toggle("is-on", radio.playing);
   };
   paint();
@@ -721,7 +727,8 @@ export function openMerch() {
     $(".mw__cat span").textContent = merch.cat;
     $(".mw__count").textContent = list.length ? `${pad2((merch.i % list.length) + 1)}/${pad2(list.length)}` : "";
     $(".mw__title").textContent = p ? p.title : `${merch.cat}`;
-    $(".mw__detail").textContent = p ? p.detail : `New ${merch.cat.toLowerCase()} are on the way. Pick another category in the goggles.`;
+    $(".mw__detail").textContent = p ? p.detail : PRODUCTS.length ? `New ${merch.cat.toLowerCase()} are on the way. Pick another category in the goggles.` : "The collection drops soon.";
+    $<HTMLElement>(".mw__cat em").hidden = !p;
     const key = p?.slug ?? `none-${merch.cat}`;
     if (key !== shown) {
       shown = key;

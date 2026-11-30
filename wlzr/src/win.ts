@@ -101,9 +101,21 @@ function dockSpot(head: HeadKey, width: number, id: string, height = 240) {
     x = side === "right" ? Math.max(...inCol.map((b) => b.right)) + 2 : Math.min(...inCol.map((b) => b.left)) - 2 - width;
     if (side === "right" ? x + width > vw - 8 : x < 8) break;
   }
-  // no room left: cascade over the head's corner
-  const n = sameHead.length;
-  return { x: Math.max(8, Math.min(vw - 8 - width, (side === "right" ? r.right - width * 0.3 : r.left - width * 0.7) + n * 22)), y: Math.min(vh - 140, top + n * 26), r };
+  // no room beside the head: try its other side, then sit over the lower half of the head (the face, not
+  // the controls or the other windows), cascading
+  const other = side === "right" ? r.left - gap - width : r.right + gap;
+  if (other >= 8 && other + width <= vw - 8) {
+    const inCol = boxes.filter((b) => b.left < other + width && b.right > other);
+    let y = top;
+    for (const b of inCol.sort((a, b) => a.top - b.top)) if (b.top < y + height && b.bottom + 2 > y) y = b.bottom + 2;
+    if (y + Math.min(height, vh * 0.6) <= vh - 8) return { x: other, y, r };
+  }
+  const n = sameHead.filter((w) => w.y > r.top + r.height * 0.3).length;
+  return {
+    x: Math.max(8, Math.min(vw - 8 - width, r.left + r.width / 2 - width / 2 + n * 24)),
+    y: Math.max(12, Math.min(vh - Math.min(height, vh * 0.6) - 8, r.top + r.height * 0.42 + n * 24)),
+    r,
+  };
 }
 
 export function openWindow(o: WinOpts): HTMLElement {

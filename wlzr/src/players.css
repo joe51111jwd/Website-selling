@@ -79,6 +79,9 @@
 .head--video .hot { --glow: 255, 150, 40; }
 .head--tour .hot { --glow: 255, 160, 60; }
 @media (pointer: coarse) { .hot::before { inset: -10px; } }
+/* the D-pad keys sit edge to edge: small reach, arrows above the centre key */
+.head--video .hot[data-hot="up"], .head--video .hot[data-hot="down"], .head--video .hot[data-hot="left"], .head--video .hot[data-hot="right"] { z-index: 1; }
+.head--video .hot[data-hot="up"]::before, .head--video .hot[data-hot="down"]::before, .head--video .hot[data-hot="left"]::before, .head--video .hot[data-hot="right"]::before, .head--video .hot[data-hot="play"]::before { inset: -3px; }
 
 .led {
   position: absolute; width: 3.4%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
