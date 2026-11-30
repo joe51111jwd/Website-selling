@@ -28,7 +28,7 @@ export default function AgentsPage() {
       </Hero>
       <Statement lines={agents.problem} />
       <Loop title="One loop, every week." steps={agents.steps.map((s, i) => ({ ...s, scene: scenes[i] }))} />
-      <Wash>
+      <Wash lead>
         <Monday title="What arrives on Monday" line={agents.mondayLine} />
         <Compound title={home.compoundsTitle} line={agents.compounds} />
         <PriceChapter path="agents" />

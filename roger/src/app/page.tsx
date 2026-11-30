@@ -22,7 +22,7 @@ export default function HomePage() {
         steps={home.steps.map((s, i) => ({ ...s, scene: scenes[i] }))}
         note={<>{home.setupNote} <Link href="/getstarted" className="link">Get started</Link></>}
       />
-      <Wash>
+      <Wash lead>
         <Monday title={home.mondayTitle} line={home.mondayLine} />
         <Compound title={home.compoundsTitle} line={home.compounds} />
         <PriceChapter path="re" />

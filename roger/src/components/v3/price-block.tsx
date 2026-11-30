@@ -34,7 +34,7 @@ export function PriceBlock({ path, heading = priceCards.heading, toggle = true }
           <p className="amount"><span className="n">Free</span></p>
           <p className="t-small ink-2">{priceCards.free}</p>
         </Reveal>
-        <Reveal className="plan paper" delay={0.1} style={{ boxShadow: "0 0 0 1.5px var(--ink), 0 30px 50px -24px rgb(var(--shadow) / 0.5)" }}>
+        <Reveal className="plan paper" delay={0.1} style={{ boxShadow: "0 0 0 1.5px var(--ink), 0 6px 14px rgb(var(--shadow) / 0.08), 0 18px 36px rgb(var(--shadow) / 0.1)" }}>
           <span className="tag">Most people choose this</span>
           <h3 className="t-title">Monthly</h3>
           <p className="amount"><span className="n">{p.symbol}{p.monthly}</span><span className="per">/ month {p.code}</span></p>

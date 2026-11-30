@@ -39,7 +39,7 @@ export default function PricingPage() {
           <ol className="mondays">
             {pricing.mondays.map((m, i) => (
               <Reveal as="li" key={m.when} delay={i * 0.1}>
-                <span aria-hidden="true" style={{ display: "flex", gap: 4, flexWrap: "wrap", maxWidth: "5.5rem" }}>
+                <span aria-hidden="true" style={{ display: "flex", gap: 4, flexWrap: "wrap", width: 62 }}>
                   {Array.from({ length: (i + 1) * 3 }, (_, b) => <Brick key={b} level={(b % 3) + 1} style={{ width: 18 }} />)}
                 </span>
                 <h3 className="t-title" style={{ marginTop: "1rem" }}>{m.when}</h3>

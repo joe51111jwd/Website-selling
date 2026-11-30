@@ -10,13 +10,16 @@ export const metadata: Metadata = {
 export default function ZackPage() {
   return (
     <>
-      <section className="sky sky-fade page-top page-sky" data-tone="sky">
-        <div className="wrap">
-          <p className="t-eyebrow ink-2">Zack the Collector</p>
-          <h1 className="t-display" style={{ marginTop: "1rem", maxWidth: "16ch" }}>Find out what your agent did this week.</h1>
-          <p className="t-lead" style={{ marginTop: "1.5rem", maxWidth: "36rem" }}>
-            Zack reviews your past seven days with your agent and writes up your best plays, with identities removed. This free run happens once, in your own account, and sends nothing on its own.
-          </p>
+      <section className="sky night-plate sky-fade page-top page-sky" data-tone="night">
+        <div className="wrap zack-hero">
+          <div>
+            <p className="t-eyebrow ink-2">Zack the Collector</p>
+            <h1 className="t-display" style={{ marginTop: "1rem", maxWidth: "13ch" }}>Find out what your agent did this week.</h1>
+            <p className="t-lead" style={{ marginTop: "1.5rem", maxWidth: "34rem" }}>
+              Zack reviews your past seven days with your agent and writes up your best plays, with identities removed. This free run happens once, in your own account, and sends nothing on its own.
+            </p>
+          </div>
+          <div className="zack-shot" role="img" aria-label="A magnifying glass over a row of seven bricks" />
         </div>
       </section>
       <section className="chapter ground" data-tone="ground">

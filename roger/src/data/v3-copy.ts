@@ -138,6 +138,90 @@ export const library = {
   intro: "Real things people's AI agents did, in our words, each linked to the person's own post. Read from public posts every morning. None of them are Roger clients.",
 };
 
+export const hiw = {
+  title: "How it works",
+  sub: "Sunday night, Zack writes up your week. Monday morning, Cora sends you three ideas.",
+  timezone: "Times are Toronto time.",
+  week: [
+    {
+      day: "Sunday",
+      time: "By 11:59 PM",
+      what: "Zack reviews your past seven days and writes up what worked, with private details replaced by placeholders.",
+      you: "Nothing. He runs on his own.",
+    },
+    {
+      day: "Monday",
+      time: "1:00 AM, then 7:00 AM",
+      what: "Cora reads what worked for everyone and picks your three. At 7:00 AM your list arrives.",
+      you: "Open one. Press copy. Paste it into your AI agent.",
+    },
+    {
+      day: "Tuesday",
+      time: "Any time",
+      what: "Your AI agent runs what you set up. It wrote its own version of the playbook, so it can change it.",
+      you: "Tell it what to adjust.",
+    },
+    {
+      day: "Wednesday",
+      time: "And after",
+      what: "Your AI agents keep working. Each idea you set up stays set up.",
+      you: "Nothing.",
+    },
+  ],
+  zack: {
+    eyebrow: "Sunday",
+    title: "Meet Zack.",
+    sub: "An AI agent that runs inside your own AI agent account, once a week.",
+    reads: { title: "What he reads", body: "Only your own activity inside your AI agent account, from the past seven days." },
+    seven: { label: "days", body: "The past seven days of your own activity. Only that." },
+    never: { title: "What he never reads", items: ["Your email", "Your calendar", "Your files"] },
+    removes: {
+      title: "What he removes",
+      rows: [
+        { from: "Names and clients", to: "[client]" },
+        { from: "Addresses", to: "[address]" },
+        { from: "Amounts", to: "[amount]" },
+      ],
+      note: "And other private details, before the report leaves your account.",
+    },
+    change: {
+      title: "What you can change",
+      items: ["Skip whole subjects", "Block words and names", "Share an outline only", "Rules in your own words"],
+      note: "Your dashboard shows the exact instructions your Zack runs. You can turn sharing off, and you can delete any weekly report.",
+    },
+    files: { title: "Read him before you sign up", body: "The Zack files are public." },
+  },
+  cora: {
+    eyebrow: "Monday",
+    title: "Then Cora picks three.",
+    sub: "Cora scores every play on five things, each out of ten. Then she matches plays to the kind of work your own week shows.",
+    chart: "One sample idea, scored.",
+    never: ["She never sends you something you already run.", "She never names who a play came from."],
+  },
+  idea: {
+    eyebrow: "What arrives",
+    title: "The anatomy of an idea",
+    sub: "Every idea arrives as a playbook in the same nine parts. This is a sample, with private details removed.",
+    prefaceLabel: "Added to the top of every playbook",
+    pasteNote: "The one instruction that tells your AI agent to save the play and schedule it.",
+  },
+  trial: {
+    title: "Your first two weeks",
+    steps: [
+      { when: "Today", what: "You sign up and add a card.", chip: "Nothing charged" },
+      { when: "Your first Monday", what: "Zack has reviewed your week. Three ideas arrive.", chip: "Free" },
+      { when: "Your second Monday", what: "Three more. We email you what happens next.", chip: "Free" },
+      { when: "Your third Monday", what: "On monthly, your card is charged with this list and not before. On one at a time, only when you order a list.", chip: "First charge" },
+    ],
+    note: "Cancel in one click before your third Monday and you pay nothing.",
+  },
+  noAgent: {
+    title: "No AI agent yet?",
+    body: "The startup page walks you through installing one and setting up a starter team for real estate. Most people finish in about half an hour.",
+    link: "Get started",
+  },
+};
+
 export const libraryBand = "This is what people post in public. Roger sends you what works in private.";
 
 export const zackPasteWarning =

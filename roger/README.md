@@ -29,6 +29,11 @@ the same sky at night. It follows the visitor's system and can be switched from 
 - **Buttons** are deep navy on ivory and on the wash, and snow white on the sky. There is no
   copper. Quiet buttons are paper with a hairline. Links take a Day Sky tint.
 - **One change of pace.** The privacy section is charcoal with a single sheet of paper on it.
+- **Shadows** come from three tokens (`--sh-1` to `--sh-3`): soft, layered and close, in the
+  colour of the surface they fall on. Things that float in the sky cast none.
+- **Two stills** in `public/renders/`, also rendered in Blender: a magnifying glass over seven
+  bricks (Zack's seven days, at night) and three ivory bricks lifted out of a blue field (Cora's
+  three picks).
 - **8px corners** on cards, inputs, buttons and tiles. Mona Sans throughout.
 - Tokens are at the top of `src/app/v3.css`.
 
@@ -38,7 +43,8 @@ the same sky at night. It follows the visitor's system and can be switched from 
 | --- | --- |
 | `/` | Hero on the sky, the problem, the weekly loop in three steps, then the wash: a Monday list, the bricks, the price. Then Zack controls, Peter's letter, questions, close |
 | `/agents` | The same blocks for people who already run agents. Start buttons carry `path=agents` |
-| `/pricing`, `/how-it-works`, `/faq`, `/about` | As specified in A.7 to A.10 |
+| `/how-it-works` | Six chapters, each with its own look: the week on a sky that runs from night to morning, Zack as a bento, Cora beside a photograph of the pool, the anatomy of an idea as a document on charcoal, the first two weeks on the wash, and a short band for people with no AI agent |
+| `/pricing`, `/faq`, `/about` | As specified in A.7, A.9 and A.10 |
 | `/zack`, `/zack/[agent]` | The free Zack run: pick an agent, email, run-once prompt, paste the report back, hand off with `zack={token}` |
 | `/library` | The library layout with a filter, filled with a snapshot of 27 rows from the live public library, and the new band |
 | `/privacy`, `/terms` | Drafts covering every point in A.13 |
@@ -60,8 +66,8 @@ the same sky at night. It follows the visitor's system and can be switched from 
 2. **The problem.** Two centred lines that take their ink as you scroll.
 3. **One loop, every week.** Three equal steps, numbered: Sunday, Monday, install. Each has a
    sky panel with a small piece of the product on it.
-4. **The wash.** A Sky Wash `#6DAFEE` flood rises up the screen and three idea cards rise out of
-   it. Each opens a pull-out sheet: description, four tiles, paste to install, Cora's five scores,
+4. **The wash.** The page lightens into Sky Wash `#6DAFEE` and three idea cards rise into place.
+   Each opens a pull-out sheet: description, four tiles, paste to install, Cora's five scores,
    the playbook, and how the time was worked out.
 5. **It compounds.** Three bricks to start, three more each week, one week at a time to week 3
    (9 to 12), then a run to week 26 (78 to 81). The camera pulls back as the wall grows.
@@ -72,8 +78,7 @@ the same sky at night. It follows the visitor's system and can be switched from 
 8. **The letter.** Peter's letter on paper beside his portrait, on stone.
 9. Questions, a close back on the sky, and a footer whose wordmark is cut from the sky.
 
-Nothing moves under `prefers-reduced-motion`: the hero is still, the wash is already full, the
-bricks are two stills and the report shows placeholders only. The sheet is a native dialog: it
+Nothing moves under `prefers-reduced-motion`: the hero is still, the bricks are two stills and the report shows placeholders only. The sheet is a native dialog: it
 traps focus, closes on Escape and returns focus to the card. Toggles are buttons with
 `aria-pressed`; the accordion exposes `aria-expanded`.
 

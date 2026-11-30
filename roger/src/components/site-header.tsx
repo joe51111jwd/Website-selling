@@ -16,7 +16,9 @@ const links = [
 ];
 
 // Pages that open on a sky plate, so the header is right before the first scroll is read.
-const skyTop = ["/", "/agents", "/zack", "/pricing", "/faq", "/how-it-works"];
+const skyTop = ["/", "/agents", "/pricing"];
+const nightTop = ["/zack", "/how-it-works"];
+const washTop = ["/faq"];
 
 // No header button on /start/*, /signin and /app/* (spec A.3). Unlisted pages keep their
 // own exclusion through navFor(path) in the live header; merge this file into that one.
@@ -25,7 +27,7 @@ const noButton = (p: string) => p.startsWith("/start") || p.startsWith("/signin"
 export function SiteHeader() {
   const pathname = usePathname();
   const ref = useRef<HTMLElement>(null);
-  const [tone, setTone] = useState<"ground" | "sky" | "wash" | "vault">(skyTop.includes(pathname) ? "sky" : "ground");
+  const [tone, setTone] = useState<"ground" | "sky" | "wash" | "vault" | "night">(nightTop.includes(pathname) ? "night" : skyTop.includes(pathname) ? "sky" : washTop.includes(pathname) ? "wash" : "ground");
   const [open, setOpen] = useState(false);
   const [top, setTop] = useState(true);
 
@@ -35,10 +37,10 @@ export function SiteHeader() {
     const read = () => {
       raf = 0;
       const y = (ref.current?.offsetHeight ?? 60) / 2;
-      let t: "ground" | "sky" | "wash" | "vault" = "ground";
+      let t: "ground" | "sky" | "wash" | "vault" | "night" = "ground";
       for (const el of document.querySelectorAll<HTMLElement>("[data-tone]")) {
         const r = el.getBoundingClientRect();
-        if (r.top <= y && r.bottom > y) t = el.dataset.tone === "sky" ? "sky" : el.dataset.tone === "wash" ? "wash" : el.dataset.tone === "vault" ? "vault" : "ground";
+        if (r.top <= y && r.bottom > y) t = el.dataset.tone === "sky" ? "sky" : el.dataset.tone === "wash" ? "wash" : el.dataset.tone === "vault" ? "vault" : el.dataset.tone === "night" ? "night" : "ground";
       }
       setTone(t);
       setTop(window.scrollY < 12);
