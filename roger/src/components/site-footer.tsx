@@ -16,7 +16,7 @@ export function SiteFooter() {
             <h3>Roger</h3>
             <ul>
               <li><Link href="/how-it-works">How it works</Link></li>
-              <li><Link href="/pricing">Pricing</Link></li>
+              <li><Link href="/#price">Pricing</Link></li>
               <li><Link href="/faq">FAQ</Link></li>
             </ul>
           </div>
@@ -25,7 +25,6 @@ export function SiteFooter() {
             <ul>
               <li><Link href="/about">About</Link></li>
               <li><Link href="/library">Use cases</Link></li>
-              <li><Link href="/agents">For people who run AI agents</Link></li>
             </ul>
           </div>
           <div>

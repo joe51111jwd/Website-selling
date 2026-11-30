@@ -1,45 +1,43 @@
-// The homepage copy, from the live v1 homepage (meetroger.ai). Peter's words; do not rewrite.
+// The homepage copy, from the live v1 homepage (meetroger.ai), cut down for length at James's request.
 // Changes from v1 are logged in docs/site/v3/copy-changes.md.
 
-export const problem: [string, string?][] = [
-  ["Everyone is being told to use AI.", "Almost nobody is told what to use it for."],
-  ["The people getting real work out of AI agents rarely post how.", "It involves their clients and their business."],
-  ["So each person works out the same things alone, a few months apart."],
-];
+// The line that used to sit under the hero headline, now a chapter of its own.
+export const statement =
+  "Roger makes your AI agents smarter every week, with battle-tested ideas that have already worked for real people in the network.";
 
-export const loopTitle = "How Roger works";
-export const loop = [
-  {
-    key: "Use",
-    title: "Set up your AI agents",
-    body: "Set up your AI agents. If you don’t have any, our starter team takes about half an hour to install.",
-    bricks: 0,
-  },
-  {
-    key: "Collect",
-    title: "Zack reviews your week",
-    body: "Each Sunday, an AI agent called Zack reviews your week and writes up what worked, with private details removed.",
-    bricks: 3,
-  },
-  {
-    key: "Curate",
-    title: "Cora picks your three ideas",
-    body: "Early Monday, Cora reads what worked for everyone and picks the three ideas that fit you best. That is your Cora Curation.",
-    bricks: 3,
-  },
-  {
-    key: "Deploy",
-    title: "Approve the ideas",
-    body: "Say yes to the ideas you like and see them in action for you.",
-    bricks: 6,
-  },
-];
+// Who does the work. Kept to one line each; the full story is on /how-it-works.
+export const meet = {
+  title: "Two AI agents do the work",
+  agents: [
+    {
+      key: "zack" as const,
+      when: "Every Sunday",
+      name: "Zack",
+      role: "reviews your week",
+      body: "He reads your AI agents\u2019 past seven days and writes up what worked, with private details removed.",
+    },
+    {
+      key: "cora" as const,
+      when: "Every Monday",
+      name: "Cora",
+      role: "picks your three ideas",
+      body: "She reads what worked for everyone and picks the three ideas that fit you best. That is your Cora Curation.",
+    },
+  ],
+  you: "You say yes to the ones you like, and your AI agents set them up.",
+  link: { href: "/how-it-works", label: "See how it works" },
+};
 
 export const examplesTitle = "Cora Curation examples";
+export const examplesShort: Record<string, string> = {
+  "On-demand video creation": "Share a batch of phone photos and clips. Your AI agent picks what works, studies what top accounts post, and makes finished Reels in that style.",
+  "20 new prospects every day": "Each weekday morning your AI agent researches the next 20 prospects and leaves a personal first email for each in your Drafts, unsent.",
+  "A printed daily paper for the family": "Each morning your AI agent puts the family\u2019s day on one printed page: calendars, weather, meals, chores and a fun corner.",
+};
 
 export const compounds = {
   title: "It compounds",
-  line: "Three ideas a week. Each one you set up stays set up. Six months in, your AI agents do things you would not have thought to ask for.",
+  line: "Three ideas a week. Each one you set up stays set up.",
   frames: [
     { week: 1, ideas: 3 },
     { week: 2, ideas: 6 },
@@ -51,9 +49,9 @@ export const compounds = {
 export const control = {
   title: "You decide what Zack shares",
   items: [
-    { head: "Read every line.", body: "The exact instructions your Zack runs are in your dashboard.", icon: "read" as const },
-    { head: "Set your own rules.", body: "Skip whole subjects, block names and words, or add rules in your own words.", icon: "rules" as const },
-    { head: "Turn sharing off any time in your dashboard.", body: "Protect your privacy and your most valuable ideas at any time.", icon: "off" as const },
+    { head: "Read every line.", body: "Zack\u2019s exact instructions are in your dashboard.", icon: "read" as const },
+    { head: "Set your own rules.", body: "Skip subjects, block names, or add rules in your own words.", icon: "rules" as const },
+    { head: "Turn sharing off any time.", body: "Protect your privacy and your best ideas.", icon: "off" as const },
   ],
   link: { href: "/how-it-works", label: "How Zack works" },
 };
@@ -61,7 +59,7 @@ export const control = {
 export const price = {
   title: "Price",
   plan: "Monthly",
-  line: "A new Cora Curation every Monday: three ideas picked for you by Cora, each with a full playbook.",
+  line: "A new Cora Curation every Monday: three ideas picked for you, each with a full playbook.",
   trial: "Your first two Cora Curations are free. Payment starts no earlier than week 3. Cancel anytime.",
   usd: { amount: "US$200", per: "/ month USD", tax: "plus tax where it applies" },
   cad: { amount: "CA$280", per: "/ month CAD", tax: "plus applicable tax" },
@@ -80,14 +78,6 @@ export const questions = [
   {
     q: "What does Zack read?",
     a: "The past seven days of activity across your AI agent account, including work finished in that time. He also reads the list of what the account has set up, such as its skills, scheduled tasks and connected services, and the notes your AI agent keeps about the Roger ideas it has installed. He skips email, calendar and Drive, chats and projects shared with other people, and other people’s messages. He reads no other account.",
-  },
-  {
-    q: "Who sees my plays?",
-    a: "Other Roger users, without your name or anything that identifies you. A play is described as ‘run by 3 users’, never as yours.",
-  },
-  {
-    q: "What is a Cora Curation?",
-    a: "What arrives each Monday: three ideas picked for you by Cora, each with a full playbook. Cora is the AI agent that ranks every play in Roger.",
   },
   {
     q: "What does it cost?",

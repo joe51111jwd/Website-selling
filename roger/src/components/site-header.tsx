@@ -9,7 +9,7 @@ import { StartLink } from "./v3/start-link";
 
 const links = [
   { href: "/how-it-works", label: "How it works" },
-  { href: "/pricing", label: "Pricing" },
+  { href: "/#price", label: "Pricing" },
   { href: "/library", label: "Use cases" },
   { href: "/faq", label: "FAQ" },
   { href: "/about", label: "About" },

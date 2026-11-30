@@ -81,27 +81,22 @@ export function LoopPane({ still }: { still: boolean }) {
 
 const weeks = [1, 2, 3, 4];
 
-/** The stack growing three at a time. */
+/** The count growing three at a time. */
 export function StackPane({ still }: { still: boolean }) {
-  const i = useTick(2200, still, weeks.length + 1);
-  const w = still ? 3 : weeks[Math.min(i, weeks.length - 1)];
-  const shown = still ? 9 : i >= weeks.length ? 12 : w * 3;
+  const i = useTick(2200, still, weeks.length);
+  const w = still ? 3 : weeks[i];
   return (
     <div className="pc pc-stack">
       <div>
         <p className="pc-label">
           <span>It compounds</span>
         </p>
-        <p className="pc-title num">
-          Week {w}
-          <span className="pc-sub"> · {shown} ideas set up</span>
-        </p>
+        <p className="pc-title num">Week {w}</p>
       </div>
-      <div className="pc-bricks" aria-hidden="true">
-        {Array.from({ length: 12 }, (_, n) => (
-          <i key={n} data-on={n < shown || undefined} style={{ transitionDelay: `${(n % 3) * 70}ms` }} />
-        ))}
-      </div>
+      <p className="pc-count num" aria-label={`${w * 3} ideas set up`}>
+        <span key={w}>{w * 3}</span>
+        <small>ideas set up</small>
+      </p>
     </div>
   );
 }

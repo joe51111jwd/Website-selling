@@ -1,67 +1,75 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
-import { cardLine, ctaLong } from "@/data/v3-copy";
-import { closing, compounds, control, examplesTitle, loop, loopTitle, problem, questions, questionsTitle, price } from "@/data/home-v1";
+import { ctaLong } from "@/data/v3-copy";
+import { closing, compounds, control, examplesTitle, meet, price, questions, questionsTitle, statement } from "@/data/home-v1";
 import { Questions } from "../questions";
 import { Reveal } from "../reveal";
 import { StartLink } from "../start-link";
 import { Win } from "./band";
+import { CountUp } from "./count-up";
 import { Curation } from "./curation";
 import { PriceOne } from "./price-one";
 
-/** A painted brick, lit from the upper left like everything else on the page. */
-function Brick({ i = 0, size }: { i?: number; size?: string }) {
-  return <i className="bk" style={{ "--i": i, ...(size ? { "--u": size } : {}) } as CSSProperties} />;
-}
-
-/** Rows of three, stacked from the bottom. */
-function Stack({ n, cols = 3, size }: { n: number; cols?: number; size?: string }) {
+export function Statement() {
+  // the first clause carries the line; the rest is quieter
+  const cut = statement.indexOf(", with");
   return (
-    <div className="stack" style={{ "--cols": cols } as CSSProperties} role="img" aria-label={`${n} ideas set up`}>
-      {Array.from({ length: n }, (_, i) => (
-        <Brick key={i} i={i} size={size} />
-      ))}
-    </div>
-  );
-}
-
-export function Problem() {
-  return (
-    <div className="wrap problem">
-      {problem.map(([a, b], i) => (
-        <Reveal key={i} as="p" className="problem-line" delay={0.05}>
-          {a} {b ? <span className="ink-2">{b}</span> : null}
-        </Reveal>
-      ))}
-    </div>
-  );
-}
-
-export function Loop4() {
-  return (
-    <div className="wrap">
-      <Reveal as="h2" className="t-h2 band-head">
-        {loopTitle}
+    <div className="wrap stmt">
+      <Reveal as="p" className="stmt-line">
+        {statement.slice(0, cut + 1)} <span className="stmt-rest">{statement.slice(cut + 2)}</span>
       </Reveal>
-      <ol className="loop4">
-        {loop.map((s, i) => (
-          <Reveal as="li" key={s.key} delay={i * 0.08}>
-            <Win className="loop4-win" inner="loop4-in">
-              <div className="loop4-top">
-                <span className="loop4-num num" aria-hidden="true">
-                  {i + 1}
+    </div>
+  );
+}
+
+function AgentGlyph({ kind }: { kind: "zack" | "cora" }) {
+  const common = { width: 30, height: 30, viewBox: "0 0 30 30", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+  if (kind === "zack")
+    return (
+      <svg {...common}>
+        <path d="M7 4.5h10l5 5v16H7z" />
+        <path d="M17 4.5v5h5M10.5 14h8M10.5 18h5" />
+      </svg>
+    );
+  return (
+    <svg {...common}>
+      <rect x="4.5" y="6" width="21" height="5" rx="2.5" />
+      <rect x="4.5" y="13" width="21" height="5" rx="2.5" />
+      <rect x="4.5" y="20" width="21" height="5" rx="2.5" />
+      <path d="M8 8.5h.01M8 15.5h.01M8 22.5h.01" strokeWidth="2.6" />
+    </svg>
+  );
+}
+
+export function Meet() {
+  return (
+    <div className="wrap meet">
+      <Reveal as="h2" className="t-h2 band-head meet-head">
+        {meet.title}
+      </Reveal>
+      <div className="meet-grid">
+        {meet.agents.map((a, i) => (
+          <Reveal key={a.key} delay={i * 0.12}>
+            <Win className="meet-win" inner="meet-in">
+              <div className="meet-top">
+                <span className="meet-glyph" data-agent={a.key}>
+                  <AgentGlyph kind={a.key} />
                 </span>
-                <div className="loop4-bricks" aria-hidden="true">
-                  {s.bricks ? <Stack n={s.bricks} size="1rem" /> : <div className="loop4-empty"><i /><i /><i /></div>}
-                </div>
+                <span className="meet-when">{a.when}</span>
               </div>
-              <p className="loop4-key">{s.key}</p>
-              <h3 className="loop4-title">{s.title}</h3>
-              <p className="loop4-body ink-2">{s.body}</p>
+              <h3 className="meet-name">
+                {a.name} <span>{a.role}</span>
+              </h3>
+              <p className="meet-body">{a.body}</p>
             </Win>
           </Reveal>
         ))}
-      </ol>
+      </div>
+      <Reveal as="p" className="meet-you" delay={0.25}>
+        {meet.you}{" "}
+        <Link href={meet.link.href} className="link">
+          {meet.link.label}
+        </Link>
+      </Reveal>
     </div>
   );
 }
@@ -82,45 +90,37 @@ export function Examples() {
 }
 
 export function Compounds() {
-  const [w1, w2, w3, w26] = compounds.frames;
   return (
-    <div className="wrap">
-      <div className="band-head-row">
-        <Reveal as="h2" className="t-h2">
-          {compounds.title}
-        </Reveal>
-        <Reveal as="p" className="band-lead" delay={0.08}>
-          {compounds.line}
-        </Reveal>
-      </div>
-      <div className="weeks">
-        {[w1, w2, w3].map((f, i) => (
-          <Reveal key={f.week} delay={i * 0.1}>
-            <Win className="week-win" inner="week-in">
-              <Stack n={f.ideas} />
-              <p className="week-label num">
-                Week {f.week}
-                <span className="ink-2">{f.ideas} ideas</span>
-              </p>
-            </Win>
-          </Reveal>
-        ))}
-        <Reveal delay={0.3} className="week-big">
-          <Win className="week-win" inner="week-in">
-            <Stack n={w26.ideas} cols={13} size="clamp(0.95rem, 1.6vw, 1.45rem)" />
-            <p className="week-label num">
-              Week {w26.week}
-              <span className="ink-2">{w26.ideas} ideas</span>
-            </p>
-          </Win>
-        </Reveal>
-      </div>
+    <div className="wrap compounds">
+      <Reveal as="h2" className="t-h2">
+        {compounds.title}
+      </Reveal>
+      <Reveal as="p" className="band-lead compounds-line" delay={0.08}>
+        {compounds.line}
+      </Reveal>
+      <Reveal delay={0.15}>
+        <Win className="weeks-win" inner="weeks-in">
+          <ol className="weeks2">
+            {compounds.frames.map((f, i) => (
+              <li key={f.week} data-last={i === compounds.frames.length - 1 || undefined}>
+                <p className="weeks2-n num">
+                  <CountUp to={f.ideas} />
+                </p>
+                <p className="weeks2-k">
+                  ideas
+                  <span className="ink-2 num">Week {f.week}</span>
+                </p>
+              </li>
+            ))}
+          </ol>
+        </Win>
+      </Reveal>
     </div>
   );
 }
 
 function Icon({ kind }: { kind: "read" | "rules" | "off" }) {
-  const common = { width: 28, height: 28, viewBox: "0 0 28 28", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+  const common = { width: 26, height: 26, viewBox: "0 0 28 28", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
   if (kind === "read")
     return (
       <svg {...common}>
@@ -181,7 +181,7 @@ export function Control() {
 
 export function Price() {
   return (
-    <div className="wrap price-wrap" id="price">
+    <div className="wrap price-wrap">
       <Reveal as="h2" className="t-h2 band-head">
         {price.title}
       </Reveal>
@@ -222,13 +222,7 @@ export function Closing() {
       </Reveal>
       <Reveal delay={0.1} className="closing2-cta">
         <StartLink className="btn btn-hero">{ctaLong}</StartLink>
-        <p className="closing2-card">{cardLine}</p>
       </Reveal>
-      <div className="closing2-seam" aria-hidden="true">
-        {Array.from({ length: 9 }, (_, i) => (
-          <Brick key={i} i={i} />
-        ))}
-      </div>
     </div>
   );
 }

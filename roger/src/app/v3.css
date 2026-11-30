@@ -827,3 +827,5 @@ html[data-theme="dark"] .hero2::after { background: linear-gradient(rgb(4 16 44 
 .step-plate { grid-template-columns: minmax(0, 1fr); }
 .step-plate > .mini { width: 100%; max-width: 17.5rem; min-width: 0; justify-self: center; }
 .mini-row > span { min-width: 0; }
+/* over the night chapters the header goes dark glass, not ivory */
+.site-header[data-tone="night"]:not([data-top="true"]) { color: #f7fbfc; background: rgb(6 27 65 / 0.72); border-bottom-color: rgb(247 251 252 / 0.1); }

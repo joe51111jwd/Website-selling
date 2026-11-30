@@ -2,38 +2,52 @@
 
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { curationExamples, type CurationExample } from "@/data/curation-examples";
+import { examplesShort } from "@/data/home-v1";
 
 function asText(e: CurationExample) {
   const steps = e.playbook.map((p, i) => `${i + 1}. ${p.label}\n${p.lines.map((l) => (p.lines.length > 1 ? `- ${l}` : l)).join("\n")}`).join("\n\n");
   return `${e.prompt}\n\n${e.title}\n\n${steps}`;
 }
 
-/** The three live examples, as one window: tabs along the top, the idea on the left, its playbook folded on the right. */
-export function Curation() {
-  const [tab, setTab] = useState(0);
-  const [open, setOpen] = useState<number | null>(null);
-  const [copied, setCopied] = useState(false);
-  const base = useId();
-  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const e = curationExamples[tab];
-
-  const go = (i: number) => {
-    setTab(i);
-    setOpen(null);
-    setCopied(false);
-  };
+/** Arrow keys move along a row of tabs. */
+function useRoving(n: number, at: number, go: (i: number) => void, vertical = false) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const onKey = (ev: KeyboardEvent) => {
-    const n = curationExamples.length;
-    let i = tab;
-    if (ev.key === "ArrowRight") i = (tab + 1) % n;
-    else if (ev.key === "ArrowLeft") i = (tab - 1 + n) % n;
+    const next = vertical ? "ArrowDown" : "ArrowRight";
+    const prev = vertical ? "ArrowUp" : "ArrowLeft";
+    let i = at;
+    if (ev.key === next) i = (at + 1) % n;
+    else if (ev.key === prev) i = (at - 1 + n) % n;
     else if (ev.key === "Home") i = 0;
     else if (ev.key === "End") i = n - 1;
     else return;
     ev.preventDefault();
     go(i);
-    tabs.current[i]?.focus();
+    refs.current[i]?.focus();
   };
+  return { refs, onKey };
+}
+
+/**
+ * The three live examples in one window that never changes height: the idea on the left in a
+ * sentence, its eight-step playbook on the right as tabs, one step shown at a time in a fixed panel.
+ */
+export function Curation() {
+  const [tab, setTab] = useState(0);
+  const [step, setStep] = useState(0);
+  const [copied, setCopied] = useState(false);
+  const base = useId();
+  const e = curationExamples[tab];
+  const part = e.playbook[step];
+
+  const goTab = (i: number) => {
+    setTab(i);
+    setStep(0);
+    setCopied(false);
+  };
+  const tabs = useRoving(curationExamples.length, tab, goTab);
+  const steps = useRoving(e.playbook.length, step, setStep, true);
+
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(asText(e));
@@ -49,20 +63,20 @@ export function Curation() {
       <div className="cur-bar">
         <p className="cur-when">
           <span className="cur-dot" aria-hidden="true" />
-          Monday, 7:00 <span className="ink-2">· Cora Curation</span>
+          Monday, 7:00
         </p>
-        <div className="cur-tabs" role="tablist" aria-label="Examples" onKeyDown={onKey}>
+        <div className="cur-tabs" role="tablist" aria-label="Examples" onKeyDown={tabs.onKey}>
           {curationExamples.map((x, i) => (
             <button
               key={x.tab}
-              ref={(el) => void (tabs.current[i] = el)}
+              ref={(el) => void (tabs.refs.current[i] = el)}
               role="tab"
               type="button"
               id={`${base}-t${i}`}
               aria-selected={i === tab}
               aria-controls={`${base}-p`}
               tabIndex={i === tab ? 0 : -1}
-              onClick={() => go(i)}
+              onClick={() => goTab(i)}
             >
               {x.tab}
             </button>
@@ -70,52 +84,49 @@ export function Curation() {
         </div>
       </div>
 
-      <div className="cur-body" role="tabpanel" id={`${base}-p`} aria-labelledby={`${base}-t${tab}`} key={tab}>
-        <div className="cur-idea">
+      <div className="cur-body" role="tabpanel" id={`${base}-p`} aria-labelledby={`${base}-t${tab}`}>
+        <div className="cur-idea" key={`i${tab}`}>
           <p className="cur-k">The idea</p>
           <h3 className="cur-title">{e.title}</h3>
-          <p className="cur-summary">{e.summary}</p>
-          <div className="cur-copy">
-            <p className="cur-k">What to copy</p>
-            <p className="cur-note">{e.copyNote}</p>
-            <blockquote className="cur-prompt">{e.prompt}</blockquote>
-            <button type="button" className="btn btn-sm cur-btn" onClick={copy} aria-live="polite">
-              {copied ? "Copied" : "Copy prompt and playbook"}
-            </button>
-          </div>
+          <p className="cur-summary">{examplesShort[e.tab] ?? e.summary}</p>
+          <button type="button" className="btn btn-sm cur-btn" onClick={copy} aria-live="polite">
+            {copied ? "Copied" : "Copy prompt and playbook"}
+          </button>
         </div>
 
         <div className="cur-play">
-          <p className="cur-k">
-            The playbook <span className="ink-2">· {e.playbook.length} steps</span>
-          </p>
-          <ol className="cur-steps">
-            {e.playbook.map((p, i) => {
-              const isOpen = open === i;
-              return (
-                <li key={p.label} data-open={isOpen || undefined}>
-                  <button type="button" aria-expanded={isOpen} aria-controls={`${base}-s${i}`} onClick={() => setOpen(isOpen ? null : i)}>
-                    <span className="cur-n num">{i + 1}</span>
-                    <span className="cur-l">{p.label}</span>
-                    <span className="pm" aria-hidden="true" />
-                  </button>
-                  <div className="cur-a" id={`${base}-s${i}`} role="region" data-open={isOpen || undefined}>
-                    <div>
-                      {p.lines.length > 1 ? (
-                        <ul>
-                          {p.lines.map((l) => (
-                            <li key={l}>{l}</li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p>{p.lines[0]}</p>
-                      )}
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+          <p className="cur-k">The playbook</p>
+          <div className="cur-pb">
+            <div className="cur-steps" role="tablist" aria-orientation="vertical" aria-label="Playbook steps" onKeyDown={steps.onKey}>
+              {e.playbook.map((p, i) => (
+                <button
+                  key={p.label}
+                  ref={(el) => void (steps.refs.current[i] = el)}
+                  role="tab"
+                  type="button"
+                  id={`${base}-s${i}`}
+                  aria-selected={i === step}
+                  aria-controls={`${base}-sp`}
+                  tabIndex={i === step ? 0 : -1}
+                  onClick={() => setStep(i)}
+                >
+                  <span className="cur-n num">{i + 1}</span>
+                  <span className="cur-l">{p.label.replace(/ \(answer once\)$/, "")}</span>
+                </button>
+              ))}
+            </div>
+            <div className="cur-panel" role="tabpanel" id={`${base}-sp`} aria-labelledby={`${base}-s${step}`} tabIndex={0} key={`${tab}-${step}`}>
+              {part.lines.length > 1 ? (
+                <ul>
+                  {part.lines.map((l) => (
+                    <li key={l}>{l}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p>{part.lines[0]}</p>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </div>

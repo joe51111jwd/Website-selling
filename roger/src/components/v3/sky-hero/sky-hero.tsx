@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { cardLine, ctaLong } from "@/data/v3-copy";
+import { ctaLong } from "@/data/v3-copy";
 import { StartLink } from "../start-link";
 import { CurationPane, LoopPane, ReportPane, StackPane } from "./pane-content";
 import type { BrickInput, HeroScene, Place } from "./scene";
@@ -130,7 +130,7 @@ function tonesFor(img: HTMLImageElement | null, W: number, H: number, panes: Pla
   }) as ("light" | "dark")[];
 }
 
-export function SkyHero({ headline, sub, secondary }: { headline: string; sub: string; secondary: { href: string; label: string } }) {
+export function SkyHero({ headline, secondary }: { headline: string; secondary: { href: string; label: string } }) {
   const section = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const field = useRef<HTMLDivElement>(null);
@@ -174,7 +174,7 @@ export function SkyHero({ headline, sub, secondary }: { headline: string; sub: s
     // the words' own extent, not their column: text ranges and the button row's children
     const wordsBox = (r: DOMRect) => {
       const rects: DOMRect[] = [];
-      cp.querySelectorAll<HTMLElement>(".hero3-h1, .hero3-sub, .hero3-card").forEach((el) => {
+      cp.querySelectorAll<HTMLElement>(".hero3-h1").forEach((el) => {
         const rg = document.createRange();
         rg.selectNodeContents(el);
         rects.push(rg.getBoundingClientRect());
@@ -246,7 +246,6 @@ export function SkyHero({ headline, sub, secondary }: { headline: string; sub: s
       }
       const shown = els().slice(0, lay.panes.length);
       scene.setPanes(shown.map((el, i) => ({ el, place: lay.panes[i], tone: t[i] ?? "light" })));
-      scene.setBricks(lay.brickSpec.map((b, i) => ({ ...b, place: lay.bricks[i] })));
       scene.setScroll(window.scrollY);
       const waitSky = () => {
         if (disposed || !scene) return;
@@ -317,14 +316,12 @@ export function SkyHero({ headline, sub, secondary }: { headline: string; sub: s
       </div>
       <div ref={copy} className="wrap hero3-copy">
         <h1 className="hero3-h1">{headline}</h1>
-        <p className="hero3-sub">{sub}</p>
         <div className="hero3-actions">
           <StartLink className="btn btn-hero">{ctaLong}</StartLink>
           <Link href={secondary.href} className="hero3-link">
             {secondary.label}
           </Link>
         </div>
-        <p className="hero3-card">{cardLine}</p>
       </div>
     </section>
   );

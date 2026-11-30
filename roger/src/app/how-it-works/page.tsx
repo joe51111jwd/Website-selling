@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Anatomy } from "@/components/v3/anatomy";
 import { ClosingBand } from "@/components/v3/blocks";
 import { Brick } from "@/components/v3/bricks";
-import { PasteBlock } from "@/components/v3/idea-card";
 import { Radar, ScoreList } from "@/components/v3/radar";
 import { Reveal } from "@/components/v3/reveal";
 import { Wash } from "@/components/v3/wash";
@@ -42,7 +42,6 @@ export default function HowItWorksPage() {
   const week = hiw.week.map((d) =>
     d.day === "Wednesday" && siteConfig.flags.statsEmail ? { ...d, time: "9:00 AM", what: "A short email shows where your stack stands." } : d,
   );
-  const partNames = [...idea.playbook.map((p) => p.label), "Paste to install"];
 
   return (
     <>
@@ -153,34 +152,15 @@ export default function HowItWorksPage() {
       </section>
 
       {/* 4. The anatomy of an idea: one document on a dark desk */}
-      <section className="vault" data-tone="vault" id="idea" style={{ scrollMarginTop: "0" }}>
-        <div className="wrap anatomy-grid">
-          <div className="anatomy-side">
+      <section className="vault anat-section" data-tone="vault" id="idea" style={{ scrollMarginTop: "0" }}>
+        <div className="wrap">
+          <Reveal className="anat-head">
             <p className="t-eyebrow ink-2">{hiw.idea.eyebrow}</p>
             <h2 className="t-h2" style={{ marginTop: "0.75rem" }}>{hiw.idea.title}</h2>
             <p className="t-lead ink-2" style={{ marginTop: "0.9rem" }}>{hiw.idea.sub}</p>
-            <ol className="parts-index">
-              {partNames.map((n, i) => <li key={n}><span>{i + 1}</span>{n}</li>)}
-            </ol>
-          </div>
-          <Reveal className="doc-paper">
-            <p className="preface"><b>{hiw.idea.prefaceLabel}</b>{siteConfig.v3.playbookPreface}</p>
-            <h3 className="doc-title">{idea.title}</h3>
-            {idea.playbook.map((p, i) => (
-              <div className="part" key={p.label}>
-                <span className="n" aria-hidden="true">{i + 1}</span>
-                <div className="lab"><b>{p.label}</b><small>{p.note}</small></div>
-                <div className="body">
-                  {p.text && <p>{p.text}</p>}
-                  {p.items && (p.ordered ? <ol>{p.items.map((t) => <li key={t}>{t}</li>)}</ol> : <ul>{p.items.map((t) => <li key={t}>{t}</li>)}</ul>)}
-                </div>
-              </div>
-            ))}
-            <div className="part">
-              <span className="n" aria-hidden="true">9</span>
-              <div className="lab"><b>Paste to install</b><small>{hiw.idea.pasteNote}</small></div>
-              <div className="body"><PasteBlock idea={idea} /></div>
-            </div>
+          </Reveal>
+          <Reveal>
+            <Anatomy idea={idea} prefaceLabel={hiw.idea.prefaceLabel} preface={siteConfig.v3.playbookPreface} pasteNote={hiw.idea.pasteNote} />
           </Reveal>
         </div>
       </section>

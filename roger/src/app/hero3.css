@@ -45,9 +45,10 @@ html[data-theme="dark"] .hero3-poster { background-image: url("/sky2/night.webp"
 .pc-steps span { font-size: 0.72rem; font-weight: 600; padding: 0.2rem 0.55rem; border-radius: 999px; opacity: 0.62; transition: background 0.5s, opacity 0.5s; }
 .pc-steps span[data-on] { opacity: 1; background: color-mix(in srgb, currentColor 17%, transparent); }
 .pc-stack { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.pc-bricks { display: grid; grid-template-columns: repeat(3, 13px); grid-auto-rows: 13px; gap: 3px; transform: scaleY(-1); flex: none; }
-.pc-bricks i { border-radius: 3.5px; background: color-mix(in srgb, currentColor 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 24%, transparent); transition: background 0.4s, box-shadow 0.4s, transform 0.5s var(--ease); }
-.pc-bricks i[data-on] { background: #efe6d4; box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.12), inset 0 -1px 0 rgb(255 255 255 / 0.6), 0 0 0 0.5px rgb(60 50 30 / 0.25); }
+.pc-count { display: grid; justify-items: end; line-height: 1; font-variant-numeric: tabular-nums; }
+.pc-count span { font-size: 2.1rem; font-weight: 620; letter-spacing: -0.03em; animation: pc-pop 0.6s var(--ease) both; }
+.pc-count small { margin-top: 0.3rem; font-size: 0.72rem; font-weight: 550; opacity: 0.75; }
+@keyframes pc-pop { from { opacity: 0; transform: translateY(6px); } }
 .pc-report { display: grid; gap: 0.2rem; font-size: 0.84rem; line-height: 1.35; }
 .pc-report li { opacity: 0; transform: translateY(5px); transition: opacity 0.5s var(--ease), transform 0.6s var(--ease); }
 .pc-report li[data-on] { opacity: 0.96; transform: none; }
@@ -59,15 +60,11 @@ html[data-theme="dark"] .hero3-poster { background-image: url("/sky2/night.webp"
   max-width: 12.5ch; margin-inline: auto; text-wrap: balance;
   text-shadow: 0 1px 1px rgb(18 38 98 / 0.1), 0 8px 44px rgb(18 44 120 / 0.32);
 }
-.hero3-sub { max-width: 35rem; margin: 1.5rem auto 0; font-size: clamp(1.0625rem, 0.96rem + 0.42vw, 1.3125rem); line-height: 1.45; letter-spacing: -0.006em; color: rgb(247 251 252 / 0.93); text-wrap: pretty; text-shadow: 0 1px 18px rgb(18 44 120 / 0.5); }
-.hero3-actions { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 0.9rem 1.6rem; margin-top: 2.25rem; }
+.hero3-actions { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 0.9rem 1.6rem; margin-top: 2.6rem; }
 .hero3-link { color: #f7fbfc; font-weight: 560; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: rgb(247 251 252 / 0.5); text-underline-offset: 0.26em; text-shadow: 0 1px 14px rgb(18 44 120 / 0.5); transition: text-decoration-color 0.2s; }
 .hero3-link:hover { text-decoration-color: #f7fbfc; text-decoration-thickness: 2px; }
-.hero3-card { margin-top: 1.1rem; font-size: 0.875rem; color: rgb(247 251 252 / 0.85); text-shadow: 0 1px 12px rgb(18 44 120 / 0.5); }
-.hero3-h1, .hero3-sub, .hero3-actions, .hero3-card { animation: hero3-in 1s var(--ease) both; }
-.hero3-sub { animation-delay: 0.12s; }
-.hero3-actions { animation-delay: 0.22s; }
-.hero3-card { animation-delay: 0.3s; }
+.hero3-h1, .hero3-actions { animation: hero3-in 1s var(--ease) both; }
+.hero3-actions { animation-delay: 0.18s; }
 @keyframes hero3-in { from { opacity: 0; transform: translateY(14px); } }
 
 /* the start button on the sky: dense copper, a lit top edge, a darker foot, and a soft ivory halo
@@ -90,12 +87,12 @@ html[data-theme="dark"] .hero3-poster { background-image: url("/sky2/night.webp"
 html[data-theme="dark"] .btn-hero { box-shadow: inset 0 1px 0 rgb(255 226 196 / 0.4), inset 0 -1px 0 rgb(60 22 2 / 0.4), 0 0 0 1px rgb(247 251 252 / 0.35), 0 12px 28px -8px rgb(0 6 20 / 0.7); }
 
 @media (max-width: 759px) {
-  .hero3 { align-items: start; min-height: 0; padding-block: calc(var(--header-h) + 2.25rem) 24rem; }
+  .hero3 { align-items: start; min-height: 0; padding-block: calc(var(--header-h) + 3rem) 23rem; }
   .hero3 .pane[data-i="2"], .hero3 .pane[data-i="3"] { display: none; }
   .pane { width: min(17rem, 74vw); }
   .hero3-poster { background-image: url("/sky2/day-sm.webp"); background-position: 30% 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero3-h1, .hero3-sub, .hero3-actions, .hero3-card { animation: none; }
-  .pc-slide, .pc-report li, .pc-bricks i { transition: none; }
+  .hero3-h1, .hero3-actions, .pc-count span { animation: none; }
+  .pc-slide, .pc-report li { transition: none; }
 }
