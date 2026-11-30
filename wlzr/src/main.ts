@@ -43,7 +43,7 @@ function dockFor(id: HeadId) {
 /** The window each section opens with: the player and its window work as a pair. */
 function companion(id: HeadId) {
   if (id === "music") openPlaylist();
-  if (id === "video") openVideo(compact());
+  if (id === "video") openVideo(false);
   if (id === "merch") openMerch();
   if (id === "tour") openTour();
 }

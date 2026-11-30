@@ -19,7 +19,8 @@ export const tv = {
   shelf: "current" as Shelf,
   loop: true,
   autoNext: false,
-  fill: false,
+  /** Picture fill: null = automatic (cover on portrait phone sheets, contain elsewhere). */
+  fill: null as boolean | null,
   failed: new Set<number>(),
   el: null as HTMLVideoElement | null,
 

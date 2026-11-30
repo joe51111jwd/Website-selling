@@ -75,7 +75,7 @@ function clampToView(w: Win) {
 }
 
 /** Where a window of this width docks next to its head (right side first, then left, then over). */
-function dockSpot(head: HeadKey, width: number, id: string) {
+function dockSpot(head: HeadKey, width: number, id: string, height = 240) {
   const r = headRect(head);
   if (!r) return null;
   const vw = innerWidth, vh = innerHeight;
@@ -84,21 +84,26 @@ function dockSpot(head: HeadKey, width: number, id: string) {
   const sameHead = [...wins.values()].filter((w) => w.dock?.head === head && w.o.id !== id);
   let side: "right" | "left" = r.right + gap + width <= vw - reserve ? "right" : r.left - gap - width >= 8 ? "left" : "right";
   if (sameHead.length) {
-    // stack under the head's existing windows on their side, like Winamp's main / EQ / playlist stack
-    const first = sameHead[0];
-    side = first.x >= r.left + r.width / 2 ? "right" : "left";
+    // stack with the head's existing windows on their side, like Winamp's main / EQ / playlist stack
+    side = sameHead[0].x >= r.left + r.width / 2 ? "right" : "left";
   }
+  const top = Math.max(12, r.top + r.height * 0.06);
+  const boxes = sameHead.map((w) => w.el.getBoundingClientRect());
   let x = side === "right" ? r.right + gap : r.left - gap - width;
-  if (side === "right" && x + width > vw - 8) x = vw - 8 - width;
-  if (x < 8) x = 8;
-  let y = Math.max(12, r.top + r.height * 0.06);
-  const below = sameHead.filter((w) => (w.x >= r.left + r.width / 2) === (side === "right"));
-  for (const w of below) {
-    const b = w.el.getBoundingClientRect();
-    if (Math.abs(b.left - x) < width && b.bottom + 2 > y) y = b.bottom + 2;
+  // columns: fill downwards, then start a new column further out
+  for (let col = 0; col < 4; col++) {
+    const cx = side === "right" ? Math.min(x, vw - 8 - width) : Math.max(8, x);
+    const inCol = boxes.filter((b) => b.left < cx + width && b.right > cx).sort((a, b) => a.top - b.top);
+    let y = top;
+    for (const b of inCol) if (b.top < y + height && b.bottom + 2 > y) y = b.bottom + 2;
+    if (y + Math.min(height, vh * 0.6) <= vh - 8) return { x: cx, y, r };
+    if (!inCol.length) break;
+    x = side === "right" ? Math.max(...inCol.map((b) => b.right)) + 2 : Math.min(...inCol.map((b) => b.left)) - 2 - width;
+    if (side === "right" ? x + width > vw - 8 : x < 8) break;
   }
-  if (y > vh - 120) y = Math.max(12, vh - 120 - sameHead.length * 24);
-  return { x, y, r };
+  // no room left: cascade over the head's corner
+  const n = sameHead.length;
+  return { x: Math.max(8, Math.min(vw - 8 - width, (side === "right" ? r.right - width * 0.3 : r.left - width * 0.7) + n * 22)), y: Math.min(vh - 140, top + n * 26), r };
 }
 
 export function openWindow(o: WinOpts): HTMLElement {
@@ -138,7 +143,7 @@ export function openWindow(o: WinOpts): HTMLElement {
   if (compact()) {
     el.classList.add("win--sheet");
   } else {
-    const spot = o.head ? dockSpot(o.head, el.offsetWidth, o.id) : null;
+    const spot = o.head ? dockSpot(o.head, el.offsetWidth, o.id, el.offsetHeight) : null;
     if (spot) {
       w.x = spot.x;
       w.y = spot.y;
@@ -361,7 +366,7 @@ export function redock(h: HeadKey) {
   if (compact()) return;
   for (const w of wins.values()) {
     if (w.o.head !== h) continue;
-    const spot = dockSpot(h, w.el.offsetWidth, w.o.id);
+    const spot = dockSpot(h, w.el.offsetWidth, w.o.id, w.el.offsetHeight);
     if (!spot) continue;
     w.x = spot.x;
     w.y = spot.y;

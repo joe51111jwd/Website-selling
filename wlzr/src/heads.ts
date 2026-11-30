@@ -42,7 +42,7 @@ const SIZE: Record<HeadId, number> = { video: 0.76, music: 0.74, merch: 0.84, to
 /** Centre when the head is on its own (its window docks to the right). */
 const SOLO: Record<HeadId, [number, number]> = { video: [0.3, 0.52], music: [0.33, 0.47], merch: [0.3, 0.53], tour: [0.3, 0.52] };
 /** Centre when several heads are out (deck p5 / p7). */
-const CROWD: Record<HeadId, [number, number]> = { tour: [0.16, 0.52], video: [0.33, 0.66], music: [0.55, 0.34], merch: [0.77, 0.6] };
+const CROWD: Record<HeadId, [number, number]> = { tour: [0.15, 0.47], video: [0.29, 0.7], music: [0.58, 0.31], merch: [0.78, 0.58] };
 
 type Dock = "top" | "bottom" | "left" | null;
 
@@ -107,14 +107,24 @@ class Head {
 
   layout(reset = false) {
     if (this.dock) return this.setDock(this.dock);
-    const h = this.desktopSize();
-    const w = h * this.d.aspect;
     const vw = innerWidth, vh = innerHeight;
-    if (reset || !this.moved) {
+    let h = this.desktopSize();
+    if (compact()) {
+      // phones, heads floating over the home screen (deck p9 / p11): music on top, video at the bottom
+      const w0 = Math.min(vw * (this.id === "music" ? 0.98 : 0.88), vh * 0.5 * this.d.aspect);
+      h = w0 / this.d.aspect;
+      const w1 = h * this.d.aspect;
+      if (reset || !this.moved) {
+        this.x = (vw - w1) / 2;
+        this.y = this.id === "music" ? vh * 0.035 : this.id === "video" ? vh - h * 0.94 : (vh - h) / 2;
+      }
+    }
+    const w = h * this.d.aspect;
+    if (!compact() && (reset || !this.moved)) {
       const [fx, fy] = live.size > 1 ? CROWD[this.id] : SOLO[this.id];
       this.x = fx * vw - w / 2;
       this.y = fy * vh - h / 2;
-    } else {
+    } else if (!compact()) {
       // keep the head where the user dropped it, scaled about its centre
       const cx = this.x + this.w / 2, cy = this.y + this.h / 2;
       this.x = cx - w / 2;

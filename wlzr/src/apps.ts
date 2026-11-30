@@ -173,7 +173,8 @@ export function openVideo(showShelf = false) {
     nosig.hidden = !dead || !!item?.youtube;
     nosig.querySelector("span")!.textContent = !tv.list.length ? "No videos loaded yet" : item ? item.title : "";
     big.hidden = dead || st.playing || !!item?.youtube;
-    v.style.objectFit = tv.fill ? "cover" : "contain";
+    v.classList.toggle("fill", tv.fill === true);
+    v.classList.toggle("fit", tv.fill === false);
     body.classList.toggle("is-on", st.playing);
     $('[data-a="play"]').classList.toggle("on", st.playing);
     $('[data-a="pause"]').classList.toggle("on", !st.playing && st.now > 0);
@@ -320,7 +321,7 @@ export function openVideoOptions() {
   row("Volume", vol.el);
   row("Loop video", toggle("Loop", tv.loop, (on) => tv.setLoop(on)));
   row("Play next when done", toggle("Auto next", tv.autoNext, (on) => tv.setAutoNext(on)));
-  row("Fill the screen", toggle("Fill", tv.fill, (on) => tv.setFill(on)));
+  row("Fill the screen", toggle("Fill", tv.fill ?? (compact() && innerHeight > innerWidth), (on) => tv.setFill(on)));
   openWindow({ id: "vopt", title: "Video Options", theme: "video", head: "video", body, width: 300 });
 }
 
@@ -569,7 +570,7 @@ export function openVisuals() {
         const a = Math.floor((f0 / nyq) * spec.length), b = Math.max(a + 1, Math.floor((f1 / nyq) * spec.length));
         let m = 0;
         for (let j = a; j < b && j < spec.length; j++) m = Math.max(m, spec[j]);
-        const v = m / 255;
+        const v = Math.max(0, Math.min(1, ((m / 255 - 0.2) / 0.75) * (0.85 + (0.7 * i) / n)));
         peaks[i] = Math.max(v, peaks[i] - 0.008);
         const segs = 28;
         const sh = (H - 12 * dpr) / segs;
