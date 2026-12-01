@@ -1162,8 +1162,8 @@ export function openMerch() {
     $(".mw__buy").innerHTML = !p
       ? ""
       : href
-        ? `<a class="mw__shop${need ? " is-wait" : ""}" href="${href}" target="_blank" rel="noopener">Shop${merch.size ? ` / ${merch.size}` : ""}</a><span class="mw__note">Opens the Pleasure portal</span>`
-        : `<button type="button" class="mw__shop is-off" aria-disabled="true">Shop</button><span class="mw__note">The Pleasure portal opens soon.</span>`;
+        ? `<a class="mw__shop${need ? " is-wait" : ""}" href="${href}" target="_blank" rel="noopener">Shop${merch.size ? ` / ${merch.size}` : ""}</a><span class="mw__note">Opens the official store</span>`
+        : `<button type="button" class="mw__shop is-off" aria-disabled="true">Shop</button><span class="mw__note">The store opens soon.</span>`;
     const strip = $(".mw__strip");
     const stripKey = `${merch.cat}:${list.length}`;
     if (strip.dataset.key !== stripKey) {

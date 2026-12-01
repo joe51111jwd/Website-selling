@@ -10,14 +10,14 @@
  * Merch   public/merch/manifest.json, built from the official store by tools/merch_import.py
  *         (tools/merch_store.json lists the products, prices, sizes and links).
  * Tour    SHOWS: announced dates with their official ticket links; past dates drop off by themselves.
- * Links   STORE_URL is the shop / "Pleasure portal": the official store.
+ * Links   STORE_URL is the shop: the official store.
  *
  * Nothing here is invented: no made-up titles, prices or dates.
  */
 
 export const RECORD = { artist: "Major Lazer", title: "Shock The System" };
 
-/** Shop / "Pleasure portal": the official Major Lazer store (linked from majorlazer.com). */
+/** Shop: the official Major Lazer store (linked from majorlazer.com). */
 export const STORE_URL: string | null = "https://majorlazer.merchtable.com/";
 
 export type Track = {
@@ -88,23 +88,22 @@ export type Video = {
  * with YouTube oEmbed on 2026-11-30. Titles are the uploads' own, without the artist prefix.
  * Current: the 2025-26 releases and recent sets. Archive: the classics.
  */
-const YOUTUBE: { title: string; youtube: string; shelf?: "current" | "archive" }[] = [
-  { title: "RoTATe wiTh aMeRiCa FOsTeR, sKiLLiBeNg aNd bEAM (Official Dance Video)", youtube: "eGWCwMAuOkE", shelf: "current" },
-  { title: "pAPi wiTH tOKisCha (Official Video)", youtube: "vTxXMO7WVds", shelf: "current" },
-  { title: "BRUK DOWN feat. Parris Goebel, America Foster, SadBoi (Official Video)", youtube: "SjEpBsqHl2Y", shelf: "current" },
-  { title: "Champagne with Machel Montano", youtube: "bmuJAdbFuFo", shelf: "current" },
-  { title: "GANGSTA ft. Busy Signal & Kybba (Official Audio)", youtube: "wJ-ybTlbU5E", shelf: "current" },
-  { title: "Live at Coachella 2026 (Full Set)", youtube: "eifPgda7oKc", shelf: "current" },
-  { title: "Long Feng Art Car at Burning Man 2026 (Full Set)", youtube: "3U9HeaUqElQ", shelf: "current" },
-  { title: "Road To Coachella", youtube: "cPw8_tvWs2I", shelf: "current" },
-  { title: "At the Olympics Closing Ceremony", youtube: "BN91PbAk_1s", shelf: "current" },
-  { title: "Lean On (feat. MØ) with DJ Snake [Official 4K Music Video]", youtube: "YqeW9_5kURI", shelf: "archive" },
-  { title: "Cold Water (feat. Justin Bieber & MØ) [Official Lyric Video]", youtube: "a59gmGkq_pw", shelf: "archive" },
-  { title: "Light It Up (feat. Nyla & Fuse ODG) (Remix) [Official 4K Music Video]", youtube: "r2LpOUwca94", shelf: "archive" },
-  { title: "Powerful with Ellie Goulding (feat. Tarrus Riley) [Official 4K Music Video]", youtube: "o6b9JpBFjd4", shelf: "archive" },
-  { title: "Know No Better (feat. Travis Scott, Camila Cabello & Quavo) [Official Music Video]", youtube: "Sgp0WDMH88g", shelf: "archive" },
-  { title: "Watch Out for This (Bumaye) [Official Video]", youtube: "6hGza1pWZ_E", shelf: "archive" },
-  { title: "Pon De Floor (feat. Vybz Kartel) [Official Music Video]", youtube: "pHEkIiQpwI8", shelf: "archive" },
+const YOUTUBE: { title: string; youtube: string; seconds?: number; shelf?: "current" | "archive" }[] = [
+  { title: "RoTATe wiTh aMeRiCa FOsTeR, sKiLLiBeNg aNd bEAM (Official Dance Video)", youtube: "eGWCwMAuOkE", seconds: 178, shelf: "current" },
+  { title: "pAPi wiTH tOKisCha (Official Video)", youtube: "vTxXMO7WVds", seconds: 132, shelf: "current" },
+  { title: "BRUK DOWN feat. Parris Goebel, America Foster, SadBoi (Official Video)", youtube: "SjEpBsqHl2Y", seconds: 217, shelf: "current" },
+  { title: "Champagne with Machel Montano", youtube: "bmuJAdbFuFo", seconds: 145, shelf: "current" },
+  { title: "GANGSTA ft. Busy Signal & Kybba (Official Audio)", youtube: "wJ-ybTlbU5E", seconds: 132, shelf: "current" },
+  { title: "Live at Coachella 2026 (Full Set)", youtube: "eifPgda7oKc", seconds: 3466, shelf: "current" },
+  { title: "Long Feng Art Car at Burning Man 2026 (Full Set)", youtube: "3U9HeaUqElQ", seconds: 5139, shelf: "current" },
+  { title: "Road To Coachella", youtube: "cPw8_tvWs2I", seconds: 2452, shelf: "current" },
+  { title: "At the Olympics Closing Ceremony", youtube: "BN91PbAk_1s", seconds: 336, shelf: "current" },
+  { title: "Lean On (feat. MØ) with DJ Snake [Official 4K Music Video]", youtube: "YqeW9_5kURI", seconds: 179, shelf: "archive" },
+  { title: "Cold Water (feat. Justin Bieber & MØ) [Official Lyric Video]", youtube: "a59gmGkq_pw", seconds: 189, shelf: "archive" },
+  { title: "Light It Up (feat. Nyla & Fuse ODG) (Remix) [Official 4K Music Video]", youtube: "r2LpOUwca94", seconds: 170, shelf: "archive" },
+  { title: "Powerful with Ellie Goulding (feat. Tarrus Riley) [Official 4K Music Video]", youtube: "o6b9JpBFjd4", seconds: 208, shelf: "archive" },
+  { title: "Know No Better (feat. Travis Scott, Camila Cabello & Quavo) [Official Music Video]", youtube: "Sgp0WDMH88g", seconds: 226, shelf: "archive" },
+  { title: "Watch Out for This (Bumaye) [Official Video]", youtube: "6hGza1pWZ_E", seconds: 208, shelf: "archive" },
 ];
 
 type VideoRow = { slug: string; title: string; seconds?: number; shelf?: string };
@@ -140,7 +139,7 @@ const FILE_VIDEOS = rowsFrom(videoManifests).map((r): Video => ({
 const YT_VIDEOS = YOUTUBE.map((y, i): Video => ({
   slug: `yt-${i}`,
   title: y.title,
-  seconds: null,
+  seconds: y.seconds ?? null,
   src: null,
   webm: null,
   poster: `https://i.ytimg.com/vi/${y.youtube}/hqdefault.jpg`,
