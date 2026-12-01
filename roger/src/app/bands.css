@@ -1,24 +1,25 @@
-/* ---------- sky chapters ---------- */
-.band { --overlap: 300px; position: relative; isolation: isolate; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; padding-block: clamp(4.5rem, 10vh, 7rem); color: var(--ink); }
-.band[data-ink="light"] { color: #f7fbfc; --ink-2-on: rgb(247 251 252 / 0.78); }
-.band-sky {
-  will-change: transform;
-  position: absolute; left: 0; right: 0; top: calc(-1 * var(--overlap) - 280px); bottom: 0; z-index: -2;
-  background: var(--sky) 50% 50% / cover no-repeat;
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--overlap)), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--overlap)), transparent);
+/* ---------- sky chapters: each one a framed window on the page, with a clean gap between ---------- */
+:root { --gut: clamp(8px, 1.1vw, 16px); --pr: clamp(20px, 2.2vw, 32px); }
+.band {
+  position: relative; isolation: isolate; overflow: hidden;
+  margin: var(--gut) var(--gut) 0; border-radius: var(--pr);
+  min-height: calc(100svh - 2 * var(--gut)); display: grid; grid-template-columns: minmax(0, 1fr); align-content: center;
+  padding-block: clamp(4rem, 9vh, 6.5rem); color: var(--ink);
+  box-shadow: 0 0 0 1px rgb(32 31 31 / 0.06), 0 1px 2px rgb(32 31 31 / 0.05), 0 30px 60px -40px rgb(32 31 31 / 0.45);
 }
-.band[data-last] .band-sky { -webkit-mask-image: none; mask-image: none; }
-/* coming out of the hero: start from its haze, then let the photograph in */
-.band-from { position: absolute; left: 0; right: 0; top: calc(-1 * var(--overlap)); height: calc(var(--overlap) + 280px); z-index: -2; pointer-events: none; background: linear-gradient(to bottom, var(--from) 0, var(--from) var(--overlap), transparent); }
+.band[data-last] { margin-bottom: var(--gut); }
+.band::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 4; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.22); }
+.band[data-ink="light"] { color: #f7fbfc; }
+/* the sky stays inside its frame; it is a little taller than the frame so it can drift */
+.band-sky { position: absolute; inset: -14% 0; z-index: -2; background: var(--sky) 50% 50% / cover no-repeat; will-change: transform; }
 .band-sky[data-sky="above"] { background-position: 50% 70%; }
 .band-sky[data-sky="dawn"] { background-position: 50% 80%; }
 .band-sky[data-sky="golden"] { background-position: 50% 40%; }
 .band-grain { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0.17; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"); }
-@media (max-width: 759px) { .band { --overlap: 200px; } .band-sky { background-image: var(--sky-sm); } }
-/* dark: the same skies, after sunset */
-html[data-theme="dark"] .band { color: #f7fbfc; }
+@media (max-width: 759px) { .band-sky { background-image: var(--sky-sm); } }
+/* dark: the same skies, after sunset, framed on the night page */
+html[data-theme="dark"] .band { color: #f7fbfc; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 30px 60px -40px rgb(0 0 0 / 0.7); }
 html[data-theme="dark"] .band-sky:not([data-sky="night"]) { filter: brightness(0.36) saturate(0.8) hue-rotate(-6deg); }
 html[data-theme="dark"] .band-sky:not([data-sky="night"])::after { content: ""; position: absolute; inset: 0; background: rgb(6 27 65 / 0.35); }
 
@@ -65,7 +66,8 @@ html[data-theme="dark"] .meet-glyph[data-agent="cora"] { color: #e1ab86; }
 .meet-name { font-size: clamp(2.25rem, 1.6rem + 2vw, 3.25rem); font-weight: 620; letter-spacing: -0.03em; line-height: 1.1; }
 .meet-is { margin-top: 0.35rem; font-size: clamp(1.125rem, 1rem + 0.4vw, 1.3125rem); font-weight: 560; letter-spacing: -0.014em; line-height: 1.3; }
 .meet-body { margin-top: 0.8rem; color: var(--ink-2); line-height: 1.55; max-width: 26rem; }
-.meet-you { margin-top: clamp(1.75rem, 4vh, 2.5rem); font-size: 1.0625rem; max-width: 40rem; text-wrap: balance; }
+.meet-you { margin-top: clamp(1.75rem, 4vh, 2.5rem); font-size: 1.0625rem; max-width: 40rem; text-wrap: balance; padding: 0.6rem 1.2rem; border-radius: 999px; background: rgb(255 255 255 / 0.55); -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 0 0 0.5px rgb(32 31 31 / 0.08); }
+html[data-theme="dark"] .meet-you { background: rgb(6 27 65 / 0.55); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1); }
 @media (max-width: 760px) { .meet-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- Cora Curation examples: one window that never changes height ---------- */
@@ -230,8 +232,6 @@ html[data-theme="dark"] .qs-in .qa-item { border-color: #1e3766; }
 .closing2-h { font-size: clamp(2.5rem, 1.4rem + 4vw, 4.75rem); line-height: 1.02; letter-spacing: -0.035em; font-weight: 620; max-width: 15ch; margin-inline: auto; text-wrap: balance; text-shadow: 0 4px 40px rgb(0 8 30 / 0.4); }
 .closing2-cta { margin-top: 2.75rem; display: grid; justify-items: center; gap: 1rem; }
 
-/* the night runs on into the footer */
-.band[data-last] .band-sky::after { content: ""; position: absolute; inset: auto 0 0 0; height: 260px; background: linear-gradient(transparent, #061b41); }
 .site-footer { background: #061b41; color: #f7fbfc; }
 .site-footer .foot-cols h3, .site-footer .foot-base { color: #a9b4c8; }
 .site-footer .foot-top { border-color: #1e3766; }
@@ -275,16 +275,3 @@ html[data-theme="dark"] .anat-tabs button[aria-selected="true"] { background: #1
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .price-win .win-in { position: relative; z-index: 1; }
 
-/* ---------- clouds across each join, nearer than the page ---------- */
-.seam { position: absolute; left: -12%; right: -12%; bottom: calc(-0.5 * clamp(10rem, 22vw, 22rem)); height: clamp(10rem, 22vw, 22rem); z-index: 3; pointer-events: none; will-change: transform; }
-.seam i { position: absolute; inset: 0; background-repeat: no-repeat; background-size: contain; }
-.seam-mist { background-image: url("/clouds/mist.webp"); background-position: 20% 60%; opacity: 0.85; transform: scaleX(1.25); }
-.seam-bank { background-image: url("/clouds/bank.webp"); background-position: 78% 50%; transform: scale(0.82); filter: blur(1.2px); opacity: 0.94; }
-.band:nth-of-type(odd) .seam-bank { background-position: 15% 55%; transform: scale(0.82) scaleX(-1); }
-.band:nth-of-type(odd) .seam-mist { background-position: 85% 60%; }
-.seam[data-light="warm"] i { filter: sepia(0.25) saturate(1.2) brightness(1.02) blur(1px); }
-.seam[data-light="dusk"] i { filter: brightness(0.82) sepia(0.35) hue-rotate(-25deg) saturate(1.1) blur(1px); }
-.seam[data-light="night"] i { filter: brightness(0.38) saturate(0.7) hue-rotate(10deg) blur(1px); }
-html[data-theme="dark"] .seam i { filter: brightness(0.32) saturate(0.7); }
-@media (max-width: 759px) { .seam-mist { background-image: url("/clouds/mist-sm.webp"); } .seam-bank { background-image: url("/clouds/bank-sm.webp"); } .seam { left: -30%; right: -30%; } }
-@media (prefers-reduced-motion: reduce) { .seam { will-change: auto; } }

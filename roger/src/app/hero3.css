@@ -1,6 +1,6 @@
 /* ---------- the hero: a live sky with bricks and glass floating in it ---------- */
-:root { --hero-mist: #d0d7e1; }
-html[data-theme="dark"] { --hero-mist: #131a2e; }
+:root { --hero-mist: #faf6f1; }
+html[data-theme="dark"] { --hero-mist: #061b41; }
 .hero3 {
   --hero-to: var(--hero-mist);
   z-index: 20;
