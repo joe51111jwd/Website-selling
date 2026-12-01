@@ -4,6 +4,7 @@ import "@fontsource-variable/mona-sans/wdth.css";
 import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { GrainTweak } from "@/components/v3/grain-tweak";
 import { CurrencyProvider } from "@/components/v3/currency";
 import { siteConfig } from "@/data/config";
 
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <SiteHeader />
           <main id="main">{children}</main>
           <SiteFooter />
+          <GrainTweak />
         </CurrencyProvider>
       </body>
     </html>

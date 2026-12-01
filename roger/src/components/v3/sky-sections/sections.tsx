@@ -97,7 +97,7 @@ export function Compounds() {
       <Reveal as="p" className="band-lead compounds-line" delay={0.08}>
         {compounds.line}
       </Reveal>
-      <CompoundMeter />
+      <CompoundMeter scrub />
     </div>
   );
 }

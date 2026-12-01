@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 
-export type SkyName = "day" | "day-b" | "noon" | "above" | "golden" | "dawn" | "dusk" | "night";
+export type SkyName = "day" | "day-b" | "noon" | "above" | "golden" | "dawn" | "dusk" | "night" | "night-b" | "night-c";
 
 /**
  * A chapter of the page: a framed window onto its own sky, set on the page with a clean gap

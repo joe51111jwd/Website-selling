@@ -29,6 +29,13 @@ export const meet = {
 };
 
 export const examplesTitle = "Cora Curation examples";
+// The tab for each example: a short name (the v1 tab labels are long) and what it is.
+export const examplesTabs: Record<string, { short: string; kind: string; icon: "reels" | "mail" | "paper" }> = {
+  "On-demand video creation": { short: "Reels from your camera roll", kind: "Video", icon: "reels" },
+  "20 new prospects every day": { short: "20 prospects a day", kind: "Outreach", icon: "mail" },
+  "A printed daily paper for the family": { short: "A daily family paper", kind: "Home", icon: "paper" },
+};
+
 // Three facts per example, read off its v1 playbook (Trigger, Output, Guardrails).
 export const examplesFacts: Record<string, [string, string][]> = {
   "On-demand video creation": [

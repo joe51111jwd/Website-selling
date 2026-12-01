@@ -22,9 +22,12 @@ export default function HomePage() {
       <Band sky="golden" z={17} ink="dark" id="examples">
         <Examples />
       </Band>
-      <Band sky="dawn" z={16} ink="dark">
-        <Compounds />
-      </Band>
+      {/* held on screen while the visitor scrolls; their scrolling counts the weeks */}
+      <div className="band-pin">
+        <Band sky="dawn" z={16} ink="dark" className="band-sticky">
+          <Compounds />
+        </Band>
+      </div>
       <Testimonials audience="re" />
       <Band sky="dusk" z={15} ink="light">
         <Control />
@@ -32,10 +35,10 @@ export default function HomePage() {
       <Band sky="night" z={14} ink="light" id="price">
         <Price />
       </Band>
-      <Band sky="night" z={13} ink="light">
+      <Band sky="night-b" z={13} ink="light">
         <HomeQuestions />
       </Band>
-      <Band sky="night" z={12} ink="light" last>
+      <Band sky="night-c" z={12} ink="light" last>
         <Closing />
       </Band>
     </>
