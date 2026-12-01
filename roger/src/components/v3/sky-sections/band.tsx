@@ -34,8 +34,12 @@ export function Band({
       data-last={last || undefined}
       style={{ zIndex: z, "--sky": `url("/sky2/${sky}.webp")`, "--sky-sm": `url("/sky2/${sky}-sm.webp")` } as CSSProperties}
     >
-      <div className="band-sky" data-sky={sky} aria-hidden="true" />
-      <div className="band-grain" aria-hidden="true" />
+      {/* the sky and its grain live in their own clipped layer: Safari will not round the
+          corners of a moving child through overflow alone, but it honours clip-path */}
+      <div className="band-bg" aria-hidden="true">
+        <div className="band-sky" data-sky={sky} />
+        <div className="band-grain" />
+      </div>
       {children}
     </section>
   );
