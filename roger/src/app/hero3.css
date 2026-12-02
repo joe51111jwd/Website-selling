@@ -63,8 +63,6 @@ html[data-theme="dark"] .hero3-poster { background-image: url("/sky2/night.webp"
 .hero3-actions { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 0.9rem 1.6rem; margin-top: 2.6rem; }
 .hero3-link { color: #f7fbfc; font-weight: 560; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: rgb(247 251 252 / 0.5); text-underline-offset: 0.26em; text-shadow: 0 1px 14px rgb(18 44 120 / 0.5); transition: text-decoration-color 0.2s; }
 .hero3-link:hover { text-decoration-color: #f7fbfc; text-decoration-thickness: 2px; }
-.hero3-h1, .hero3-actions { animation: hero3-in 1s var(--ease) both; }
-.hero3-actions { animation-delay: 0.18s; }
 @keyframes hero3-in { from { opacity: 0; transform: translateY(14px); } }
 
 /* the start button on the sky: dense copper, a lit top edge, a darker foot, and a soft ivory halo

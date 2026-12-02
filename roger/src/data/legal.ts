@@ -1,4 +1,4 @@
-// Privacy and terms for v3. DRAFTS until Peter has them read (spec A.13).
+// Privacy and terms for v3. Wording matches the live v1 FAQ on price and billing; Peter's lawyer reviews before launch.
 // The existing passages on the library, watches and analytics stay as they are in the
 // live src/data/legal.ts; merge them back in under "The public library" when porting.
 
@@ -59,21 +59,21 @@ export const terms: LegalSection[] = [
   {
     title: "The trial",
     body: [
-      "Your first two delivered Monday lists are free. We ask for a card when you start. On monthly, the card is charged with your third list. On one at a time, it is charged only when you order a list.",
-      "If no first list has been delivered within 21 days of sign-up, the trial closes without a charge.",
+      "Your first two Cora Curations are free. We ask for your card when your first Cora Curation is ready. The first charge comes with your third Cora Curation, and the charge repeats once a month after that. Payment starts no earlier than week 3.",
+      "If no first Cora Curation has been delivered within 21 days of sign-up, the trial closes without a charge.",
     ],
   },
   {
     title: "Prices",
     body: [
-      "Monthly is US$200 a month, or CA$280 a month in Canada. One list at a time is US$100 a list, or CA$140 a list in Canada. A one-at-a-time list is ordered by you and is never charged automatically.",
+      "Roger is monthly: US$200 a month USD, plus tax where it applies. In Canada it is CA$280 a month CAD, plus applicable tax.",
     ],
   },
   {
     title: "Contributing",
     body: [
-      "Roger works because everyone's Zack contributes. On monthly, the first week Zack misses in a billing month is forgiven. A second miss makes that month US$400 (CA$560). A miss caused by Roger never counts. We email you both times, and the difference appears on your next invoice.",
-      "If you switch sharing off in your dashboard, the monthly price is US$400 (CA$560). One-at-a-time lists need that week's Zack report.",
+      "Roger works because everyone's Zack contributes. The first week Zack misses each month is forgiven. A second miss makes that month US$400 USD (CA$560 CAD in Canada). A miss caused by Roger never counts. We email you both times, and the difference appears on your next invoice.",
+      "If you switch sharing off completely in your dashboard, your Cora Curation still arrives every Monday and the price becomes US$400 a month USD (CA$560 CAD in Canada).",
     ],
   },
   {
@@ -82,7 +82,7 @@ export const terms: LegalSection[] = [
   },
   {
     title: "Tax",
-    body: ["Prices are shown before tax. HST or other tax is added where it applies."],
+    body: ["Prices are shown before tax. Tax is added where it applies."],
   },
   {
     title: "Your plays",

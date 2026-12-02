@@ -65,6 +65,8 @@ export function Curation() {
   const [book, setBook] = useState(false);
   const [step, setStep] = useState(0);
   const [copied, setCopied] = useState(false);
+  // nothing animates at first paint; only a change of idea slides in
+  const [swapped, setSwapped] = useState(false);
   // true: walking on its own; false: off screen; null: the visitor has taken over
   const [auto, setAuto] = useState<boolean | null>(false);
   const base = useId();
@@ -82,6 +84,7 @@ export function Curation() {
   const Visual = visuals[tab];
 
   const goTab = (i: number) => {
+    setSwapped(true);
     setTab(i);
     setStep(0);
     setBook(false);
@@ -105,7 +108,7 @@ export function Curation() {
   };
 
   return (
-    <div className="cur" ref={root} data-auto={auto === true && !book ? "" : undefined}>
+    <div className="cur" ref={root} data-auto={auto === true && !book ? "" : undefined} data-swapped={swapped || undefined}>
       <div className="cur-bar">
         <div className="cur-tabs" role="tablist" aria-label="Examples" onKeyDown={tabs.onKey}>
           {curationExamples.map((x, i) => {

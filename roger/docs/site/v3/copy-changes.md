@@ -25,3 +25,27 @@ The homepage copy comes from the live v1 homepage (meetroger.ai), word for word,
 | Control | v1 sub-lines | Shorter sub-lines; "Turn sharing off any time." |
 | Questions | Seven | Five on the homepage; all on /faq |
 | Bricks | On the hero, the loop and the compounding chapter | None on the homepage |
+
+## Peter's five changes (email, 2 Dec 2026)
+
+1. **Real estate hero.** Headline: "The easy button for Real Estate AI." No sub-line. The chapter under the
+   hero restates the problem: "Brokers and agents know AI matters. Most haven't yet invested in it at the
+   level they need. Roger makes it easy: three battle-tested ideas for your AI agents, every Monday."
+   Search and share title, description and social card rewritten for real estate.
+2. **Bricks inside "It compounds".** The wall builds as you scroll the held chapter: three bricks a week,
+   week 1 to 26, 78 in all, beside the count. Point at a brick (or tap it, or use the arrow keys) and its
+   idea shows in an ink highlight, like olddogs.ai. The 78 short use cases are in `src/data/home-v1.ts`
+   (`wallIdeas`): illustrative, five to eight words each, for Peter to review.
+3. **Speed and phones first.** No fade-ins anywhere; text is there at first paint. Questions open with no
+   script (native details). With scripts off the page is fully readable and nothing is held. On phones a
+   chapter is only as tall as its content.
+4. **How it works, for ChatGPT-level users.** Homepage and /how-it-works now lead with the onboarding path:
+   sign up (self-serve or a group call, arranged after sign-up), set up Grok Bot, Zack reviews your week,
+   Cora picks your ideas, use it daily, improve weekly. Plus a sub-head, the definition of a Cora Curation
+   (v1 FAQ wording) and "Works with any AI agent" (v1 FAQ wording).
+5. **Proof and consistency.** The four live v1 testimonials are on the homepage (Peter has six; the other
+   two go in `clearedTestimonials` when he sends them). /faq is now the live v1 FAQ word for word. Monthly
+   only everywhere (the one-at-a-time plan is gone from /terms, /how-it-works and the FAQ); "Cora Curation"
+   replaces "Monday list"; "plus applicable tax" replaces "plus HST"; currency codes follow amounts; Zack
+   files are version 2.0, as on /zack; the /about letter is Peter's live letter, with no initials
+   placeholder; the "Draft" label is gone from the legal pages.

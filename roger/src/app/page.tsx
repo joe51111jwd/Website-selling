@@ -1,8 +1,7 @@
 import { SkyHero } from "@/components/v3/sky-hero/sky-hero";
 import { Band } from "@/components/v3/sky-sections/band";
 import { BandParallax } from "@/components/v3/sky-sections/parallax";
-import { Closing, Compounds, Control, Examples, HomeQuestions, Meet, Price, Statement } from "@/components/v3/sky-sections/sections";
-import { Testimonials } from "@/components/v3/blocks";
+import { Closing, Compounds, Control, Examples, HomeQuestions, HowItWorks, Price, Proof, Statement } from "@/components/v3/sky-sections/sections";
 import { home } from "@/data/v3-copy";
 
 // The page is one day, one chapter to a screen. Late morning in the hero, then noon, the clouds
@@ -17,7 +16,7 @@ export default function HomePage() {
         <Statement />
       </Band>
       <Band sky="above" z={18} ink="dark" id="how">
-        <Meet />
+        <HowItWorks />
       </Band>
       <Band sky="golden" z={17} ink="dark" id="examples">
         <Examples />
@@ -28,7 +27,9 @@ export default function HomePage() {
           <Compounds />
         </Band>
       </div>
-      <Testimonials audience="re" />
+      <Band sky="day-b" z={16} ink="dark">
+        <Proof />
+      </Band>
       <Band sky="dusk" z={15} ink="light">
         <Control />
       </Band>

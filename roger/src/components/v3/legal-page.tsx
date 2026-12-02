@@ -7,7 +7,6 @@ export function LegalPage({ title, sections }: { title: string; sections: LegalS
         <div className="narrow prose" style={{ marginInline: "auto" }}>
           <h1 className="t-display">{title}</h1>
           <p className="t-meta ink-2" style={{ marginTop: "1.25rem" }}>{legalDated}</p>
-          <p className="draft-note" style={{ marginTop: "1.5rem" }}>Draft. This text has not yet been reviewed.</p>
           {sections.map((s) => (
             <section key={s.title}>
               <h2>{s.title}</h2>

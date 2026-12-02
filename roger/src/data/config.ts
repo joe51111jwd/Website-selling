@@ -31,6 +31,6 @@ export type StartPath = "re" | "agents";
 export function prices(cur: Currency) {
   const v = siteConfig.v3;
   return cur === "CAD"
-    ? { symbol: "CA$", code: "CAD", monthly: v.priceCad, list: v.priceRunCad, tax: "plus HST" }
+    ? { symbol: "CA$", code: "CAD", monthly: v.priceCad, list: v.priceRunCad, tax: "plus applicable tax" }
     : { symbol: "US$", code: "USD", monthly: v.priceUsd, list: v.priceRunUsd, tax: "plus tax where it applies" };
 }

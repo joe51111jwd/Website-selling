@@ -1,74 +1,63 @@
 import Link from "next/link";
-import { ctaLong } from "@/data/v3-copy";
-import { closing, compounds, control, examplesTitle, meet, price, questions, questionsTitle, statement } from "@/data/home-v1";
+import { clearedTestimonials, ctaLong, hiw } from "@/data/v3-copy";
+import { closing, compounds, control, examplesTitle, price, questions, questionsTitle, statement } from "@/data/home-v1";
 import { Questions } from "../questions";
-import { Reveal } from "../reveal";
 import { StartLink } from "../start-link";
 import { Win } from "./band";
 import { CompoundMeter } from "./compound-meter";
 import { Curation } from "./curation";
+import { Defs, Path } from "./path";
 import { PriceOne } from "./price-one";
 
 export function Statement() {
-  // the first clause carries the line; the rest is quieter
-  const cut = statement.indexOf(", with");
   return (
     <div className="wrap stmt">
-      <Reveal as="p" className="stmt-line">
-        {statement.slice(0, cut + 1)} <span className="stmt-rest">{statement.slice(cut + 2)}</span>
-      </Reveal>
+      <p className="stmt-line">
+        {statement.lead} <span className="stmt-rest">{statement.rest}</span>
+      </p>
     </div>
   );
 }
 
-function AgentGlyph({ kind }: { kind: "zack" | "cora" }) {
-  const common = { width: 30, height: 30, viewBox: "0 0 30 30", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
-  if (kind === "zack")
-    return (
-      <svg {...common}>
-        <path d="M7 4.5h10l5 5v16H7z" />
-        <path d="M17 4.5v5h5M10.5 14h8M10.5 18h5" />
-      </svg>
-    );
+export function HowItWorks() {
   return (
-    <svg {...common}>
-      <rect x="4.5" y="6" width="21" height="5" rx="2.5" />
-      <rect x="4.5" y="13" width="21" height="5" rx="2.5" />
-      <rect x="4.5" y="20" width="21" height="5" rx="2.5" />
-      <path d="M8 8.5h.01M8 15.5h.01M8 22.5h.01" strokeWidth="2.6" />
-    </svg>
+    <div className="wrap hiw2">
+      <div className="hiw2-head">
+        <h2 className="t-h2">{hiw.title}</h2>
+        <p className="band-lead">{hiw.sub}</p>
+      </div>
+      <Win className="hiw2-win" inner="hiw2-in">
+        <Path />
+        <Defs />
+        <p className="hiw2-more">
+          <Link href="/how-it-works" className="link">
+            Meet Zack and Cora, and see an idea up close
+          </Link>
+        </p>
+      </Win>
+    </div>
   );
 }
 
-export function Meet() {
+/** What agents say: the live testimonials, as written. */
+export function Proof() {
+  const rows = clearedTestimonials.slice().sort((a, b) => a.position - b.position);
+  if (!rows.length) return null;
   return (
-    <div className="wrap meet">
-      <Reveal as="h2" className="t-h2 band-head meet-head">
-        {meet.title}
-      </Reveal>
-      <div className="meet-grid">
-        {meet.agents.map((a, i) => (
-          <Reveal key={a.key} delay={i * 0.12}>
-            <Win className="meet-win" inner="meet-in">
-              <div className="meet-top">
-                <span className="meet-glyph" data-agent={a.key}>
-                  <AgentGlyph kind={a.key} />
-                </span>
-                <span className="meet-when">{a.when}</span>
-              </div>
-              <h3 className="meet-name">{a.name}</h3>
-              <p className="meet-is">{a.is}</p>
-              <p className="meet-body">{a.body}</p>
+    <div className="wrap proof">
+      <h2 className="t-h2 band-head">What people say</h2>
+      <ul className="proof-grid">
+        {rows.map((t) => (
+          <li key={t.quote}>
+            <Win className="proof-win" inner="proof-in">
+              <figure>
+                <blockquote>&ldquo;{t.quote}&rdquo;</blockquote>
+                <figcaption>{t.name}</figcaption>
+              </figure>
             </Win>
-          </Reveal>
+          </li>
         ))}
-      </div>
-      <Reveal as="p" className="meet-you" delay={0.25}>
-        {meet.you}{" "}
-        <Link href={meet.link.href} className="link">
-          {meet.link.label}
-        </Link>
-      </Reveal>
+      </ul>
     </div>
   );
 }
@@ -76,14 +65,14 @@ export function Meet() {
 export function Examples() {
   return (
     <div className="wrap">
-      <Reveal as="h2" className="t-h2 band-head">
+      <h2 className="t-h2 band-head">
         {examplesTitle}
-      </Reveal>
-      <Reveal>
+      </h2>
+      <div>
         <Win className="cur-win" inner="cur-in">
           <Curation />
         </Win>
-      </Reveal>
+      </div>
     </div>
   );
 }
@@ -91,13 +80,13 @@ export function Examples() {
 export function Compounds() {
   return (
     <div className="wrap compounds">
-      <Reveal as="h2" className="t-h2">
+      <h2 className="t-h2">
         {compounds.title}
-      </Reveal>
-      <Reveal as="p" className="band-lead compounds-line" delay={0.08}>
+      </h2>
+      <p className="band-lead compounds-line">
         {compounds.line}
-      </Reveal>
-      <CompoundMeter scrub />
+      </p>
+      <CompoundMeter />
     </div>
   );
 }
@@ -132,16 +121,16 @@ export function Control() {
   return (
     <div className="wrap control2">
       <div>
-        <Reveal as="h2" className="t-h2">
+        <h2 className="t-h2">
           {control.title}
-        </Reveal>
-        <Reveal as="p" delay={0.1} className="control2-link">
+        </h2>
+        <p className="control2-link">
           <Link href={control.link.href} className="link link-on-sky">
             {control.link.label}
           </Link>
-        </Reveal>
+        </p>
       </div>
-      <Reveal delay={0.05}>
+      <div>
         <Win inner="control2-in">
           <ul className="control2-list">
             {control.items.map((it) => (
@@ -157,7 +146,7 @@ export function Control() {
             ))}
           </ul>
         </Win>
-      </Reveal>
+      </div>
     </div>
   );
 }
@@ -165,14 +154,14 @@ export function Control() {
 export function Price() {
   return (
     <div className="wrap price-wrap">
-      <Reveal as="h2" className="t-h2 band-head">
+      <h2 className="t-h2 band-head">
         {price.title}
-      </Reveal>
-      <Reveal>
+      </h2>
+      <div>
         <Win className="price-win" inner="price-in">
           <PriceOne />
         </Win>
-      </Reveal>
+      </div>
     </div>
   );
 }
@@ -180,10 +169,10 @@ export function Price() {
 export function HomeQuestions() {
   return (
     <div className="wrap qs-wrap" id="questions">
-      <Reveal as="h2" className="t-h2 band-head">
+      <h2 className="t-h2 band-head">
         {questionsTitle}
-      </Reveal>
-      <Reveal>
+      </h2>
+      <div>
         <Win className="qs-win" inner="qs-in">
           <Questions items={questions} />
           <p className="qs-all">
@@ -192,7 +181,7 @@ export function HomeQuestions() {
             </Link>
           </p>
         </Win>
-      </Reveal>
+      </div>
     </div>
   );
 }
@@ -200,12 +189,12 @@ export function HomeQuestions() {
 export function Closing() {
   return (
     <div className="wrap closing2">
-      <Reveal as="h2" className="closing2-h">
+      <h2 className="closing2-h">
         {closing}
-      </Reveal>
-      <Reveal delay={0.1} className="closing2-cta">
+      </h2>
+      <div className="closing2-cta">
         <StartLink className="btn btn-hero">{ctaLong}</StartLink>
-      </Reveal>
+      </div>
     </div>
   );
 }

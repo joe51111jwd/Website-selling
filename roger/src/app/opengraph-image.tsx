@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
-export const alt = "Roger: Your AI agents, smarter every Monday";
+export const alt = "Roger: The easy button for Real Estate AI";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -17,8 +17,8 @@ export default async function Image() {
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 72, width: "100%" }}>
           <div style={{ display: "flex", fontSize: 36, fontWeight: 700 }}>Roger</div>
           <div style={{ display: "flex", flexDirection: "column", fontSize: 100, fontWeight: 700, letterSpacing: -4, lineHeight: 1.02 }}>
-            <span>Your AI agents,</span>
-            <span>smarter every Monday.</span>
+            <span>The easy button</span>
+            <span>for Real Estate AI.</span>
           </div>
         </div>
       </div>

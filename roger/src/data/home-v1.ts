@@ -2,8 +2,42 @@
 // Changes from v1 are logged in docs/site/v3/copy-changes.md.
 
 // The line that used to sit under the hero headline, now a chapter of its own.
-export const statement =
-  "Roger makes your AI agents smarter every week, with battle-tested ideas that have already worked for real people in the network.";
+// The problem, as Peter restated it: agents know AI matters, few have invested in it yet.
+export const statement = {
+  lead: "Brokers and agents know AI matters.",
+  rest: "Most haven\u2019t yet invested in it at the level they need. Roger makes it easy: three battle-tested ideas for your AI agents, every Monday.",
+};
+
+// The brick wall in "It compounds": one short AI agent use case per brick, shown on hover or tap.
+// Illustrative ideas for agents and brokers, five to eight words each. Peter to review.
+export const wallIdeas = [
+  "Prep brief before every listing appointment", "Draft follow-ups after every showing", "Turn your camera roll into listing Reels",
+  "Morning digest of new matching listings", "Draft personal notes for past clients", "Remind clients of key closing dates",
+  "Summarize inspection reports in plain words", "Write first drafts of listing descriptions", "Research a prospect before the first call",
+  "Draft 20 prospect emails every weekday", "Track every open house sign-in", "Weekly market update for your farm area",
+  "Flag leads who went quiet this week", "Build a showing schedule from your inbox", "Pull comparable sales for a new listing",
+  "Draft offer summaries for your buyers", "Draft answers to common buyer questions", "Organize documents for each transaction",
+  "Remind you of birthdays and home anniversaries", "Put open house feedback on one page", "Draft social posts for new listings",
+  "Turn voice notes into tidy CRM updates", "Clean up duplicate contacts in your CRM", "Plan a weekend of neighbourhood content",
+  "Summarize long email threads before you reply", "Prepare for a price reduction conversation", "Check new listings against buyer wish lists",
+  "Send sellers an update every Friday", "Turn a listing into a printable flyer", "Draft thank-you notes after every closing",
+  "Keep a running list of client preferences", "Find local events for your newsletter", "Draft a monthly newsletter for your sphere",
+  "Request showing times with a polite email", "Track deadlines on every active deal", "Explain rate news simply for clients",
+  "Write captions for neighbourhood photos", "Draft replies to new portal leads", "Summarize your week every Friday afternoon",
+  "Turn a walk-through into listing notes", "Draft a just-sold postcard for neighbours", "Remind you to call your top ten",
+  "Plan a buyer tour, stop by stop", "Gather school and commute facts for buyers", "Turn client questions into an FAQ page",
+  "Draft access instructions for every showing", "Spot expired listings in your area", "Draft scripts for expired listing calls",
+  "Track referral partners and thank them", "Prepare talking points for a listing presentation", "Send a home anniversary note each year",
+  "Collect staging ideas from listing photos", "Keep your calendar free of conflicts", "Invite the neighbours to your open house",
+  "Summarize a new development for buyers", "Track contractor quotes for your clients", "Write the weekly team meeting agenda",
+  "Draft your bio for every listing site", "Turn client reviews into social posts", "Find renters ready to become buyers",
+  "Draft a moving checklist for clients", "Report your business numbers every Monday", "Plan closing gifts for this month",
+  "Turn call notes into follow-up tasks", "Summarize condo documents for buyers", "Plan your week from your calendar",
+  "Draft a video script for each listing", "Collect showing feedback from other agents", "Sort your inbox into today and later",
+  "Print a one-page plan each morning", "Track price changes on homes you watch", "Build an onboarding checklist for new agents",
+  "Write photo captions and alt text", "Draft holiday greetings for your sphere", "Gather permit history for a property",
+  "Remind buyers of document deadlines", "Send past clients a yearly home review", "Turn every closing into a story to share",
+];
 
 // Who does the work. Kept to one line each; the full story is on /how-it-works.
 export const meet = {

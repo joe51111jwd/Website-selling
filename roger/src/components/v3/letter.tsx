@@ -8,8 +8,8 @@ import { Reveal } from "./reveal";
 /** Shows the file when it is in public/media and a quiet fallback when it is not. */
 const hasFile = (src: string) => existsSync(join(process.cwd(), "public", src));
 
-/** Peter's letter, on paper, beside his portrait. The portrait falls back to his initials
-    on the sky; the signature falls back to his name set in italic. */
+/** Peter's letter, on paper, beside his portrait. Without the photo file there is no
+    placeholder (Peter's rule): just his facts. The signature falls back to his name. */
 export function Letter({ lead, more, as: H = "h2" }: { lead: string; more?: boolean; as?: "h1" | "h2" }) {
   const photo = hasFile("media/peter.jpg");
   const signature = hasFile("media/peter-signature.svg");
@@ -17,10 +17,12 @@ export function Letter({ lead, more, as: H = "h2" }: { lead: string; more?: bool
   return (
     <div className="founder-grid">
       <Reveal className="founder-side">
-        <div className="portrait">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {photo ? <img src="/media/peter.jpg" alt="Peter Kuperman" /> : <span aria-hidden="true">PK</span>}
-        </div>
+        {photo ? (
+          <div className="portrait">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/media/peter.jpg" alt="Peter Kuperman" />
+          </div>
+        ) : null}
         <ul className="facts">
           {facts.map((f) => <li key={f}>{f}</li>)}
           <li>Toronto</li>
@@ -35,6 +37,7 @@ export function Letter({ lead, more, as: H = "h2" }: { lead: string; more?: bool
           </div>
           <p>{letter.greeting}</p>
           {letter.paragraphs.map((p) => <p key={p}>{p}</p>)}
+          <p>{letter.signoff}</p>
           <p className="signature">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {signature ? <img src="/media/peter-signature.svg" alt="Peter" /> : "Peter"}

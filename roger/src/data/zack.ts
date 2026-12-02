@@ -1,6 +1,6 @@
-// Mirrors src/data/zack.ts in Peter's repo. The four live files are version 1.9.
+// Mirrors src/data/zack.ts in Peter's repo. The four live files are version 2.0 (meetroger.ai/zack).
 // The files themselves are not in this prototype; the links point at the paths the live site serves.
-export const zackVersion = "1.9";
+export const zackVersion = "2.0";
 
 export const zackAgents = [
   { slug: "claude", name: "Claude" },

@@ -2,8 +2,7 @@
 // Rules: no em dashes or en dashes. No hype, no exclamation marks. "AI agent" in full
 // on every page except /agents and /zack.
 
-export const trialLine =
-  "Your first two Monday lists are free. We ask for a card when you start. On monthly it is charged with your third list. On one at a time it is charged only when you order a list. Cancel before then and you pay nothing.";
+export const trialLine = "Your first two Cora Curations are free. Payment starts no earlier than week 3. Cancel anytime.";
 export const cardLine = "We ask for your card when your first Cora Curation is ready.";
 export const ctaLong = "Get Started";
 export const ctaShort = "Get Started";
@@ -17,7 +16,8 @@ export const heroPanes = [
 ];
 
 export const home = {
-  headline: "Your AI agents, smarter every Monday.",
+  // Peter, 2 Dec 2026: a hero that speaks to real estate
+  headline: "The easy button for Real Estate AI.",
   sub: "Roger makes your AI agents smarter every week, with battle-tested ideas that have already worked for real people in the network.",
   problem: [
     "Everyone is being told to use AI. Almost nobody is told what to use it for.",
@@ -47,7 +47,7 @@ export const home = {
   mondayLine: "Three ideas, as they arrive. Open one.",
   compoundsTitle: "It compounds",
   compounds: "Each one you set up stays set up. Next Monday, three more.",
-  letterLead: "From Peter Kuperman, who runs Roger.",
+  letterLead: "Roger is run by Peter Kuperman.",
   questionsTitle: "Fair questions",
   closing: "Give it two Mondays.",
 };
@@ -92,12 +92,6 @@ export const control = {
   link: "How Zack works",
 };
 
-export const priceCards = {
-  heading: "Two free Monday lists. Then pick how you pay.",
-  free: "Your first two Monday lists. Card required, not charged for these.",
-  monthly: "Three ideas every Monday. Charged monthly, starting with your third list.",
-  single: "Order a list for any Monday. Charged only when you order.",
-};
 
 export const footerTagline = "Three ideas for your AI agents, every Monday.";
 export const faqIntro = "What Zack reads, what leaves your account, when your card is charged.";
@@ -107,43 +101,14 @@ export const faqIntro = "What Zack reads, what leaves your account, when your ca
 export const letter = {
   greeting: "Hey there,",
   paragraphs: [
-    "I'm Peter Kuperman. I run AI agents every day, including my own AI chief of staff, and I deploy them inside companies for a living.",
-    "Here is what I kept noticing. The most useful things people do with AI agents never get posted. They involve clients, money and how the business actually runs. What does get posted is the highlight reel. So everyone works out the same things alone, a few months apart.",
+    "I\u2019m Peter Kuperman. I run AI agents every day, including my own AI chief of staff, and I deploy them inside companies for a living.",
+    "Here is what I kept noticing. The most useful things people do with AI agents never get shared with others. The highlight reel sometimes gets posted. But never the playbook. So everyone is left to work out the same things alone.",
+    "I made my first real estate investment at 17 and still own it, 35+ years later. I also spent 18+ years in real estate finance, then built a company that taught children to code and went on to build AI software for businesses. I studied finance and computer science at Penn.",
   ],
-  byline: "Peter Kuperman · 17 years in real estate finance, then software and AI · Finance and computer science, Penn",
+  signoff: "Thanks,",
+  byline: "Peter Kuperman · First real estate investment at 17 · 18+ years in real estate finance · Finance and computer science, Penn",
 };
 
-export const pricing = {
-  title: "What Roger costs, and when you're charged.",
-  mondays: [
-    { when: "Your first Monday", what: "Three ideas arrive.", charge: "Free" },
-    { when: "Your second Monday", what: "Three more. We email you what happens next.", charge: "Free" },
-    { when: "Your third Monday", what: "On monthly, your card is charged with this list.", charge: "First charge" },
-  ],
-  includedTitle: "What you get",
-  included: [
-    "Three ideas every Monday, each with a full playbook",
-    "Your own history of every idea you have received",
-    "Your Zack controls",
-    "A compounding view of what you have set up",
-  ],
-  includedSession: "The weekly group session",
-  compareTitle: "Monthly or one at a time?",
-  compare: "Most weeks? Go monthly. Two single lists cost the same as a whole month.",
-  monthly: "Three ideas every Monday. Charged once a month, starting with your third list.",
-  single: "Order a list for any Monday you want one. You are charged only for the lists you order.",
-  contributingTitle: "Everyone's Zack contributes",
-  contributingLead: "Roger works because everyone's Zack contributes. Here is what happens when yours does not.",
-  contributing: [
-    "On monthly, the first week Zack misses each month is forgiven.",
-    "A second miss makes that month US$400. The difference is on your next invoice.",
-    "We email you both times.",
-    "Switch sharing off and monthly is US$400 a month.",
-    "One-at-a-time lists need that week's Zack report.",
-  ],
-  refundsTitle: "No refunds",
-  refunds: "You get two free lists before any charge. Cancel in one click.",
-};
 
 export const library = {
   title: "The use-case library",
@@ -151,35 +116,20 @@ export const library = {
 };
 
 export const hiw = {
-  title: "How it works",
-  sub: "Sunday night, Zack writes up your week. Monday morning, Cora sends you three ideas.",
-  timezone: "Times are Toronto time.",
-  week: [
-    {
-      day: "Sunday",
-      time: "By 11:59 PM",
-      what: "Zack reviews your past seven days and writes up what worked, with private details replaced by placeholders.",
-      you: "Nothing. He runs on his own.",
-    },
-    {
-      day: "Monday",
-      time: "1:00 AM, then 7:00 AM",
-      what: "Cora reads what worked for everyone and picks your three. At 7:00 AM your list arrives.",
-      you: "Open one. Press copy. Paste it into your AI agent.",
-    },
-    {
-      day: "Tuesday",
-      time: "Any time",
-      what: "Your AI agent runs what you set up. It wrote its own version of the playbook, so it can change it.",
-      you: "Tell it what to adjust.",
-    },
-    {
-      day: "Wednesday",
-      time: "And after",
-      what: "Your AI agents keep working. Each idea you set up stays set up.",
-      you: "Nothing.",
-    },
+  title: "How Roger works",
+  sub: "You don\u2019t need to be technical. If you can use ChatGPT, you can use Roger. Here is the whole path, from sign-up to AI agents that get smarter every week.",
+  // Peter's onboarding path (email, 2 Dec 2026)
+  steps: [
+    { n: "1", title: "Sign up", body: "Go self-serve, or join a group call. We arrange the call after you sign up." },
+    { n: "2", title: "Set up Grok Bot", body: "Your AI agent. No AI agent yet? The starter team takes about half an hour to install." },
+    { n: "3", title: "Zack reviews your week", body: "Each Sunday, Zack, an AI agent, writes up what worked, with private details removed." },
+    { n: "4", title: "Cora picks your ideas", body: "Early Monday, Cora, an AI agent, picks the three ideas that fit you best." },
+    { n: "5", title: "Use it daily", body: "Say yes to the ideas you like. Your AI agent runs them for you, every day." },
+    { n: "6", title: "Improve weekly", body: "Three more ideas every Monday. Each one you set up stays set up." },
   ],
+  curation: { term: "A Cora Curation", def: "What arrives each Monday: three ideas picked for you by Cora, each with a full playbook." },
+  anyAgent: { term: "Works with any AI agent", def: "Zack has ready-made files for Claude, Duet, Grok Bot and Hark. On any other, one prompt adapts him." },
+  timezone: "Times are Toronto time.",
   zack: {
     eyebrow: "Sunday",
     title: "Meet Zack.",
@@ -220,12 +170,12 @@ export const hiw = {
   trial: {
     title: "Your first two weeks",
     steps: [
-      { when: "Today", what: "You sign up and add a card.", chip: "Nothing charged" },
-      { when: "Your first Monday", what: "Zack has reviewed your week. Three ideas arrive.", chip: "Free" },
-      { when: "Your second Monday", what: "Three more. We email you what happens next.", chip: "Free" },
-      { when: "Your third Monday", what: "On monthly, your card is charged with this list and not before. On one at a time, only when you order a list.", chip: "First charge" },
+      { when: "Your first Monday, before it opens", what: "We ask for your card when your first Cora Curation is ready.", chip: "Nothing charged" },
+      { when: "Your first Monday", what: "Zack has reviewed your week. Your first Cora Curation arrives.", chip: "Free" },
+      { when: "Your second Monday", what: "Your second Cora Curation. We email you what happens next.", chip: "Free" },
+      { when: "Your third Monday", what: "Your card is charged with your third Cora Curation, and not before.", chip: "First charge" },
     ],
-    note: "Cancel in one click before your third Monday and you pay nothing.",
+    note: "Cancel in one click before your third Cora Curation and you pay nothing.",
   },
   noAgent: {
     title: "No AI agent yet?",
@@ -243,12 +193,13 @@ export type FaqGroup = "Getting started" | "Zack and privacy" | "Cora and the id
 export type FaqAudience = "home" | "agents";
 export type Faq = { q: string; a: string; group: FaqGroup; on: FaqAudience[] };
 
+// Word for word from the live v1 FAQ (meetroger.ai/faq).
 export const faqs: Faq[] = [
   {
     group: "Getting started",
-    on: ["home"],
-    q: "I don't use AI agents yet. Can I start?",
-    a: "Yes. The startup page walks you through installing one and setting up a starter team for real estate. Most people finish in about half an hour.",
+    on: ["home", "agents"],
+    q: "I don’t use AI agents yet. Can I start?",
+    a: "Yes. The startup page walks you through installing one and setting up a starter team. Most people finish in about half an hour.",
   },
   {
     group: "Getting started",
@@ -258,21 +209,21 @@ export const faqs: Faq[] = [
   },
   {
     group: "Getting started",
-    on: ["home"],
+    on: ["home", "agents"],
     q: "What do I have to do each week?",
     a: "Open your three ideas on Monday and set up the ones you want. Zack runs on his own on Sunday.",
   },
   {
     group: "Zack and privacy",
-    on: ["agents"],
+    on: ["home", "agents"],
     q: "What does Zack read?",
-    a: "Only your own activity inside your AI agent account, from the past seven days. He does not read your email, calendar or files.",
+    a: "The past seven days of activity across your AI agent account, including work finished in that time. He also reads the list of what the account has set up, such as its skills, scheduled tasks and connected services, and the notes your AI agent keeps about the Roger ideas it has installed. He skips email, calendar and Drive, chats and projects shared with other people, and other people’s messages. He reads no other account.",
   },
   {
     group: "Zack and privacy",
-    on: ["home", "agents"],
+    on: ["agents"],
     q: "What leaves my account?",
-    a: "Zack's weekly report: a write-up of your most useful plays with names, clients, addresses, amounts and other private details replaced by placeholders. You agree to this when you sign up, and you can turn it off.",
+    a: "Two files each week. Zack’s report is a write-up of your most useful plays, which he is instructed to write with names, clients, addresses, amounts and other private details replaced by placeholders. A private matching profile describes your work and your setup in general words, and is not shared with other users. You agree to this when you sign up, and you can turn it off.",
   },
   {
     group: "Zack and privacy",
@@ -282,32 +233,38 @@ export const faqs: Faq[] = [
   },
   {
     group: "Zack and privacy",
-    on: [],
+    on: ["home", "agents"],
     q: "Who sees my plays?",
-    a: "Other Roger users, without your name or anything that identifies you. A play is described as 'run by 3 users', never as yours.",
+    a: "Other Roger users, without your name or anything that identifies you. A play is described as ‘run by 3 users’, never as yours.",
   },
   {
     group: "Zack and privacy",
     on: ["agents"],
-    q: "I compete with other people on Roger. What if I don't want to share?",
-    a: "You decide exactly what Zack shares, down to skipping whole subjects and blocking names. If you switch sharing off completely in your dashboard, monthly still brings three ideas every Monday and costs US$400 a month.",
+    q: "I compete with other people on Roger. What if I don’t want to share?",
+    a: "You decide exactly what Zack shares, down to skipping whole subjects and blocking names. If you switch sharing off completely in your dashboard, your Cora Curation still arrives every Monday and the price becomes US$400 a month (CA$560 in Canada).",
   },
   {
     group: "Zack and privacy",
-    on: [],
-    q: "Can I delete what I've sent?",
+    on: ["agents"],
+    q: "Can I delete what I’ve sent?",
     a: "Yes. You can delete any weekly report from your dashboard.",
   },
   {
     group: "Cora and the ideas",
-    on: ["home"],
+    on: ["home", "agents"],
+    q: "What is a Cora Curation?",
+    a: "What arrives each Monday: three ideas picked for you by Cora, each with a full playbook. Cora is the AI agent that ranks every play in Roger.",
+  },
+  {
+    group: "Cora and the ideas",
+    on: ["agents"],
     q: "How are my three ideas chosen?",
     a: "Cora scores every play on hours saved, reach, ease to copy, proof and surprise, then matches plays to the kind of work your own week shows. She never sends something you already run.",
   },
   {
     group: "Cora and the ideas",
-    on: [],
-    q: "What if an idea doesn't fit me?",
+    on: ["agents"],
+    q: "What if an idea doesn’t fit me?",
     a: "Paste it into your AI agent anyway and ask how it would apply to you. Every playbook starts by telling your AI agent to adapt it to your setup.",
   },
   {
@@ -318,39 +275,33 @@ export const faqs: Faq[] = [
   },
   {
     group: "Price and billing",
-    on: ["agents"],
+    on: ["home", "agents"],
     q: "What does it cost?",
-    a: "US$200 a month, or US$100 for one list at a time, plus tax where it applies. In Canada it is CA$280 a month or CA$140 a list, plus HST.",
+    a: "US$200 a month, plus tax where it applies. In Canada it is CA$280 a month, plus applicable tax. Get two Cora Curations for free and pay only after you have tried the product for two full weeks.",
   },
   {
     group: "Price and billing",
     on: ["home", "agents"],
     q: "When is my card charged?",
-    a: "On monthly, with your third Monday list and not before. On one at a time, only when you order a list. Your first two lists are free either way, and we email you after your second list with what happens next.",
+    a: "The first charge comes with your third Cora Curation, and the charge repeats once a month after that. Your first two Cora Curations are free, and we email you after the second one with what happens next.",
   },
   {
     group: "Price and billing",
-    on: [],
-    q: "Why do you need a card for a free trial?",
-    a: "So that nothing changes on your third Monday. If you don't want to continue, cancel in one click before then and you pay nothing.",
+    on: ["agents"],
+    q: "When do you ask for my card?",
+    a: "When your first Cora Curation is ready. It is not charged then: the first charge comes with your third Cora Curation. Until a card is saved, your first Cora Curation shows only its titles, and the full ideas open once a card is added. If you don’t want to continue, cancel in one click before then and you pay nothing.",
   },
   {
     group: "Price and billing",
-    on: [],
+    on: ["agents"],
     q: "What if Zack misses a week?",
-    a: "On monthly, the first miss each month is forgiven. A second miss makes that month US$400. We email you both times.",
+    a: "The first miss each month is forgiven. A second miss makes that month US$400 (CA$560 in Canada). We email you both times.",
   },
   {
     group: "Price and billing",
-    on: ["home"],
+    on: ["agents"],
     q: "Can I get a refund?",
-    a: "No. You get two free lists before any charge, and you can cancel any time.",
-  },
-  {
-    group: "Price and billing",
-    on: [],
-    q: "Can I buy one list at a time?",
-    a: "Yes. It is US$100 a list, ordered whenever you want one. Monthly costs less if you want a list most weeks.",
+    a: "No, unless we charge you by mistake: then tell us and we refund the mistaken charge in full to your card. You get two free Cora Curations before any charge, and you can cancel any time.",
   },
 ];
 
@@ -359,4 +310,10 @@ export const faqGroups: FaqGroup[] = ["Getting started", "Zack and privacy", "Co
 // Testimonials are read from the `testimonials` table where `cleared` is true.
 // None are cleared, so the section is absent. Never add a quote here by hand.
 export type Testimonial = { quote: string; name: string; audience: "re" | "agents" | "both"; position: number };
-export const clearedTestimonials: Testimonial[] = [];
+// From the live v1 homepage ("What people say"). Peter has six; the other two go here when he sends them.
+export const clearedTestimonials: Testimonial[] = [
+  { quote: "After looking at my own Grok Bot activity and the Zack the Collector reports in the shared folder, I already have three useful ideas I'm putting to work just in Week 1.", name: "Chris M., Real estate, Toronto", audience: "re", position: 1 },
+  { quote: "I had Grok Bot look over my past week of activity along with the Zack reports in our shared folder, and asked it for the top 3 ways I could get more out of it. Here's what it came up with, and I've now set all three up in my system.", name: "Robyn M., Real estate, Toronto", audience: "re", position: 2 },
+  { quote: "I'm discovering something new with this every day and it's exciting to see what's possible for the office.", name: "Robyn M., Real estate, Toronto", audience: "re", position: 3 },
+  { quote: "Everything is looking good with Grok. I am saving well over 30 minutes a day with the bots. I have created new bots to organize my database.", name: "Ken F., Real estate, Toronto", audience: "re", position: 4 },
+];

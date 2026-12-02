@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Anatomy } from "@/components/v3/anatomy";
+import { Defs, Path } from "@/components/v3/sky-sections/path";
 import { ClosingBand } from "@/components/v3/blocks";
 import { Brick } from "@/components/v3/bricks";
 import { Radar, ScoreList } from "@/components/v3/radar";
@@ -13,7 +14,7 @@ import { zackAgents, zackFile, zackVersion } from "@/data/zack";
 
 export const metadata: Metadata = {
   title: "How it works",
-  description: "The week, Zack and Cora in detail, the anatomy of an idea, and your first two weeks.",
+  description: "How Roger works for real estate agents: sign up, set up Grok Bot, Zack reviews your week, Cora picks your ideas, use it daily, improve weekly.",
 };
 
 const jump = [
@@ -38,35 +39,21 @@ const Glyph = ({ d }: { d: keyof typeof icon }) => (
 export default function HowItWorksPage() {
   const idea = sampleIdeas[0];
   const { zack, cora } = hiw;
-  // Wednesday mentions the stats email only once B2 ships.
-  const week = hiw.week.map((d) =>
-    d.day === "Wednesday" && siteConfig.flags.statsEmail ? { ...d, time: "9:00 AM", what: "A short email shows where your stack stands." } : d,
-  );
-
   return (
     <>
-      {/* 1. The week, on one sky that runs from Sunday night to Monday morning */}
+      {/* 1. The whole path, from sign-up to using it daily, for someone who knows ChatGPT and little more */}
       <section className="dawn" data-tone="night" id="week">
         <div className="dawn-sky" aria-hidden="true" />
         <div className="wrap">
           <h1 className="t-display">{hiw.title}</h1>
-          <p className="t-lead" style={{ marginTop: "1.25rem", maxWidth: "32rem" }}>{hiw.sub}</p>
+          <p className="t-lead" style={{ marginTop: "1.25rem", maxWidth: "38rem" }}>{hiw.sub}</p>
           <nav className="jump" aria-label="On this page">
             {jump.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
           </nav>
-          <ol className="week-rail">
-            {week.map((d, i) => (
-              <Reveal as="li" className="wk" key={d.day} delay={i * 0.08}>
-                <p className="wk-time">{d.time}</p>
-                <h2 className="wk-day">{d.day}</h2>
-                <div className="wk-card">
-                  <p>{d.what}</p>
-                  <p className="wk-you"><span>You</span>{d.you}</p>
-                </div>
-              </Reveal>
-            ))}
-          </ol>
-          <p className="t-meta" style={{ marginTop: "1.5rem", opacity: 0.85 }}>{hiw.timezone}</p>
+          <div className="hiw-path">
+            <Path tone="sky" />
+            <Defs />
+          </div>
         </div>
       </section>
 
