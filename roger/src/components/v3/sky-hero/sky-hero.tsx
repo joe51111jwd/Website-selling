@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ctaLong } from "@/data/v3-copy";
 import { StartLink } from "../start-link";
 import { CurationPane, LoopPane, ReportPane, StackPane } from "./pane-content";
+import { EAVE, roofFor } from "./house";
 import type { BrickInput, HeroScene, Place } from "./scene";
 
 const FOV = 30;
@@ -39,7 +40,12 @@ function layoutFor(W: number, H: number, words: Box, paneSizes: { w: number; h: 
   const P = (sx: number, sy: number, z: number, rx: number, ry: number, rz: number): Place => ({ sx, sy, z, rx, ry, rz });
   if (W < 760) {
     const ft = words.y + words.h + 28;
-    const panes = [P(W * 0.42, ft + 66, 40, deg(-2), deg(6), deg(2.5)), P(W * 0.58, ft + 222, 70, deg(2), deg(-6), deg(-2))];
+    // stack the two houses by their real heights, roofs included, so they never overlap
+    const roofOf = (i: number) => roofFor((paneSizes[i]?.w ?? 290) - 2 * EAVE);
+    const bodyOf = (i: number) => (paneSizes[i]?.h ?? 190) - roofOf(i);
+    const y0 = ft + roofOf(0) + bodyOf(0) / 2 + 4;
+    const y1 = y0 + bodyOf(0) / 2 + 24 + roofOf(1) + bodyOf(1) / 2;
+    const panes = [P(W * 0.42, y0, 40, deg(-2), deg(6), deg(2.5)), P(W * 0.58, y1, 70, deg(2), deg(-6), deg(-2))];
     const bricks = [
       P(W * 0.9, ft + 24, 120, deg(14), 0, deg(-9)),
       P(W * 0.08, ft + 200, -220, deg(10), 0, deg(12)),
@@ -189,7 +195,8 @@ export function SkyHero({ headline, secondary }: { headline: string; secondary: 
     const measure = () => {
       const r = sec.getBoundingClientRect();
       const words = wordsBox(r);
-      const sizes = els().map((e) => ({ w: e.offsetWidth, h: e.offsetHeight }));
+      // each pane carries a roof above it now, so it needs that much more room
+      const sizes = els().map((e) => ({ w: e.offsetWidth + 2 * EAVE, h: e.offsetHeight + roofFor(e.offsetWidth) }));
       return { W: r.width, H: r.height, words, sizes };
     };
 

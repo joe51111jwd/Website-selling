@@ -15,6 +15,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { EAVE, roofFor } from "./house";
 
 export type Place = {
   /** centre on screen, CSS px from the hero's top left */
@@ -60,6 +61,11 @@ uniform sampler2D uScene;
 uniform vec2 uRes;
 uniform vec2 uSize;
 uniform float uRadius;
+uniform vec2 uBody;
+uniform float uTop;
+uniform float uRoof;
+uniform float uEave;
+uniform float uRoofR;
 uniform float uBevel;
 uniform float uRefract;
 uniform float uMagnify;
@@ -78,21 +84,47 @@ float sdBox(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + vec2(r);
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
+float sdTri(vec2 p, vec2 p0, vec2 p1, vec2 p2) {
+  vec2 e0 = p1 - p0, e1 = p2 - p1, e2 = p0 - p2;
+  vec2 v0 = p - p0, v1 = p - p1, v2 = p - p2;
+  vec2 pq0 = v0 - e0 * clamp(dot(v0, e0) / dot(e0, e0), 0.0, 1.0);
+  vec2 pq1 = v1 - e1 * clamp(dot(v1, e1) / dot(e1, e1), 0.0, 1.0);
+  vec2 pq2 = v2 - e2 * clamp(dot(v2, e2) / dot(e2, e2), 0.0, 1.0);
+  float s = sign(e0.x * e2.y - e0.y * e2.x);
+  vec2 d = min(min(vec2(dot(pq0, pq0), s * (v0.x * e0.y - v0.y * e0.x)),
+                   vec2(dot(pq1, pq1), s * (v1.x * e1.y - v1.y * e1.x))),
+                   vec2(dot(pq2, pq2), s * (v2.x * e2.y - v2.y * e2.x)));
+  return -sqrt(d.x) * sign(d.y);
+}
+float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
+// a little house: the card (body) with a pitched roof on top, every corner rounded
+float house(vec2 p) {
+  float bodyTop = uTop - uRoof;
+  float body = sdBox(p - vec2(0.0, bodyTop - uBody.y), uBody, uRadius);
+  float r = uRoofR;
+  vec2 a = vec2(-uBody.x - uEave + r * 1.3, bodyTop - r * 0.6 - 4.0);
+  vec2 b = vec2(uBody.x + uEave - r * 1.3, bodyTop - r * 0.6 - 4.0);
+  vec2 c = vec2(0.0, uTop - r * 1.25 - 1.0);
+  float roof = sdTri(p, a, b, c) - r;
+  // a small chimney on the right slope, rounded like everything else
+  float cx = uBody.x * 0.46;
+  float slope = bodyTop + (uTop - bodyTop) * (1.0 - cx / (uBody.x + uEave));
+  float chim = sdBox(p - vec2(cx, slope + 2.0), vec2(9.0, uRoof * 0.36), 5.0);
+  return smin(smin(body, roof, 7.0), chim, 6.0);
+}
 
 vec3 scene(vec2 uv) { return texture2D(uScene, clamp(uv, vec2(0.001), vec2(0.999))).rgb; }
 
 void main() {
   vec2 p = (vUv - 0.5) * uSize;
-  vec2 hb = 0.5 * uSize;
-  float d = sdBox(p, hb, uRadius);
+  float d = house(p);
   float aa = max(length(vec2(dFdx(d), dFdy(d))), 1e-3);
   float alpha = clamp(0.5 - d / aa, 0.0, 1.0);
   if (alpha <= 0.0) discard;
 
   // outward normal of the nearest edge
   vec2 e = vec2(0.6, 0.0);
-  vec2 n = vec2(sdBox(p + e.xy, hb, uRadius) - sdBox(p - e.xy, hb, uRadius),
-                sdBox(p + e.yx, hb, uRadius) - sdBox(p - e.yx, hb, uRadius));
+  vec2 n = vec2(house(p + e.xy) - house(p - e.xy), house(p + e.yx) - house(p - e.yx));
   n /= max(length(n), 1e-4);
   float inside = max(-d, 0.0);
 
@@ -157,6 +189,11 @@ precision highp float;
 uniform vec2 uSize;
 uniform vec2 uBox;
 uniform float uRadius;
+uniform vec2 uBody;
+uniform float uTop;
+uniform float uRoof;
+uniform float uEave;
+uniform float uRoofR;
 uniform float uSoft;
 uniform float uAmt;
 uniform vec3 uColor;
@@ -166,9 +203,37 @@ float sdBox(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + vec2(r);
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
+float sdTri(vec2 p, vec2 p0, vec2 p1, vec2 p2) {
+  vec2 e0 = p1 - p0, e1 = p2 - p1, e2 = p0 - p2;
+  vec2 v0 = p - p0, v1 = p - p1, v2 = p - p2;
+  vec2 pq0 = v0 - e0 * clamp(dot(v0, e0) / dot(e0, e0), 0.0, 1.0);
+  vec2 pq1 = v1 - e1 * clamp(dot(v1, e1) / dot(e1, e1), 0.0, 1.0);
+  vec2 pq2 = v2 - e2 * clamp(dot(v2, e2) / dot(e2, e2), 0.0, 1.0);
+  float s = sign(e0.x * e2.y - e0.y * e2.x);
+  vec2 d = min(min(vec2(dot(pq0, pq0), s * (v0.x * e0.y - v0.y * e0.x)),
+                   vec2(dot(pq1, pq1), s * (v1.x * e1.y - v1.y * e1.x))),
+                   vec2(dot(pq2, pq2), s * (v2.x * e2.y - v2.y * e2.x)));
+  return -sqrt(d.x) * sign(d.y);
+}
+float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
+// a little house: the card (body) with a pitched roof on top, every corner rounded
+float house(vec2 p) {
+  float bodyTop = uTop - uRoof;
+  float body = sdBox(p - vec2(0.0, bodyTop - uBody.y), uBody, uRadius);
+  float r = uRoofR;
+  vec2 a = vec2(-uBody.x - uEave + r * 1.3, bodyTop - r * 0.6 - 4.0);
+  vec2 b = vec2(uBody.x + uEave - r * 1.3, bodyTop - r * 0.6 - 4.0);
+  vec2 c = vec2(0.0, uTop - r * 1.25 - 1.0);
+  float roof = sdTri(p, a, b, c) - r;
+  // a small chimney on the right slope, rounded like everything else
+  float cx = uBody.x * 0.46;
+  float slope = bodyTop + (uTop - bodyTop) * (1.0 - cx / (uBody.x + uEave));
+  float chim = sdBox(p - vec2(cx, slope + 2.0), vec2(9.0, uRoof * 0.36), 5.0);
+  return smin(smin(body, roof, 7.0), chim, 6.0);
+}
 void main() {
   vec2 p = (vUv - 0.5) * uSize;
-  float d = sdBox(p, 0.5 * uBox, uRadius);
+  float d = house(p) + 5.0;
   float a = (1.0 - smoothstep(-uSoft * 0.35, uSoft, d)) * uAmt * uFade;
   gl_FragColor = vec4(uColor, a);
   #include <colorspace_fragment>
@@ -414,15 +479,26 @@ export function createHeroScene(opts: SceneOptions) {
   function addPane(input: PaneInput, i: number) {
     const w = input.el.offsetWidth;
     const h = input.el.offsetHeight;
-    const radius = Math.min(26, h / 2);
+    const radius = Math.min(24, h / 2);
+    const roof = roofFor(w);
+    const PW = w + 2 * EAVE + 4;
+    const PH = h + roof;
+    const houseU = {
+      uBody: { value: new THREE.Vector2(w / 2, h / 2) },
+      uTop: { value: PH / 2 },
+      uRoof: { value: roof },
+      uEave: { value: EAVE },
+      uRoofR: { value: 13 },
+    };
     const mat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       uniforms: {
         uScene: { value: rt.texture },
         uRes: { value: res },
-        uSize: { value: new THREE.Vector2(w, h) },
+        uSize: { value: new THREE.Vector2(PW, PH) },
         uRadius: { value: radius },
+        ...houseU,
         uBevel: { value: Math.max(10, Math.min(40, Math.min(w, h) * 0.3)) },
         uRefract: { value: 0.45 * 1.25 * Math.max(10, Math.min(40, Math.min(w, h) * 0.3)) },
         uMagnify: { value: 0.03 },
@@ -439,17 +515,19 @@ export function createHeroScene(opts: SceneOptions) {
       vertexShader: glassVert,
       fragmentShader: glassFrag,
     });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), mat);
+    mesh.position.y = roof / 2; // the group sits on the card; the roof rises above it
     mesh.renderOrder = 5;
     const halo = new THREE.Mesh(
-      new THREE.PlaneGeometry(w + 140, h + 140),
+      new THREE.PlaneGeometry(PW + 140, PH + 140),
       new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
         uniforms: {
-          uSize: { value: new THREE.Vector2(w + 140, h + 140) },
+          uSize: { value: new THREE.Vector2(PW + 140, PH + 140) },
           uBox: { value: new THREE.Vector2(w - 10, h - 10) },
           uRadius: { value: radius },
+          ...houseU,
           uSoft: { value: 30 },
           uAmt: { value: opts.dark ? 0.3 : 0.16 },
           uColor: { value: new THREE.Color(opts.dark ? 0x000814 : 0x14285a) },
@@ -463,7 +541,7 @@ export function createHeroScene(opts: SceneOptions) {
     const g = new THREE.Group();
     g.add(halo);
     g.add(mesh);
-    halo.position.set(0, -12, -6);
+    halo.position.set(0, roof / 2 - 12, -6);
     glass.add(g);
     items.push({
       kind: "pane",
