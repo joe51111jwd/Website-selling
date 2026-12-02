@@ -382,30 +382,35 @@ html[data-theme="dark"] .defs { border-color: #1e3766; }
 .cmp-count { display: grid; justify-items: center; }
 .cmp-num { font-size: clamp(6rem, 3rem + 10vw, 12rem) !important; }
 .wall-box { display: grid; justify-items: center; gap: 0.9rem; }
-.wall { --cols: 13; --bw: clamp(1.5rem, 3.1vw, 3rem); width: 100%; display: grid; gap: 4px; justify-content: center; outline: none; padding: 0.5rem 0; touch-action: manipulation; }
+/* rendered bricks: each sprite is one 1x2 brick seen straight on from a little above. A brick laid
+   above covers the top face and studs of the one below, so rows overlap by the height of that top. */
+.wall { --cols: 13; --bw: clamp(1.6rem, 3.4vw, 3.4rem); --bh: calc(var(--bw) * 0.8255); --top: calc(var(--bh) * 0.3213);
+  width: 100%; display: flex; flex-direction: column; align-items: center; outline: none; padding: 0.75rem 0 0.5rem; touch-action: manipulation; position: relative; }
 .wall:focus-visible { outline: 2px solid var(--sky); outline-offset: 6px; border-radius: 12px; }
-.wall-row { display: flex; gap: 4px; justify-content: center; }
+.wall::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: -0.2rem; height: 1.1rem; border-radius: 50%; background: radial-gradient(closest-side, rgb(60 30 60 / 0.28), transparent); filter: blur(3px); z-index: -1; }
+.wall-row { position: relative; display: flex; gap: 0; justify-content: center; }
+.wall-row + .wall-row { margin-top: calc(-1 * var(--top)); }
 .wall-row[data-odd] { transform: translateX(calc(var(--bw) / 2)); }
-.brk { --lift: 0; position: relative; width: var(--bw); aspect-ratio: 2 / 1.08; border-radius: 6px; flex: none;
-  background: rgb(255 255 255 / 0.22); box-shadow: inset 0 0 0 1px rgb(60 40 60 / 0.14);
-  transition: background 0.3s, box-shadow 0.3s, transform 0.35s var(--ease), opacity 0.3s; }
-.brk[data-on] { --c: #efdfc2; --s: #c9b18a; cursor: pointer;
-  background: radial-gradient(circle at 28% 32%, rgb(255 255 255 / 0.65) 0 9%, transparent 10%), radial-gradient(circle at 72% 32%, rgb(255 255 255 / 0.65) 0 9%, transparent 10%), linear-gradient(var(--c) 0 78%, var(--s) 78% 100%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), inset 1px 0 0 rgb(255 255 255 / 0.3), 0 1px 1.5px rgb(60 40 10 / 0.25), 0 calc(2px + var(--lift) * 8px) calc(3px + var(--lift) * 12px) rgb(60 30 50 / calc(0.12 + var(--lift) * 0.2));
-  transform: translateY(calc(var(--lift) * -6px)); animation: brk-in 0.4s var(--ease) both; animation-delay: var(--d); }
-.brk[data-on][data-blue] { --c: #8fb0e6; --s: #5f82c4; }
-.brk[data-active] { z-index: 5; transform: translateY(-8px) scale(1.06); }
+.brk { --lift: 0; position: relative; width: var(--bw); height: var(--bh); flex: none; }
+/* an empty place in the wall: the outline of a brick's face, waiting */
+.brk:not([data-on])::before { content: ""; position: absolute; left: 3%; right: 3%; bottom: 2%; height: 64%; border-radius: 9% / 16%; background: rgb(255 255 255 / 0.2); box-shadow: inset 0 0 0 1px rgb(70 40 70 / 0.14); }
+.brk[data-on] { cursor: pointer; background: url("/bricks/wall-cream.webp") center / 100% 100% no-repeat;
+  transform: translateY(calc(var(--lift) * -5px)); transition: transform 0.3s var(--ease), filter 0.3s var(--ease);
+  animation: brk-in 0.42s var(--ease) both; animation-delay: var(--d); }
+.brk[data-on][data-blue] { background-image: url("/bricks/wall-blue.webp"); }
+.brk[data-active] { z-index: 5; transform: translateY(-9px) scale(1.05); filter: drop-shadow(0 8px 10px rgb(60 30 50 / 0.35)) brightness(1.04); }
 @keyframes brk-in { from { transform: translateY(-14px); opacity: 0; } }
 /* the idea, highlighted in ink the way olddogs.ai marks its words */
-.brk-label { position: absolute; left: 50%; bottom: calc(100% + 0.6rem); translate: -50% 0; z-index: 10; display: grid; justify-items: center; gap: 0.3rem; width: max-content; max-width: min(19rem, 80vw); pointer-events: none; text-align: center; }
+.wall-box { position: relative; --bw: clamp(1.6rem, 3.4vw, 3.4rem); }
+.brk-label { position: absolute; translate: -50% calc(-100% - 0.55rem); z-index: 30; display: grid; justify-items: center; gap: 0.3rem; width: max-content; max-width: min(19rem, 80vw); pointer-events: none; text-align: center; }
 .brk-label mark { display: inline; padding: 0.12em 0.4em; background: #201f1f; color: #faf6f1; font-size: 1.0625rem; font-weight: 560; letter-spacing: -0.01em; line-height: 1.45; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .brk-label small { font-size: 0.72rem; font-weight: 600; color: #201f1f; background: rgb(250 246 241 / 0.85); padding: 0.1rem 0.4rem; border-radius: 4px; }
-.brk[data-side="l"] .brk-label { left: 0; translate: 0 0; justify-items: start; text-align: left; }
-.brk[data-side="r"] .brk-label { left: auto; right: 0; translate: 0 0; justify-items: end; text-align: right; }
+.brk-label[data-side="l"] { translate: calc(-1 * var(--bw, 2.5rem) / 2) calc(-100% - 0.55rem); justify-items: start; text-align: left; }
+.brk-label[data-side="r"] { translate: calc(-100% + var(--bw, 2.5rem) / 2) calc(-100% - 0.55rem); justify-items: end; text-align: right; }
 .wall-hint { font-size: 0.875rem; font-weight: 550; color: var(--ink-2); }
 html[data-theme="dark"] .brk-label mark { background: #f7fbfc; color: #061b41; }
 @media (max-width: 900px) { .cmp { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 1rem; } }
-@media (max-width: 640px) { .wall { --bw: calc((100vw - 5.5rem) / 6.6); } .cmp-num { font-size: clamp(4.5rem, 22vw, 7rem) !important; } }
+@media (max-width: 640px) { .wall, .wall-box { --bw: calc((100vw - 5rem) / 6.6); } .cmp-num { font-size: clamp(4.5rem, 22vw, 7rem) !important; } }
 @media (prefers-reduced-motion: reduce) { .brk[data-on] { animation: none; } }
 
 /* inner page headers (FAQ, Zack): the open blue of the day sky, so the words read at first glance */

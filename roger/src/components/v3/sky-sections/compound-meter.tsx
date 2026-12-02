@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { wallIdeas } from "@/data/home-v1";
 
 const WEEKS = 26;
@@ -20,6 +20,9 @@ export function CompoundMeter() {
   const [p, setP] = useState(1);
   const [active, setActive] = useState<number | null>(null);
   const [cols, setCols] = useState(13);
+  const box = useRef<HTMLDivElement>(null);
+  // the label lives above the whole wall (rows overlap, so it cannot sit inside one) and follows the brick
+  const [tag, setTag] = useState<{ x: number; y: number; side: "l" | "c" | "r" } | null>(null);
 
   // scroll drives the count while the chapter is held
   useEffect(() => {
@@ -109,6 +112,15 @@ export function CompoundMeter() {
     return { s, row, i };
   });
   const idea = active !== null ? wallIdeas[active] : null;
+  useLayoutEffect(() => {
+    const b = box.current;
+    const el = active !== null ? b?.querySelector<HTMLElement>(`.brk[data-i="${active}"]`) : null;
+    if (!b || !el) return setTag(null);
+    const br = b.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const col = active! % cols;
+    setTag({ x: r.left - br.left + r.width / 2, y: r.top - br.top, side: col < cols * 0.3 ? "l" : col >= cols * 0.7 ? "r" : "c" });
+  }, [active, cols, laid]);
 
   return (
     <div ref={ref} className="cmp" style={{ "--p": p } as CSSProperties}>
@@ -121,7 +133,7 @@ export function CompoundMeter() {
         </p>
       </div>
 
-      <div className="wall-box">
+      <div className="wall-box" ref={box}>
         <div
           ref={wall}
           className="wall"
@@ -136,7 +148,7 @@ export function CompoundMeter() {
           onBlur={() => setActive(null)}
         >
           {Array.from({ length: rows }, (_, r) => (
-            <div className="wall-row" key={r} data-odd={r % 2 === 1 || undefined}>
+            <div className="wall-row" key={r} data-odd={r % 2 === 1 || undefined} style={{ zIndex: rows - r }}>
               {slots
                 .filter((x) => x.row === r)
                 .map(({ i }) => {
@@ -149,23 +161,21 @@ export function CompoundMeter() {
                       data-on={on || undefined}
                       data-active={active === i || undefined}
                       data-blue={Math.floor(i / PER_WEEK) % 5 === 4 || undefined}
-                      data-side={i % cols < cols * 0.3 ? "l" : i % cols >= cols * 0.7 ? "r" : undefined}
                       style={{ "--d": `${(i % PER_WEEK) * 60}ms` } as CSSProperties}
-                    >
-                      {active === i && idea ? (
-                        <span className="brk-label" role="status">
-                          <mark>{idea}</mark>
-                          <small className="num">
-                            Week {Math.floor(i / PER_WEEK) + 1}, idea {(i % PER_WEEK) + 1}
-                          </small>
-                        </span>
-                      ) : null}
-                    </span>
+                    />
                   );
                 })}
             </div>
           ))}
         </div>
+        {tag && idea && active !== null ? (
+          <span className="brk-label" data-side={tag.side} role="status" style={{ left: tag.x, top: tag.y } as CSSProperties}>
+            <mark>{idea}</mark>
+            <small className="num">
+              Week {Math.floor(active / PER_WEEK) + 1}, idea {(active % PER_WEEK) + 1}
+            </small>
+          </span>
+        ) : null}
         <p className="wall-hint">Point at a brick, or tap one, to see an idea.</p>
       </div>
     </div>
