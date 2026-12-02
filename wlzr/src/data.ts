@@ -226,7 +226,7 @@ const ALL_SHOWS: Show[] = [
     note: "Headlining the Sidney Myer Music Bowl." },
   { iso: "2027-01-01", date: "Jan. 1, 2027", short: "JAN 01", city: "Sydney, Australia", venue: "Field Day 2027", tickets: "https://moshtix.com.au/v2/event/field-day-2027/199201?skin=FD27", merch: null,
     note: "The Domain, Sydney." },
-  { iso: "2027-02-27", date: "Feb. 27, 2027", short: "FEB 27", city: "Christchurch, New Zealand", venue: "Electric Avenue Music Festival 2027", tickets: "https://www.ticketmaster.co.nz/electric-avenue-music-festival-tickets/artist/3916919", merch: null,
+  { iso: "2027-02-26", date: "Feb. 26, 2027", short: "FEB 26", city: "Christchurch, New Zealand", venue: "Electric Avenue Music Festival 2027", tickets: "https://www.ticketmaster.co.nz/electric-avenue-music-festival-tickets/artist/3916919", merch: null,
     note: "Hagley Park. Sold out; a final release is for Christchurch residents only." },
 ];
 
