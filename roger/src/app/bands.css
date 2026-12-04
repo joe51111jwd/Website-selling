@@ -252,8 +252,13 @@ html[data-theme="dark"] .anat-tabs button[aria-selected="true"] { background: #1
 /* ---------- it compounds: held while you scroll through it ---------- */
 .band-pin { position: relative; }
 .js .band-pin { height: 220vh; }
-.js .band-pin > .band { position: sticky; top: var(--gut); height: calc(100svh - 2 * var(--gut)); min-height: 0; }
-@media (prefers-reduced-motion: reduce) {
+.js .band-pin > .band { position: sticky; top: var(--gut); height: calc(100svh - 2 * var(--gut)); min-height: 0; align-content: safe center; }
+/* on a phone the held chapter starts below the header, so its heading stays in view */
+@media (max-width: 640px) {
+  .js .band-pin > .band { padding-block: calc(var(--header-h) - var(--gut) + 0.5rem) 0.75rem; }
+}
+/* a screen too short to hold the whole chapter (a phone on its side) just scrolls past it, wall whole */
+@media (prefers-reduced-motion: reduce), (max-height: 540px) {
   .js .band-pin { height: auto; }
   .js .band-pin > .band { position: relative; top: 0; height: auto; }
 }
@@ -392,6 +397,8 @@ html[data-theme="dark"] .val-icon { color: #a3b6dd; background: #12305f; box-sha
 .brk[data-on][data-blue] { background-image: url("/bricks/wall-blue.webp"); }
 /* with scripts on, the wall waits empty until its script arrives; then the visitor's scrolling lays it */
 html.js .cmp:not([data-live]) .brk[data-on] { background: none; cursor: default; pointer-events: none; }
+/* the spare places after the 78th brick (8 to a row leaves two) are left open, not drawn as slots */
+.brk:not([data-i])::before { display: none; }
 /* the idea in a brick: shown in an ink highlight while the brick is pointed at (mouse) or tapped (focus) */
 .brk-tip { display: none; position: absolute; left: 50%; bottom: calc(100% + 0.2rem); translate: -50% 0; z-index: 30; justify-items: center; gap: 0.3rem; width: max-content; max-width: min(19rem, 80vw); pointer-events: none; text-align: center; }
 .brk-tip[data-side="l"] { left: 0; translate: 0 0; justify-items: start; text-align: left; }
@@ -409,7 +416,7 @@ html[data-theme="dark"] .brk-tip mark { background: #f7fbfc; color: #061b41; }
 .wall-hint { font-size: 0.875rem; font-weight: 550; color: var(--ink-2); }
 @media (max-width: 900px) { .cmp { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 1rem; } }
 @media (max-width: 640px) {
-  .wall-box { --bw: calc((100vw - 5rem) / 6.6); }
+  .wall-box { --bw: calc((100vw - 4rem) / 8.5); gap: 0.6rem; }
   .wall[data-layout="wide"] { display: none; }
   .wall[data-layout="narrow"] { display: flex; }
   /* on a phone the label spans the whole wall above the brick, so it never runs off the screen */

@@ -12,7 +12,8 @@ import { PER_WEEK, TOTAL, WEEKS } from "./wall-size";
  * it, three bricks a week; that part, a second tap to close, tapping outside to close, the arrow keys
  * and the lean of nearby bricks are added by a small script loaded only as the chapter comes near.
  *
- * Two layouts are drawn, 13 bricks to a row on a desk and 6 on a phone; the stylesheet shows one.
+ * Two layouts are drawn, 13 bricks to a row on a desk and 8 on a phone, so the held chapter fits
+ * a phone screen; the stylesheet shows one.
  */
 function Wall({ cols, layout }: { cols: number; layout: "wide" | "narrow" }) {
   const rows = Math.ceil(TOTAL / cols);
@@ -58,7 +59,7 @@ export function CompoundMeter() {
       </div>
       <div className="wall-box" role="group" aria-label={`A wall of ${TOTAL} ideas, three a week for ${WEEKS} weeks. Point at a brick, tap one, or use the arrow keys to read them.`} tabIndex={0}>
         <Wall cols={13} layout="wide" />
-        <Wall cols={6} layout="narrow" />
+        <Wall cols={8} layout="narrow" />
         <p className="wall-hint">Point at a brick, or tap one, to see an idea.</p>
       </div>
       <WallLoader />

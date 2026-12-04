@@ -51,7 +51,7 @@ choice from the header. Tokens are at the top of `src/app/v3.css`; the chapter s
   blurred backdrop; three of them step through a few states on a CSS clock. Under reduced motion,
   or with scripts off, each shows its first state.
 - The brick wall (`sky-sections/compound-meter.tsx`) is drawn on the server in two layouts (13 bricks
-  to a row on a desk, 6 on a phone) and its labels are CSS (`:hover` with a mouse, `:focus` on a tap).
+  to a row on a desk, 8 on a phone so the held chapter fits the screen) and its labels are CSS (`:hover` with a mouse, `:focus` on a tap).
   With scripts off the finished wall shows. With scripts on it waits empty until a small script
   (`wall-live.ts`, loaded by `wall-loader.tsx` as the chapter comes near) lays it as the visitor
   scrolls and adds the second-tap and tap-outside close, the arrow keys and the lean.

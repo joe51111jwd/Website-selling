@@ -42,7 +42,10 @@ export function attachWall(cmp: HTMLElement): () => void {
   let raf = 0;
   const measure = () => {
     raf = 0;
-    if (reduce.matches || !pin) return lay(TOTAL);
+    // the wall is laid by scrolling only while its chapter is held on screen (not on short screens
+    // or with reduced motion, where the stylesheet lets it scroll by); otherwise it is simply whole
+    const held = pin?.firstElementChild;
+    if (!pin || !held || reduce.matches || getComputedStyle(held).position !== "sticky") return lay(TOTAL);
     const r = pin.getBoundingClientRect();
     const run = r.height - window.innerHeight;
     if (run <= 0) return lay(TOTAL);
