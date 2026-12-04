@@ -4,18 +4,23 @@ This is the site for Michael Wentz's book *Scaling Up-Side-Down* (SUSD), built b
 (GitHub `joe51111jwd`).
 - Live: https://scaling-up-side-down.vercel.app
 - Vercel project: "scaling-up-side-down"
-- Code: this folder. Newest on branch `claude/relaxed-ptolemy-r93t8h` (19 Nov: the live site), which joins
-  `claude/great-lamport-os1jry` (14 Nov) and `claude/hero-hold` (13 Nov). A second site in a new direction is on
-  `claude/susd-aura` (preview only) and the cover ideas on `claude/susd-cover`
+- Code: this folder. Newest on branch `claude/sharp-euler-los4vm` (4 Dec: the live site, the book page), which
+  continues `claude/interactive-book-website-0iua5w` (24 and 28 Nov). The block site that was live until 4 Dec is
+  `claude/relaxed-ptolemy-r93t8h` (19 Nov). A second site in a new direction is on `claude/susd-aura` (preview only)
+  and the cover ideas on `claude/susd-cover`
+- `main` does not hold this site. Vercel previews of this project need a Vercel login, so Michael can only open what
+  is in production. Other clients' branches in this repo also build on this project and fail: never promote one
 
-## The book page (since 24 Nov)
+## The book page (since 24 Nov; live since 4 Dec)
 
 James, 24 Nov: "take like the Apple AirPods website that won awards and basically make it out of a book ... I don't
 know about this block system right now and I don't like it". On branch `claude/interactive-book-website-0iua5w` the
 home page is the hardcover itself, opened by the scroll (`src/components/BookPage.tsx`, `src/bookfilm.ts`,
 `src/bookcopy.ts`, `src/book-page.css`, cover art in `public/cover/`). Where it disagrees with the Look rules below
 (the Apple look, the Blender blocks, no text beside the picture), the 24 Nov direction wins. The copy rule, the
-Bootloader rules and the hero hold all still apply. The block story is kept at `/?v=blocks`.
+Bootloader rules and the hero hold all still apply. The block story is kept at `/?v=blocks`, unchanged since 19 Nov:
+its film still shows Side, Down, Up and its hero still has the two planks Michael asked to drop, so never send it to
+Michael (James, 4 Dec: leave it as is).
 
 ## Read before you work
 
@@ -52,6 +57,8 @@ Every piece of client context goes into this repo so the next chat has it:
   numbers). The book's own covers count: the cover's subtitle and the back cover's copy (the
   manuscript's last picture) are quoted whole. Labels, buttons and status messages are the only
   exception.
+- No em dashes or en dashes in any copy (James, 3 Dec), including `index.html`. Where the manuscript has one, use a
+  comma (or "and" / "but"); that is the only change made to his words. Hyphens in Up-Side-Down and first-edition stay.
 - The book leads, the Bootloader comes second (Michael, 30 Oct). Keep it simple: build on the
   copy, layout and emphasis before adding anything new.
 

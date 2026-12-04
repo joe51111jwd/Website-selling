@@ -11,6 +11,78 @@ under "All of James's messages, word for word".
 
 ---
 
+## Fri 4 Dec 2026: James: put the book page live; leave the blocks as they are
+
+> go ahead, promote it and leave blocks as is
+
+Before it, James's brief of 3 Dec asked for the opening without the two middle planks, the cycle as Up, then Side, then
+Down, no em or en dashes in any copy that is touched, and a public link he can send Michael (he sends it; nobody else
+emails Michael). The brief assumed the newer pass had not been found; it is this branch's book page, the pass James
+described to Michael on 30 Nov (below).
+
+What it means, and what was done: **Done** (live, branch `claude/sharp-euler-los4vm`, fast-forwarded from
+`claude/interactive-book-website-0iua5w`):
+- The book page is the home page in production, so https://scaling-up-side-down.vercel.app shows the hardcover with
+  JOIN THE FIRST-EDITION LIST under it, set apart, and the cycle as Up for growth, Sideways for stabilization, Down for
+  pruning.
+- The two em dashes on the page (L1070 and L1728) and the same two in `index.html`'s fallback text are now commas.
+- `/?v=blocks` is unchanged: its film is still rendered Side, Down, Up and its hero still has the two planks. Do not send
+  that address to Michael.
+**Open**: James sends Michael the link (and the cover directions, branch `claude/susd-cover`).
+
+
+## Thu 3 Dec 2026, 2:35 PM ET: Michael: looking forward to the cover (email, Alpha inbox)
+
+> Thank you James. I'm looking forward to seeing the cover and the direction you took.
+
+(The rest of the email is an admin request for James, left out here because this repository is public.)
+
+What it means: he expects the cover directions with the new link. **Open** (James).
+
+
+## Wed 2 Dec 2026, 11:17 AM ET: James to Michael (email, Alpha inbox)
+
+> You're right about the order on the public link. That's still the earlier blocks version, which is why it shows Sideways, then Down, then Up. The new pass already has Up for growth first, then Sideways for stabilization, then Down for pruning. I'll get that onto a link you can open and send it over.
+>
+> Graphics are still very much of interest. I already have a few cover directions drafted, and I'll send those along with the new site link so you can react to them. Happy to hop on a quick call too if that's easier.
+
+(Its first paragraph, on the deposit, is left out: this repository is public.)
+
+What it means: Michael is promised a link he can open, with the cover directions. **Done** (the link) on 4 Dec, above;
+the covers are **Open**.
+
+
+## Tue 1 Dec 2026, 12:02 PM ET: Michael: the public site still shows Sideways, Down, Up (email, Alpha inbox, with a screenshot)
+
+> Unfortunately the "Up for growth now comes first, then Sideways for stabilization, then Down for pruning." is still out of order just as a heads up. It's still showing sideways, down, and up.
+>
+> I'll do a next pass here shortly but also wanted to check in to see if the graphics were still of interest or if you are finding difficulty in creating those. Happy to do a quick catch up chat if it's helpful as well.
+
+(Its first line, on the deposit, is left out: this repository is public.)
+
+What it means: he looked at the public link, which was still the 19 Nov blocks site, because the book page was only on a
+preview that needs a Vercel login. **Done** on 4 Dec (the book page is live). The catch-up call is James's.
+
+
+## Mon 30 Nov 2026, 2:25 PM ET: James to Michael (email, Alpha inbox)
+
+> I went through both of your notes from Monday. On the new version, the opening is just the book and the Join the First-Edition List button, with space between them and those two middle blocks taken out. Up for growth now comes first, then Sideways for stabilization, then Down for pruning.
+>
+> I also rebuilt the homepage around the book itself. It opens as you scroll, with diagrams drawn from your numbers, and I made the hardcover look more photoreal. The older blocks story is still there if you want it.
+>
+> The public link is still the earlier blocks version:
+>
+> https://scaling-up-side-down.vercel.app/
+>
+> I'll send a link to the new pass as soon as it's on a page you can open. The appendix is still public here:
+>
+> https://scaling-up-side-down.vercel.app/appendix
+
+(Its greeting and its last paragraph, on payment, are left out: this repository is public.)
+
+What it means: "the new pass" is the book page on `claude/interactive-book-website-0iua5w`. **Done** on 4 Dec.
+
+
 ## Sat 28 Nov 2026: James on the book page: "Make the book look more photo realistic"
 
 > Make the book look more photo realistic

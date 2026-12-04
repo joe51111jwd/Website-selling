@@ -6,6 +6,12 @@ James go in `context/client-log.md`; when state changes, update this file too.
 
 ## Where things stand
 
+**4 Dec: the book page is live.** https://scaling-up-side-down.vercel.app is now the book page (branch
+`claude/sharp-euler-los4vm`, the 28 Nov book page plus the em dashes replaced with commas). Michael's two 23 Nov points
+are on the public link: the first screen is the hardcover and the JOIN button with space between them, and the cycle
+reads Up, Side, Down. The block story at `/?v=blocks` was left as it was (James, 4 Dec): still Side, Down, Up, still
+the two planks, not to be sent to Michael. The sign-up still stores nothing until his email platform is connected.
+
 **24 Nov: the book page (preview, branch `claude/interactive-book-website-0iua5w`).** James asked for the site to be
 made out of the book, in the manner of Apple's AirPods page, and said he does not like the blocks. The home page is
 now a hardcover drawn live in the browser, opened by the scroll, with one diagram per spread; it closes beside the one
@@ -434,6 +440,9 @@ issues; all were fixed before it shipped. Newest first, US Eastern.
 
 | When                     | What it added                                                          |
 |--------------------------|------------------------------------------------------------------------|
+| Fri 4 Dec (live) | The book page in production (James: "promote it and leave blocks as is"): the hardcover opened by the scroll, with the JOIN button under the closed book and the cycle as Up, Side, Down (Michael, 23 Nov; still wrong on the public link on 1 Dec). The two em dashes on the page (L1070, L1728) and in `index.html`'s fallback text are commas (James's brief, 3 Dec). `/?v=blocks` unchanged. Checked on the production address at desktop and phone: the opening, a fast trackpad-shaped flick, the cycle spread, /appendix and its way back, and the sign-up posting to /api/optin |
+| Sat 28 Nov (preview) | The book page's hardcover made photoreal (boards with thickness, one lamp, a floor and a table) |
+| Tue 24 Nov (preview) | The book page: the home page is the hardcover, opened by the scroll, one diagram per spread from Michael's own numbers; the block story kept at /?v=blocks |
 | Thu 19 Nov (live) | The blocks site, fixed (James: "fix the shit out of the site"; "add some text, but put the text in certain ways that make it good"). The real hardcover stands on the hero's table beside the title page of blocks, drawn with the hero frame behind the planks, the picture moved so the two are centred together; it fades as the first scroll steps the picture in. Four of Michael's lines (L1070, the back cover, L2564, L1728), one at a time while the film holds, each set from its own picture beside or above the blocks (bands above or under them on phones). The closing section's chapter rail and the line over the pile are gone. The story is 1240vh (was 1460vh). /focus redirects home and its frames are no longer shipped. Checked at desktop, laptop, wide, 4:3, tablet and phone, with reduced motion, the fast-flick hold and /appendix |
 | Thu 19 Nov (live, earlier) | The 14 Nov blocks story and the 13 Nov hero hold joined (`claude/relaxed-ptolemy-r93t8h`) and put live: the hold stops at 0.01 of the story, inside the 14 Nov hero |
 | Sat 14 Nov (preview) | The story told by the blocks alone (James: "We have two focuses"). A new Blender film, `render/words_film.py`, from the hero on: the hero's planks are in its scene, so the first scroll carries straight on; three ALWAYS LAUNCHING / HIRING / ADDING planks are thrown on before the rush and fall with it; SCALING and UP / SIDE / DOWN turn upside down together and are set right; slabs in the cover's paints read SIDEWAYS FOR STABILIZATION (slides in), DOWN FOR PRUNING (lowered) and UP FOR GROWTH (rises out of the table), each in a push-in before the action it starts; the last picture has SCALING beside the finished building with the three slabs in front. The page puts no words over the story: the beats, the chapter rail, the tags and the wash behind them are gone. On a phone the picture steps back until the thing it is about fits the screen, and a block that runs off the picture runs off the screen there too. The hero steps in to fill the screen on the first scroll, then the film takes over. The cover blocks' faces were recovered from the hero frame (the photo is not in the repo). Reviewed independently (seven findings, all fixed) and checked at desktop, wide, tablet, phone, phone on its side and reduced motion |

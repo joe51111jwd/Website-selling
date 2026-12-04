@@ -31,7 +31,7 @@ export const BOOK_COPY = {
     revenue: "Revenue",
     margin: "Margin",
     take: "Owner take",
-    caption: "Revenue was growing—sometimes faster than ever—but the bank account didn't feel it.", // L1070
+    caption: "Revenue was growing, sometimes faster than ever, but the bank account didn't feel it.", // L1070
     alt: "Three charts over four years, as the team goes from 12 to 25 people. Revenue rises from $3M to $4.2M. Margin falls from 20% to 5%. Owner take falls from $900K to $150K.",
   },
   pathways: {
@@ -48,7 +48,7 @@ export const BOOK_COPY = {
   cycle: {
     kicker: "Up. Side. Down. Repeat.", // L1713
     headline: "You're already doing all three.", // L1728
-    body: "The problem is you're doing them at once—every day, no rhythm, no separation.", // L1728
+    body: "The problem is you're doing them at once, every day, no rhythm, no separation.", // L1728
     trap: "The scaling trap",
     // Michael's order (23 Nov): Up first, then Side, then Down
     steps: [
