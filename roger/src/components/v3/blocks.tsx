@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { StartPath } from "@/data/config";
 import { clearedTestimonials, ctaLong, faqs, home, libraryBand, type FaqAudience } from "@/data/v3-copy";
 import { Questions } from "./questions";
-import { Reveal } from "./reveal";
 import { StartLink } from "./start-link";
 
 export function QuestionsChapter({ audience }: { audience: FaqAudience }) {
@@ -25,10 +24,10 @@ export function ClosingBand({ line, path }: { line: string; path?: StartPath }) 
   return (
     <section className="sky closing" data-tone="ground">
       <div className="wrap">
-        <Reveal>
+        <div>
           <h2 className="t-display" style={{ maxWidth: "50rem", marginInline: "auto" }}>{line}</h2>
           <div style={{ marginTop: "2.5rem" }}><StartLink path={path}>{ctaLong}</StartLink></div>
-        </Reveal>
+        </div>
       </div>
     </section>
   );

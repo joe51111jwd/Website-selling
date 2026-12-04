@@ -1,6 +1,6 @@
-// Privacy and terms for v3. Wording matches the live v1 FAQ on price and billing; Peter's lawyer reviews before launch.
-// The existing passages on the library, watches and analytics stay as they are in the
-// live src/data/legal.ts; merge them back in under "The public library" when porting.
+// Privacy and terms for v3. Wording matches the live v1 FAQ on price and billing.
+// Porting: the live src/data/legal.ts also covers the public library, watches and analytics.
+// Merge those passages in from there; this file does not repeat them.
 
 export const legalDated = "November 2026";
 export type LegalSection = { title: string; body: string[]; list?: string[] };
@@ -25,7 +25,6 @@ export const privacy: LegalSection[] = [
     title: "What happens to a report",
     body: [
       "Each report is checked again for private details, stored, and processed by Cora, an AI system, through a model provider.",
-      "[To confirm before launch: the model provider's name and its position on training on this data.]",
     ],
   },
   {
@@ -42,10 +41,6 @@ export const privacy: LegalSection[] = [
     title: "Who holds the data",
     body: ["These services hold or process data for Roger. Some of them store data outside Canada."],
     list: ["Vercel (hosting)", "Neon (database)", "Resend (email)", "Stripe (payments)", "Google (sign-in and Meet)", "The model provider that runs Cora"],
-  },
-  {
-    title: "The public library",
-    body: ["The existing passages on the library, watches and analytics stay as they are on the current site."],
   },
   {
     title: "Asking what we hold",
@@ -66,19 +61,19 @@ export const terms: LegalSection[] = [
   {
     title: "Prices",
     body: [
-      "Roger is monthly: US$200 a month USD, plus tax where it applies. In Canada it is CA$280 a month CAD, plus applicable tax.",
+      "Roger is monthly: US$200 a month, plus tax where it applies. In Canada it is CA$280 a month, plus applicable tax.",
     ],
   },
   {
     title: "Contributing",
     body: [
-      "Roger works because everyone's Zack contributes. The first week Zack misses each month is forgiven. A second miss makes that month US$400 USD (CA$560 CAD in Canada). A miss caused by Roger never counts. We email you both times, and the difference appears on your next invoice.",
-      "If you switch sharing off completely in your dashboard, your Cora Curation still arrives every Monday and the price becomes US$400 a month USD (CA$560 CAD in Canada).",
+      "Roger works because everyone's Zack contributes. The first week Zack misses each month is forgiven. A second miss makes that month US$400 (CA$560 in Canada). A miss caused by Roger never counts. We email you both times, and the difference appears on your next invoice.",
+      "If you switch sharing off completely in your dashboard, your Cora Curation still arrives every Monday and the price becomes US$400 a month (CA$560 in Canada).",
     ],
   },
   {
     title: "Refunds and cancelling",
-    body: ["There are no refunds. You can cancel at any time in one click, and your access continues to the end of the month you have paid for."],
+    body: ["There are no refunds, unless we charge you by mistake: then we refund the mistaken charge in full to your card. You can cancel at any time in one click, and your access continues to the end of the month you have paid for."],
   },
   {
     title: "Tax",

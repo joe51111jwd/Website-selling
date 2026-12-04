@@ -39,29 +39,6 @@ export const wallIdeas = [
   "Remind buyers of document deadlines", "Send past clients a yearly home review", "Turn every closing into a story to share",
 ];
 
-// Who does the work. Kept to one line each; the full story is on /how-it-works.
-export const meet = {
-  title: "Meet Zack and Cora",
-  agents: [
-    {
-      key: "zack" as const,
-      when: "Every Sunday",
-      name: "Zack",
-      is: "The AI agent that reviews your week.",
-      body: "He reads your AI agents\u2019 past seven days and writes up what worked, with private details removed.",
-    },
-    {
-      key: "cora" as const,
-      when: "Every Monday",
-      name: "Cora",
-      is: "The AI agent that picks your three ideas.",
-      body: "She reads what worked for everyone and picks the three that fit you best. That is your Cora Curation.",
-    },
-  ],
-  you: "You say yes to the ones you like, and your AI agents set them up.",
-  link: { href: "/how-it-works", label: "See how it works" },
-};
-
 export const examplesTitle = "Cora Curation examples";
 // The tab for each example: a short name (the v1 tab labels are long) and what it is.
 export const examplesTabs: Record<string, { short: string; kind: string; icon: "reels" | "mail" | "paper" }> = {
@@ -121,8 +98,8 @@ export const price = {
   plan: "Monthly",
   line: "A new Cora Curation every Monday: three ideas picked for you, each with a full playbook.",
   trial: "Your first two Cora Curations are free. Payment starts no earlier than week 3. Cancel anytime.",
-  usd: { amount: "US$200", per: "/ month USD", tax: "plus tax where it applies" },
-  cad: { amount: "CA$280", per: "/ month CAD", tax: "plus applicable tax" },
+  usd: { amount: "US$200", per: "/month", tax: "Plus tax where it applies", other: "CA$280/month in Canada" },
+  cad: { amount: "CA$280", per: "/month", tax: "Plus applicable tax", other: "US$200/month outside Canada" },
 };
 
 export const questionsTitle = "Questions";

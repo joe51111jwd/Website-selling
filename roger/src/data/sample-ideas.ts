@@ -3,8 +3,9 @@
 // Source: the anonymized Cora sample (three ideas a real user was sent) and the Monday
 // Morning Playbooks prototype. Names, the brokerage, phone and email are removed.
 // Ideas 1 and 3 use the prototype's own scores, tiles, playbook and time working.
-// Idea 2 has no prototype play behind it: its playbook and five scores are PLACEHOLDERS
-// written for this design, and its time figure is the one in the anonymized note.
+// Idea 2 has no prototype play behind it: its playbook and five scores were written for this
+// design, and its time figure is the one in the anonymized note. Only idea 1 is on a page today
+// (/how-it-works, "An idea").
 // On the live site this data is replaced by the play chosen in the admin (spec A.4).
 
 export type Factor = "hours" | "reach" | "ease" | "proof" | "surprise";
@@ -39,8 +40,6 @@ export type Idea = {
   playbook: PlaybookPart[];
   math: { head: string; lines: string[] }[];
 };
-
-export const sampleWeek = "Monday, 7:00 AM";
 
 export const sampleIdeas: Idea[] = [
   {

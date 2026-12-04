@@ -3,6 +3,9 @@
 export const siteConfig = {
   name: "Roger",
   url: "https://meetroger.ai",
+  /** Where the Roger app runs: sign-up (/start), sign-in (/signin) and the AI agent setup (/getstarted).
+      Once this site is merged into the app, those are the app's own routes and this is not needed. */
+  appUrl: "https://meetroger.ai",
   contactEmail: "hello@meetroger.ai",
   city: "Toronto",
   flags: {
@@ -15,8 +18,6 @@ export const siteConfig = {
   v3: {
     priceUsd: 200,
     priceCad: 280,
-    priceRunUsd: 100,
-    priceRunCad: 140,
     priceHigherUsd: 400,
     priceHigherCad: 560,
     freeRuns: 2,
@@ -31,6 +32,6 @@ export type StartPath = "re" | "agents";
 export function prices(cur: Currency) {
   const v = siteConfig.v3;
   return cur === "CAD"
-    ? { symbol: "CA$", code: "CAD", monthly: v.priceCad, list: v.priceRunCad, tax: "plus applicable tax" }
-    : { symbol: "US$", code: "USD", monthly: v.priceUsd, list: v.priceRunUsd, tax: "plus tax where it applies" };
+    ? { symbol: "CA$", code: "CAD", monthly: v.priceCad, tax: "plus applicable tax" }
+    : { symbol: "US$", code: "USD", monthly: v.priceUsd, tax: "plus tax where it applies" };
 }

@@ -2,18 +2,23 @@
 // Rules: no em dashes or en dashes. No hype, no exclamation marks. "AI agent" in full
 // on every page except /agents and /zack.
 
-export const trialLine = "Your first two Cora Curations are free. Payment starts no earlier than week 3. Cancel anytime.";
-export const cardLine = "We ask for your card when your first Cora Curation is ready.";
 export const ctaLong = "Get Started";
 export const ctaShort = "Get Started";
 
-// The glass panes that float in the hero: this Monday's Cora Curation, from the live v1 examples.
-export const heroPanes = [
-  { label: "Cora Curation, idea 1", title: "Phone camera roll to styled Reels" },
-  { label: "Cora Curation, idea 2", title: "Daily prospect outreach drafts" },
-  { label: "Cora Curation, idea 3", title: "A printed daily paper for the family" },
-  { label: "Zack\u2019s report, Sunday", title: "What worked this week, with [names] and [places] removed" },
-];
+// /start: the last page on this site before the Roger app's sign-up form.
+export const start = {
+  eyebrow: "Start Roger",
+  title: "Your first two Cora Curations are free.",
+  sub: "Sign up with your name and email. There is no password: we email you a link.",
+  button: "Continue to sign up",
+  steps: [
+    { when: "Today", what: "Sign up, then set up your AI agent. Grok Bot, Claude or any other." },
+    { when: "Your first Monday", what: "Zack has reviewed your week and your first Cora Curation arrives. We ask for your card then, and charge nothing." },
+    { when: "Your third Monday", what: "Your card is charged with your third Cora Curation, and not before." },
+  ],
+  price: "US$200 a month, plus tax where it applies. In Canada, CA$280 a month, plus applicable tax. Cancel in one click before your third Cora Curation and you pay nothing.",
+  signin: { lead: "Already signed up?", label: "Sign in" },
+};
 
 export const home = {
   // Peter, 2 Dec 2026: a hero that speaks to real estate
@@ -52,47 +57,6 @@ export const home = {
   closing: "Give it two Mondays.",
 };
 
-export const agents = {
-  headline: "Stop figuring out AI agents alone.",
-  sub: "Three plays every Monday, picked from what other heavy users ran last week.",
-  stripTitle: "Works with every agent",
-  stripLine: "Zack files for Claude, Duet, Grok Bot and Hark. Any other agent adapts one with a single prompt.",
-  problem: ["People post the highlight reel, never the playbook.", "So you solve alone what someone else solved last month."],
-  steps: [
-    {
-      when: "Sunday",
-      title: "Add Zack",
-      body: "He reviews your past seven days and writes up your best plays, with identities removed.",
-    },
-    {
-      when: "Monday",
-      title: "Cora picks your three",
-      body: "Scored on hours saved, reach, ease to copy, proof and surprise. Never one you already run.",
-    },
-    {
-      when: "Any day",
-      title: "Paste to install",
-      body: "Paste the playbook into your agent. It rewrites it for its own setup before installing.",
-    },
-  ],
-  mondayLine: "Three plays, as they arrive. Open one.",
-  compounds: "Each play you install stays installed. Next Monday, three more.",
-  closing: "See what other heavy users ran last week.",
-};
-
-export const control = {
-  eyebrow: "Privacy",
-  title: "You control what leaves your account.",
-  points: [
-    { lead: "Read every line.", body: "Your Zack's exact instructions are in your dashboard." },
-    { lead: "Leave things out.", body: "Skip whole subjects, block names and words, or write your own rules." },
-    { lead: "Stop sharing any time.", body: "In your dashboard. Monthly ideas continue. The price becomes US$400 a month." },
-  ],
-  caption: "Names, addresses and amounts become placeholders before the report leaves your account.",
-  link: "How Zack works",
-};
-
-
 export const footerTagline = "Three ideas for your AI agents, every Monday.";
 export const faqIntro = "What Zack reads, what leaves your account, when your card is charged.";
 
@@ -109,11 +73,27 @@ export const letter = {
   byline: "Peter Kuperman · First real estate investment at 17 · 18+ years in real estate finance · Finance and computer science, Penn",
 };
 
-
 export const library = {
   title: "The use-case library",
   intro: "Real things people's AI agents did, in our words, each linked to the person's own post. Read from public posts every morning. None of them are Roger clients.",
 };
+
+// The homepage section that sells the value. Peter's copy, word for word (email, 3 Dec 2026).
+// The setup steps stay on /how-it-works, linked from here.
+export const value = {
+  label: "What Roger does for you",
+  title: "Make AI work for you.",
+  sub: "You know AI matters in real estate. You don\u2019t have spare hours to work out what to do with it. Roger brings you what is already working for other real estate agents, and helps you set it up.",
+  points: [
+    { icon: "monday", lead: "Three ideas every Monday.", body: "Each one is something another real estate agent already uses AI for, like answering new leads, matching listings to buyers or updating sellers." },
+    { icon: "fit", lead: "Chosen for the way you work.", body: "Your three are picked to suit your own week, and you never get something you already do." },
+    { icon: "copy", lead: "Ready to use, not homework.", body: "Every idea comes with step-by-step instructions you copy and paste. No research and no courses." },
+    { icon: "start", lead: "Start from wherever you are.", body: "New to AI? We get you set up, on your own or on a group call with us." },
+    { icon: "lock", lead: "Your clients stay private.", body: "Names, addresses and amounts are removed before anything is shared, and you decide what is shared at all." },
+    { icon: "grow", lead: "It builds week after week.", body: "Each idea you set up stays set up, so what AI does for you keeps growing over time." },
+  ],
+  link: { href: "/how-it-works", label: "See the setup, step by step" },
+} as const;
 
 export const hiw = {
   title: "How Roger works",
@@ -121,7 +101,7 @@ export const hiw = {
   // Peter's onboarding path (email, 2 Dec 2026)
   steps: [
     { n: "1", title: "Sign up", body: "Go self-serve, or join a group call. We arrange the call after you sign up." },
-    { n: "2", title: "Set up Grok Bot", body: "Your AI agent. No AI agent yet? The starter team takes about half an hour to install." },
+    { n: "2", title: "Set up your AI agent", body: "Grok Bot, Claude or any other. No AI agent yet? The starter team takes about half an hour to install." },
     { n: "3", title: "Zack reviews your week", body: "Each Sunday, Zack, an AI agent, writes up what worked, with private details removed." },
     { n: "4", title: "Cora picks your ideas", body: "Early Monday, Cora, an AI agent, picks the three ideas that fit you best." },
     { n: "5", title: "Use it daily", body: "Say yes to the ideas you like. Your AI agent runs them for you, every day." },
@@ -307,13 +287,15 @@ export const faqs: Faq[] = [
 
 export const faqGroups: FaqGroup[] = ["Getting started", "Zack and privacy", "Cora and the ideas", "Price and billing"];
 
-// Testimonials are read from the `testimonials` table where `cleared` is true.
-// None are cleared, so the section is absent. Never add a quote here by hand.
-export type Testimonial = { quote: string; name: string; audience: "re" | "agents" | "both"; position: number };
-// From the live v1 homepage ("What people say"). Peter has six; the other two go here when he sends them.
+// Testimonials: the six in Peter's marketing email to RLP Signature agents ("Sylvia @ RLP Signature:
+// That's the easy button", 2 Dec 2026), word for word and in its order, with each person's name and
+// brokerage as their own signature gives it (Robyn's shows her team site and a royallepage.ca address). In Peter's repo these come from the `testimonials` table.
+export type Testimonial = { quote: string; name: string; role?: string; org: string; audience: "re" | "agents" | "both"; position: number; feature?: boolean };
 export const clearedTestimonials: Testimonial[] = [
-  { quote: "After looking at my own Grok Bot activity and the Zack the Collector reports in the shared folder, I already have three useful ideas I'm putting to work just in Week 1.", name: "Chris M., Real estate, Toronto", audience: "re", position: 1 },
-  { quote: "I had Grok Bot look over my past week of activity along with the Zack reports in our shared folder, and asked it for the top 3 ways I could get more out of it. Here's what it came up with, and I've now set all three up in my system.", name: "Robyn M., Real estate, Toronto", audience: "re", position: 2 },
-  { quote: "I'm discovering something new with this every day and it's exciting to see what's possible for the office.", name: "Robyn M., Real estate, Toronto", audience: "re", position: 3 },
-  { quote: "Everything is looking good with Grok. I am saving well over 30 minutes a day with the bots. I have created new bots to organize my database.", name: "Ken F., Real estate, Toronto", audience: "re", position: 4 },
+  { quote: "This is the easy button for Real Estate AI.", name: "Sylvia Wolff", role: "REALTOR\u00ae | SRES\u00ae", org: "Royal LePage Signature Realty", audience: "re", position: 1, feature: true },
+  { quote: "Implementing all 3 curated ideas from this week. The process adds a ton of value. Every week the automation gets better and better. THANK YOU!", name: "Sylvia Wolff", role: "REALTOR\u00ae | SRES\u00ae", org: "Royal LePage Signature Realty", audience: "re", position: 2 },
+  { quote: "After looking at my own Grok Bot activity and the Zack the Collector reports in the shared folder, I already have three useful ideas I'm putting to work just in Week 1.", name: "Christopher Marinakos", org: "Royal LePage Signature Realty", audience: "re", position: 3 },
+  { quote: "Overall, the weekly curation of new ideas was very practical: All 3 ideas targeted real friction from this past week. Walking through them one at a time made it easy to roll out across my bots.", name: "Christopher Marinakos", org: "Royal LePage Signature Realty", audience: "re", position: 4 },
+  { quote: "Everything is looking good with Roger. I am saving well over 30 minutes a day with the bots. I have created new bots to organize my database.", name: "Ken Finch", role: "FRI, CPM, ABR, Broker", org: "Royal LePage Signature Realty, Brokerage", audience: "re", position: 5 },
+  { quote: "I'm discovering something new with this every day and it's exciting to see what's possible for the office.", name: "Robyn Muise", role: "The Brenda Grant Team", org: "Royal LePage", audience: "re", position: 6 },
 ];

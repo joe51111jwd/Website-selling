@@ -1,10 +1,10 @@
-// What each example makes, drawn in HTML: no photographs, no invented names. Every label is a
-// placeholder or a line from that example's own playbook.
+// What each example makes, drawn in HTML: no photographs, no invented names. Every label is generic
+// or a line from that example's own playbook.
 
 /** Three finished vertical Reels, fanned out. */
 export function ReelsVisual() {
   const reels = [
-    { sky: "/sky2/golden-sm.webp", pos: "30% 40%", text: "A weekend in [your neighbourhood]" },
+    { sky: "/sky2/golden-sm.webp", pos: "30% 40%", text: "A weekend in the neighbourhood" },
     { sky: "/sky2/day-sm.webp", pos: "70% 80%", text: "Things I love about the area" },
     { sky: "/sky2/dawn-sm.webp", pos: "60% 85%", text: "Local shops and spots" },
   ];
@@ -27,11 +27,11 @@ export function ReelsVisual() {
 /** A Drafts folder with the morning's batch in it, unsent. */
 export function DraftsVisual() {
   const rows = [
-    ["[TO: contact name]", "[Organization]: a 20-minute call?"],
-    ["[contact name]", "[Organization]: a 20-minute call?"],
-    ["[contact name]", "[Organization]: a 20-minute call?"],
-    ["[contact name]", "[Organization]: a 20-minute call?"],
-    ["[contact name]", "[Organization]: a 20-minute call?"],
+    ["Prospect 1 of 20", "A 20-minute call this week?"],
+    ["Prospect 2 of 20", "A 20-minute call this week?"],
+    ["Prospect 3 of 20", "A 20-minute call this week?"],
+    ["Prospect 4 of 20", "A 20-minute call this week?"],
+    ["Prospect 5 of 20", "A 20-minute call this week?"],
   ];
   return (
     <div className="vis vis-mail" aria-hidden="true">
@@ -42,7 +42,7 @@ export function DraftsVisual() {
         </div>
         <ul>
           {rows.map(([to, subj], i) => (
-            <li key={i} style={{ animationDelay: `${0.15 + i * 0.08}s` }}>
+            <li key={i}>
               <span className="mail-to">{to}</span>
               <span className="mail-subj">{subj}</span>
               <span className="mail-chip">Unsent</span>

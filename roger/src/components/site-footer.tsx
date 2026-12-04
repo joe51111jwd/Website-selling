@@ -24,7 +24,6 @@ export function SiteFooter() {
             <h3>More</h3>
             <ul>
               <li><Link href="/about">About</Link></li>
-              <li><Link href="/library">Use cases</Link></li>
             </ul>
           </div>
           <div>

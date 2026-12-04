@@ -5,7 +5,7 @@ import { price } from "@/data/home-v1";
 import { useCurrency } from "../currency";
 import { StartLink } from "../start-link";
 
-/** One plan, one card. The amount always carries its currency code. */
+/** One plan, one card: US$200/month, or CA$280/month in Canada. */
 export function PriceOne() {
   const { cur, setCur } = useCurrency();
   const p = cur === "CAD" ? price.cad : price.usd;
@@ -23,9 +23,11 @@ export function PriceOne() {
       </div>
       <p className="price1-amount num">
         {p.amount}
-        <span className="price1-per"> {p.per}</span>
+        <span className="price1-per">{p.per}</span>
       </p>
-      <p className="price1-tax ink-2">{p.tax}</p>
+      <p className="price1-tax ink-2">
+        {p.tax}. {p.other}.
+      </p>
       <p className="price1-line">{price.line}</p>
       <div className="price1-cta">
         <StartLink className="btn">{ctaLong}</StartLink>

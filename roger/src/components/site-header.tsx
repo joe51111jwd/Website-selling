@@ -10,7 +10,6 @@ import { StartLink } from "./v3/start-link";
 const links = [
   { href: "/how-it-works", label: "How it works" },
   { href: "/#price", label: "Pricing" },
-  { href: "/library", label: "Use cases" },
   { href: "/faq", label: "FAQ" },
   { href: "/about", label: "About" },
 ];
@@ -29,6 +28,7 @@ export function SiteHeader() {
   const ref = useRef<HTMLElement>(null);
   const [tone, setTone] = useState<"ground" | "sky" | "wash" | "vault" | "night">(nightTop.includes(pathname) ? "night" : skyTop.includes(pathname) ? "sky" : washTop.includes(pathname) ? "wash" : "ground");
   const [open, setOpen] = useState(false);
+  const menu = useRef<HTMLDetailsElement>(null);
   const [top, setTop] = useState(true);
 
   // The header takes the tone of the chapter underneath it.
@@ -55,7 +55,10 @@ export function SiteHeader() {
     };
   }, [pathname]);
 
-  useEffect(() => setOpen(false), [pathname]);
+  // the menu closes when a link in it is followed
+  useEffect(() => {
+    if (menu.current) menu.current.open = false;
+  }, [pathname]);
 
   return (
     <header ref={ref} className="site-header" data-tone={open ? "ground" : tone} data-top={top}>
@@ -97,30 +100,25 @@ export function SiteHeader() {
               <path d="M9 2.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor" />
             </svg>
           </button>
-          <button
-            type="button"
-            className="icon-btn menu-btn"
-            aria-expanded={open}
-            aria-controls="mobile-nav"
-            aria-label={open ? "Close menu" : "Open menu"}
-            onClick={() => setOpen((o) => !o)}
-          >
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-              {open ? <path d="M4 4l12 12M16 4L4 16" /> : <path d="M3 6.5h14M3 13.5h14" />}
-            </svg>
-          </button>
+          {/* the phone menu is a native disclosure, so it opens with scripts off too */}
+          <details className="menu" ref={menu} onToggle={(e) => setOpen(e.currentTarget.open)}>
+            <summary className="icon-btn menu-btn" aria-label={open ? "Close menu" : "Open menu"}>
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <path className="menu-open" d="M3 6.5h14M3 13.5h14" />
+                <path className="menu-close" d="M4 4l12 12M16 4L4 16" />
+              </svg>
+            </summary>
+            <nav className="mobile-nav" aria-label="Main, mobile">
+              {links.map((l) => (
+                <Link key={l.href} href={l.href} onClick={() => menu.current && (menu.current.open = false)}>
+                  {l.label}
+                </Link>
+              ))}
+              <a href="/signin">Sign in</a>
+            </nav>
+          </details>
         </div>
       </div>
-      {open && (
-        <nav id="mobile-nav" className="mobile-nav" aria-label="Main, mobile">
-          {links.map((l) => (
-            <Link key={l.href} href={l.href}>
-              {l.label}
-            </Link>
-          ))}
-          <a href="/signin">Sign in</a>
-        </nav>
-      )}
     </header>
   );
 }

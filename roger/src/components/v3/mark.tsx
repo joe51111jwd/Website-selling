@@ -1,4 +1,4 @@
-/** Placeholder mark, not a logo: a magnifying glass over one brick. It takes the colour of the
+/** A stand-in mark, not a logo: a magnifying glass over one brick. It takes the colour of the
     text beside it, so it never puts copper anywhere but a button. Replace when Peter signs off a mark. */
 export function Mark({ size = 24 }: { size?: number }) {
   return (

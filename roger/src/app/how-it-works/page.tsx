@@ -5,7 +5,6 @@ import { Defs, Path } from "@/components/v3/sky-sections/path";
 import { ClosingBand } from "@/components/v3/blocks";
 import { Brick } from "@/components/v3/bricks";
 import { Radar, ScoreList } from "@/components/v3/radar";
-import { Reveal } from "@/components/v3/reveal";
 import { Wash } from "@/components/v3/wash";
 import { siteConfig } from "@/data/config";
 import { sampleIdeas } from "@/data/sample-ideas";
@@ -14,7 +13,7 @@ import { zackAgents, zackFile, zackVersion } from "@/data/zack";
 
 export const metadata: Metadata = {
   title: "How it works",
-  description: "How Roger works for real estate agents: sign up, set up Grok Bot, Zack reviews your week, Cora picks your ideas, use it daily, improve weekly.",
+  description: "How Roger works for real estate agents: sign up, set up your AI agent, Zack reviews your week, Cora picks your ideas, use it daily, improve weekly.",
 };
 
 const jump = [
@@ -60,32 +59,32 @@ export default function HowItWorksPage() {
       {/* 2. Zack, as a bento */}
       <section className="chapter ground" data-tone="ground" id="zack" style={{ scrollMarginTop: "3rem" }}>
         <div className="wrap">
-          <Reveal>
+          <div>
             <p className="t-eyebrow ink-2">{zack.eyebrow}</p>
             <h2 className="t-h2" style={{ marginTop: "0.75rem" }}>{zack.title}</h2>
             <p className="t-lead ink-2" style={{ marginTop: "0.9rem", maxWidth: "34rem" }}>{zack.sub}</p>
-          </Reveal>
+          </div>
           <div className="bento">
-            <Reveal className="bt bt-img">
+            <div className="bt bt-img">
               <h3>{zack.reads.title}</h3>
               <p>{zack.reads.body}</p>
-            </Reveal>
-            <Reveal className="bt bt-blue" delay={0.06}>
+            </div>
+            <div className="bt bt-blue">
               <p className="seven"><b>7</b><span>{zack.seven.label}</span></p>
               <p>{zack.seven.body}</p>
               <div className="days" aria-hidden="true">
                 {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => <i key={i}>{d}</i>)}
               </div>
-            </Reveal>
-            <Reveal className="bt bt-paper" delay={0.12}>
+            </div>
+            <div className="bt bt-paper">
               <h3>{zack.never.title}</h3>
               <ul className="never">
                 {zack.never.items.map((t, i) => (
                   <li key={t}><Glyph d={(["mail", "cal", "file"] as const)[i]} />{t}<em>Never</em></li>
                 ))}
               </ul>
-            </Reveal>
-            <Reveal className="bt bt-dark">
+            </div>
+            <div className="bt bt-dark">
               <h3>{zack.removes.title}</h3>
               <ul className="swap">
                 {zack.removes.rows.map((r) => (
@@ -93,15 +92,15 @@ export default function HowItWorksPage() {
                 ))}
               </ul>
               <p className="t-small ink-2">{zack.removes.note}</p>
-            </Reveal>
-            <Reveal className="bt bt-line" delay={0.06}>
+            </div>
+            <div className="bt bt-line">
               <h3>{zack.change.title}</h3>
               <ul className="knobs">
                 {zack.change.items.map((t) => <li key={t}>{t}<span className="knob" aria-hidden="true" /></li>)}
               </ul>
               <p className="t-small ink-2">{zack.change.note}</p>
-            </Reveal>
-            <Reveal className="bt bt-wide">
+            </div>
+            <div className="bt bt-wide">
               <div>
                 <h3>{zack.files.title}</h3>
                 <p className="t-small ink-2" style={{ marginTop: "0.25rem" }}>{zack.files.body} Version {zackVersion}.</p>
@@ -111,7 +110,7 @@ export default function HowItWorksPage() {
                   <a key={a.slug} href={zackFile(a.slug)}>Zack for {a.name}<small>.md</small></a>
                 ))}
               </div>
-            </Reveal>
+            </div>
           </div>
         </div>
       </section>
@@ -119,8 +118,8 @@ export default function HowItWorksPage() {
       {/* 3. Cora: the pool, and how one idea scored */}
       <section className="chapter ground-2" data-tone="ground" id="cora" style={{ scrollMarginTop: "3rem" }}>
         <div className="wrap cora-grid">
-          <Reveal className="cora-photo"><span className="sr-only">A field of blue bricks, with three ivory bricks lifted out of it.</span></Reveal>
-          <Reveal delay={0.08}>
+          <div className="cora-photo"><span className="sr-only">A field of blue bricks, with three ivory bricks lifted out of it.</span></div>
+          <div>
             <p className="t-eyebrow ink-2">{cora.eyebrow}</p>
             <h2 className="t-h2" style={{ marginTop: "0.75rem" }}>{cora.title}</h2>
             <p className="t-lead ink-2" style={{ marginTop: "0.9rem", maxWidth: "34rem" }}>{cora.sub}</p>
@@ -134,21 +133,21 @@ export default function HowItWorksPage() {
             <ul className="nevers">
               {cora.never.map((t, i) => <li key={t}><Brick level={i + 2} />{t}</li>)}
             </ul>
-          </Reveal>
+          </div>
         </div>
       </section>
 
       {/* 4. The anatomy of an idea: one document on a dark desk */}
       <section className="vault anat-section" data-tone="vault" id="idea" style={{ scrollMarginTop: "0" }}>
         <div className="wrap">
-          <Reveal className="anat-head">
+          <div className="anat-head">
             <p className="t-eyebrow ink-2">{hiw.idea.eyebrow}</p>
             <h2 className="t-h2" style={{ marginTop: "0.75rem" }}>{hiw.idea.title}</h2>
             <p className="t-lead ink-2" style={{ marginTop: "0.9rem" }}>{hiw.idea.sub}</p>
-          </Reveal>
-          <Reveal>
+          </div>
+          <div>
             <Anatomy idea={idea} prefaceLabel={hiw.idea.prefaceLabel} preface={siteConfig.v3.playbookPreface} pasteNote={hiw.idea.pasteNote} />
-          </Reveal>
+          </div>
         </div>
       </section>
 
@@ -156,17 +155,17 @@ export default function HowItWorksPage() {
       <Wash>
         <section className="chapter" id="trial" style={{ scrollMarginTop: "0" }}>
           <div className="wrap">
-            <Reveal><h2 className="t-h2">{hiw.trial.title}</h2></Reveal>
+            <div><h2 className="t-h2">{hiw.trial.title}</h2></div>
             <ol className="mondays four">
               {hiw.trial.steps.map((t, i) => (
-                <Reveal as="li" key={t.when} delay={i * 0.08}>
+                <li key={t.when}>
                   <span aria-hidden="true" style={{ display: "flex", gap: 4, flexWrap: "wrap", width: 62, minHeight: "3.9rem", alignContent: "flex-start" }}>
                     {Array.from({ length: Math.max(3, i * 3) }, (_, b) => <Brick key={b} level={(b % 3) + 1} empty={i === 0} style={{ width: 18 }} />)}
                   </span>
                   <h3 className="t-title" style={{ marginTop: "1rem" }}>{t.when}</h3>
                   <p className="ink-2">{t.what}</p>
                   <span className={`chip${i === 3 ? " on" : ""}`}>{t.chip}</span>
-                </Reveal>
+                </li>
               ))}
             </ol>
             <p className="t-small" style={{ marginTop: "1.75rem" }}>{hiw.trial.note}</p>
@@ -177,11 +176,11 @@ export default function HowItWorksPage() {
       {/* 6. No AI agent yet */}
       <section className="chapter ground" data-tone="ground" id="no-agent">
         <div className="wrap split-band">
-          <Reveal><h2 className="t-h2">{hiw.noAgent.title}</h2></Reveal>
-          <Reveal delay={0.08}>
+          <div><h2 className="t-h2">{hiw.noAgent.title}</h2></div>
+          <div>
             <p className="t-lead ink-2">{hiw.noAgent.body}</p>
-            <p style={{ marginTop: "1.5rem" }}><Link className="btn btn-ink" href="/getstarted">{hiw.noAgent.link}</Link></p>
-          </Reveal>
+            <p style={{ marginTop: "1.5rem" }}><a className="btn btn-ink" href="/getstarted">{hiw.noAgent.link}</a></p>
+          </div>
         </div>
       </section>
 
